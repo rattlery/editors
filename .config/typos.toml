@@ -1,0 +1,4 @@
+[files]
+# go.mod is excluded because commit hashes in pseudo-versions read as words, the lock file for the same reason,
+# and grammar/ because it is copied unchanged.
+extend-exclude = ["go.sum", "go.mod", "package-lock.json", "grammar/", "scripts/internal/release/root.pub"]

@@ -1,0 +1,19 @@
+[graph]
+all-features = true
+
+[advisories]
+unmaintained = "all"
+yanked = "deny"
+
+[licenses]
+# The licences compatible with Apache-2.0 that the graph may use.
+allow = ["Apache-2.0", "MIT", "Unicode-3.0", "Zlib"]
+
+[bans]
+# The versions come from zed_extension_api's own dependencies.
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

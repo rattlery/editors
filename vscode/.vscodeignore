@@ -1,0 +1,8 @@
+**
+!package.json
+!README.md
+!LICENSE
+!dist/**
+!grammar/**
+!media/icon.png
+!bin/**

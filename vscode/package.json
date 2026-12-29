@@ -1,0 +1,244 @@
+{
+  "name": "rattlery",
+  "displayName": "Rattle Packages and Proofs (Rattlery)",
+  "publisher": "rattlery",
+  "description": "Rattle packages in VS Code: what each call promises, whether it is proved, and which versions are withdrawn. Highlighting included. Unofficial.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rattlery/editors.git"
+  },
+  "homepage": "https://rattlery.dev",
+  "bugs": {
+    "url": "https://github.com/rattlery/editors/issues"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "keywords": [
+    "rattle",
+    "rattle language",
+    "syntax highlighting",
+    "rattle syntax",
+    "highlighting",
+    "packages",
+    "rattle-lang",
+    "antt",
+    "rt",
+    "proof",
+    "proofs",
+    "verification",
+    "formal verification",
+    "contracts",
+    "package manager",
+    "dependencies",
+    "registry",
+    "rtly",
+    "rattlery"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/rtly.toml",
+    "onLanguage:rattle",
+    "onLanguage:antt",
+    "onTaskType:rtly"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Until you trust the folder you get colours only and no program is started.",
+      "restrictedConfigurations": [
+        "rattlery.path",
+        "rattlery.offline"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Colours work. Everything else needs files on disk."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "rattle",
+        "aliases": [
+          "Rattle",
+          "rattle"
+        ],
+        "extensions": [
+          ".rt"
+        ],
+        "configuration": "./grammar/language-configuration/rattle.json"
+      },
+      {
+        "id": "antt",
+        "aliases": [
+          "AnTT",
+          "antt"
+        ],
+        "extensions": [
+          ".antt"
+        ],
+        "configuration": "./grammar/language-configuration/antt.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rattle",
+        "scopeName": "source.rattle",
+        "path": "./grammar/syntaxes/rattle.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.antt": "antt"
+        }
+      },
+      {
+        "language": "antt",
+        "scopeName": "source.antt",
+        "path": "./grammar/syntaxes/antt.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "rattlery.showMenu",
+        "title": "Show menu",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.addPackage",
+        "title": "Add package",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.removePackage",
+        "title": "Remove package",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.updatePackages",
+        "title": "Update packages",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.search",
+        "title": "Search packages",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.searchContracts",
+        "title": "Search by contract",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.audit",
+        "title": "Audit packages",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.fetch",
+        "title": "Fetch packages",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.verify",
+        "title": "Verify packages",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.checkProofs",
+        "title": "Check proofs",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.runTests",
+        "title": "Run tests",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.restartServer",
+        "title": "Restart rtly",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.showOutput",
+        "title": "Show output",
+        "category": "Rattlery"
+      }
+    ],
+    "configuration": {
+      "title": "Rattlery",
+      "properties": {
+        "rattlery.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The rtly program to use. Empty: an rtly on PATH that serves editors and is not older than the bundled one, else the bundled one."
+        },
+        "rattlery.offline": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Ask the registry nothing. Answers come from what rtly saved, with their date."
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "rtly",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "check",
+              "test"
+            ],
+            "description": "The rtly command"
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "vscode:prepublish": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint --max-warnings 0 . && prettier --check .",
+    "check": "npm run build && npm run typecheck && npm test && npm run lint",
+    "test": "node build.mjs --test && node --test \"out/test/*.test.js\"",
+    "e2e": "node build.mjs --e2e && node out/e2e/run.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "@types/semver": "7.8.0",
+    "@types/vscode": "1.91.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "ovsx": "1.5.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vscode-jsonrpc": "10.0.2"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.29"
+    }
+  },
+  "dependencies": {
+    "semver": "7.8.6",
+    "vscode-languageclient": "12.0.0"
+  }
+}

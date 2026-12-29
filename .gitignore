@@ -1,0 +1,13 @@
+/dist/
+vscode/dist/
+node_modules/
+out/
+*.vsix
+*.test
+*.out
+vscode/grammar/
+vscode/LICENSE
+vscode/.vscode-test/
+/zed/target/
+/zed/grammars/
+*.wasm

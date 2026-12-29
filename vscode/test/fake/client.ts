@@ -1,0 +1,107 @@
+import type { ChildProcess } from 'node:child_process';
+import {
+  type MessageConnection,
+  StreamMessageReader,
+  StreamMessageWriter,
+  createMessageConnection,
+} from 'vscode-jsonrpc/node';
+import { commands } from './vscode';
+
+interface Options {
+  initializationOptions: unknown;
+  documentSelector: unknown[];
+  middleware: {
+    executeCommand: (
+      command: string,
+      args: unknown[],
+      next: (command: string, args: unknown[]) => Promise<unknown>,
+    ) => Promise<unknown>;
+  };
+}
+
+interface Offered {
+  executeCommandProvider?: { commands: string[] };
+}
+
+export class LanguageClient {
+  public static latest: LanguageClient | undefined;
+  public static failStart = false;
+  public initializeResult: { capabilities: Offered } | undefined;
+  private startFailed = false;
+  private connection: MessageConnection | undefined;
+  private child: ChildProcess | undefined;
+
+  public constructor(
+    public readonly id: string,
+    public readonly name: string,
+    private readonly serverOptions: () => Promise<ChildProcess>,
+    public readonly clientOptions: Options,
+  ) {
+    LanguageClient.latest = this;
+  }
+
+  public async start(): Promise<void> {
+    this.failIfAsked();
+    const child = await this.serverOptions();
+    if (child.stdout === null || child.stdin === null) {
+      throw new Error('the server has no pipes');
+    }
+    this.child = child;
+    this.connection = createMessageConnection(
+      new StreamMessageReader(child.stdout),
+      new StreamMessageWriter(child.stdin),
+    );
+    this.connection.listen();
+    this.initializeResult = await this.connection.sendRequest('initialize', {
+      initializationOptions: this.clientOptions.initializationOptions,
+      capabilities: {},
+    });
+    await this.connection.sendNotification('initialized', {});
+    this.register();
+  }
+
+  public async sendRequest<T>(method: string, params: object): Promise<T> {
+    if (this.connection === undefined) {
+      throw new Error('not started');
+    }
+    return this.connection.sendRequest<T>(method, params);
+  }
+
+  public async sendNotification(method: string, params: object): Promise<void> {
+    await this.connection?.sendNotification(method, params);
+  }
+
+  public async stop(): Promise<void> {
+    if (this.startFailed) {
+      throw new Error("Client is not running and can't be stopped.");
+    }
+    const { child } = this;
+    if (child === undefined) {
+      return;
+    }
+    const gone = new Promise((resolve) => {
+      child.once('close', resolve);
+    });
+    await this.connection?.sendRequest('shutdown');
+    await this.connection?.sendNotification('exit');
+    await gone;
+    this.connection?.dispose();
+  }
+
+  private register(): void {
+    const send = async (command: string, args: unknown[]): Promise<unknown> =>
+      this.sendRequest('workspace/executeCommand', { command, arguments: args });
+    for (const id of this.initializeResult?.capabilities.executeCommandProvider?.commands ?? []) {
+      commands.registerCommand(id, async (...args) =>
+        this.clientOptions.middleware.executeCommand(id, args, send),
+      );
+    }
+  }
+
+  private failIfAsked(): void {
+    this.startFailed = LanguageClient.failStart;
+    if (this.startFailed) {
+      throw new Error('the server did not come up');
+    }
+  }
+}

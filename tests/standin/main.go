@@ -1,0 +1,293 @@
+// Command standin is a stand-in rtly for the editor tests.
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+type config struct {
+	Version  string   `json:"version"`
+	Log      string   `json:"log"`
+	Commands []string `json:"commands"`
+	Exit     int      `json:"exit"`
+	NoLSP    bool     `json:"noLsp"`
+}
+
+type message struct {
+	Result  any             `json:"result,omitempty"`
+	JSONRPC string          `json:"jsonrpc"`
+	Method  string          `json:"method,omitempty"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+const (
+	usage      = 2
+	private    = 0o600
+	checked    = 3
+	nameKey    = "name"
+	hexName    = "github.com/rattlery/hex"
+	versionKey = "version"
+	listed     = `{"packages":[{"name":"github.com/rattlery/hex","version":"0.1.0","kind":"direct"},` +
+		`{"name":"github.com/rattlery/json","version":"0.2.0","kind":"transitive"}]}`
+)
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, load()))
+}
+
+func load() config {
+	conf := config{Version: "0.19.0", NoLSP: false, Log: "", Exit: 0, Commands: []string{
+		"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
+	}}
+
+	self, err := os.Executable()
+	if err != nil {
+		return conf
+	}
+
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(self), "standin.json"))
+	if err == nil {
+		err = json.Unmarshal(raw, &conf)
+		if err != nil {
+			panic(err)
+		}
+	}
+
+	return conf
+}
+
+func run(args []string, input io.Reader, out io.Writer, conf config) int {
+	switch strings.Join(args, " ") {
+	case versionKey:
+		say(out, "rtly "+conf.Version+"\n")
+	case "help lsp":
+		if conf.NoLSP {
+			return usage
+		}
+	case "list --json":
+		record(conf, "list", nil)
+		say(out, listed)
+	case "lsp":
+		record(conf, "started", nil)
+		serve(bufio.NewReader(input), out, conf)
+	case "check", "test":
+		record(conf, args[0], nil)
+
+		return conf.Exit
+	default:
+		return usage
+	}
+
+	return 0
+}
+
+func say(out io.Writer, text string) {
+	_, err := io.WriteString(out, text)
+	if err != nil {
+		panic(err)
+	}
+}
+
+func record(conf config, method string, params json.RawMessage) {
+	if conf.Log == "" {
+		return
+	}
+
+	line, err := json.Marshal(
+		message{JSONRPC: "", ID: nil, Method: method, Params: params, Result: nil},
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	file, err := os.OpenFile(conf.Log, os.O_APPEND|os.O_CREATE|os.O_WRONLY, private)
+	if err != nil {
+		panic(err)
+	}
+
+	_, err = file.Write(append(line, '\n'))
+	if err != nil {
+		panic(err)
+	}
+
+	err = file.Close()
+	if err != nil {
+		panic(err)
+	}
+}
+
+func read(input *bufio.Reader) (message, error) {
+	var (
+		got    message
+		length int
+	)
+
+	for {
+		line, err := input.ReadString('\n')
+		if err != nil {
+			return got, fmt.Errorf("header: %w", err)
+		}
+
+		line = strings.TrimSpace(line)
+		if line == "" {
+			break
+		}
+
+		value, found := strings.CutPrefix(line, "Content-Length: ")
+		if found {
+			length, err = strconv.Atoi(value)
+			if err != nil {
+				return got, fmt.Errorf("length: %w", err)
+			}
+		}
+	}
+
+	body := make([]byte, length)
+
+	_, err := io.ReadFull(input, body)
+	if err != nil {
+		return got, fmt.Errorf("body: %w", err)
+	}
+
+	err = json.Unmarshal(body, &got)
+	if err != nil {
+		return got, fmt.Errorf("message: %w", err)
+	}
+
+	return got, nil
+}
+
+func serve(input *bufio.Reader, out io.Writer, conf config) {
+	for {
+		got, err := read(input)
+		if err != nil || got.Method == "exit" {
+			return
+		}
+
+		if got.Method == "" {
+			continue
+		}
+
+		record(conf, got.Method, got.Params)
+
+		if got.ID == nil {
+			continue
+		}
+
+		body, err := json.Marshal(response(&got, conf))
+		if err != nil {
+			panic(err)
+		}
+
+		say(out, fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body))
+	}
+}
+
+func response(got *message, conf config) map[string]any {
+	reply := map[string]any{"jsonrpc": "2.0", "id": got.ID}
+	if strings.Contains(string(got.Params), `"refused"`) {
+		reply["error"] = map[string]any{"code": -32602, "message": "nothing was run: refused"}
+	} else {
+		reply["result"] = answer(got.Method, got.Params, conf)
+	}
+
+	return reply
+}
+
+func answer(method string, params json.RawMessage, conf config) any {
+	switch method {
+	case "initialize":
+		commands := make([]string, len(conf.Commands))
+		for i, name := range conf.Commands {
+			commands[i] = "rattlery.server." + name
+		}
+
+		return map[string]any{
+			"capabilities": map[string]any{
+				"positionEncoding": "utf-16",
+				"textDocumentSync": map[string]any{
+					"openClose": true,
+					"change":    1,
+					"save":      map[string]any{},
+				},
+				"hoverProvider":          true,
+				"inlayHintProvider":      true,
+				"completionProvider":     map[string]any{},
+				"codeActionProvider":     true,
+				"executeCommandProvider": map[string]any{"commands": commands},
+			},
+			"serverInfo": map[string]any{nameKey: "rtly", versionKey: conf.Version},
+		}
+	case "workspace/executeCommand":
+		return execute(params)
+	default:
+		return nil
+	}
+}
+
+type argument struct {
+	Query    string   `json:"query"`
+	Packages []string `json:"packages"`
+	DryRun   bool     `json:"dryRun"`
+}
+
+type request struct {
+	Command   string     `json:"command"`
+	Arguments []argument `json:"arguments"`
+}
+
+func execute(params json.RawMessage) any {
+	var call request
+
+	err := json.Unmarshal(params, &call)
+	if err != nil || len(call.Arguments) != 1 {
+		return failure("expected one argument object")
+	}
+
+	switch {
+	case call.Arguments[0].Query == "broken" || slices.Contains(call.Arguments[0].Packages, "broken"):
+		return failure("the registry did not answer")
+	case call.Command == "rattlery.server.search":
+		return map[string]any{"packages": []map[string]any{{
+			"owner": "github.com/rattlery", nameKey: "hex", "latest": "1.2.0",
+			"description": "Hex text", "proof": "proved",
+		}}}
+	case call.Arguments[0].DryRun:
+		return map[string]any{"dry_run": true, "warnings": []string{"hex is disputed"}}
+	default:
+		return done(call.Command)
+	}
+}
+
+func done(command string) map[string]any {
+	switch command {
+	case "rattlery.server.audit":
+		return map[string]any{"checked": checked, "findings": []any{}, "notes": []any{}}
+	case "rattlery.server.update":
+		return map[string]any{"updated": []map[string]any{
+			{nameKey: hexName, "from": "0.1.0", "to": "0.1.1", "weaker": 0},
+		}}
+	case "rattlery.server.remove":
+		return map[string]any{"removed": []string{hexName}}
+	case "rattlery.server.add":
+		return map[string]any{
+			"added":    []map[string]any{{nameKey: hexName, versionKey: "1.2.0"}},
+			"warnings": []string{"this folder has no MODULE.bazel."},
+		}
+	default:
+		return map[string]any{}
+	}
+}
+
+func failure(text string) any {
+	return map[string]any{"error": map[string]any{"code": "failed", "message": text, "exit": 1}}
+}

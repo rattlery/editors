@@ -1,0 +1,11 @@
+id = "rattlery-lsp"
+name = "Rattle Packages and Proofs (Rattlery)"
+description = "Rattle packages in rtly.toml with their proof state, and contracts on hover in .rt files. Starts rtly lsp. Unofficial."
+version = "0.1.0"
+schema_version = 1
+authors = ["Rattlery <info@rattlery.dev>"]
+repository = "https://github.com/rattlery/editors"
+
+[language_servers.rattlery]
+name = "Rattlery"
+languages = ["Rattle", "TOML"]

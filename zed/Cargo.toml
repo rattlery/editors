@@ -1,0 +1,43 @@
+[package]
+name = "rattlery-lsp"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Zed extension that starts rtly lsp."
+repository = "https://github.com/rattlery/editors"
+readme = "README.md"
+keywords = ["rattle", "zed", "lsp"]
+categories = ["development-tools"]
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zed_extension_api = "0.7.0"
+
+[lints.rust]
+warnings = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+restriction = { level = "deny", priority = -1 }
+# Turning the whole restriction group on is meant here.
+blanket_clippy_restriction_lints = "allow"
+# Demands the returns that needless_return forbids.
+implicit_return = "allow"
+# The ? operator is how errors go up.
+question_mark_used = "allow"
+# Names say what things are, so doc comments are not required.
+missing_docs_in_private_items = "allow"
+# Zed's trait has defaults for what this extension does not do.
+missing_trait_methods = "allow"
+# A function used once names a step.
+single_call_fn = "allow"
+# rustfmt and reading order decide where items stand.
+arbitrary_source_item_ordering = "allow"
+# The versions come from zed_extension_api's own dependencies.
+multiple_crate_versions = "allow"
