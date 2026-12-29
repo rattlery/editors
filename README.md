@@ -6,9 +6,11 @@
 
 <p align="center">Rattle packages and proofs in your editor, from Rattlery.</p>
 <p align="center">
-  <a href="https://github.com/rattlery/editors/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rattlery/editors/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-Apache--2.0-blue"></a>
-  <a href="https://rattlery.dev"><img alt="Site" src="https://img.shields.io/badge/site-rattlery.dev-green"></a>
+  <a href="https://github.com/rattlery/editors/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/rattlery/editors/ci.yml?branch=main&style=flat&label=CI"></a>
+  <a href="https://github.com/rattlery/editors/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/rattlery/editors/codeql.yml?branch=main&style=flat&label=CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/rattlery/editors"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/rattlery/editors?style=flat&label=OpenSSF%20Scorecard"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/rattlery/editors?style=flat&logo=go&logoColor=white"></a>
+  <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-Apache--2.0-blue?style=flat"></a>
 </p>
 
 Rattle editor support built on `rtly lsp`: contracts and proof state of your dependencies, package commands, and
