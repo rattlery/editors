@@ -5,11 +5,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/rattlery/core/hybrid"
 	"github.com/rattlery/editors/scripts/internal/release"
@@ -63,6 +65,8 @@ func publish(
 	defer func() { _ = os.RemoveAll(dir) }() //nolint:errcheck // only downloads are in it
 
 	packages := release.Packages(tag[1:])
+	// The plain package carries no rtly, so it goes last: a stop half way leaves no user with it alone.
+	ordered := append(slices.Clone(packages[1:]), packages[0])
 	files := append([]string{release.SPDXName}, packages...)
 	wanted := append([]string{release.SumsName, release.SigName}, files...)
 
@@ -76,47 +80,68 @@ func publish(
 		return fmt.Errorf("store: %w", err)
 	}
 
-	for _, name := range packages {
-		err = upload(ctx, run, tools, filepath.Join(dir, name))
+	return errors.Join(
+		microsoft(ctx, run, tools, dir, ordered),
+		openVSX(ctx, run, tools, dir, ordered),
+	)
+}
+
+func microsoft(ctx context.Context, run release.Runner, tools, dir string, names []string) error {
+	for _, name := range names {
+		_, err := run(ctx, tools, "npx", "--no-install", "vsce", "publish", "--oidc",
+			"--skip-duplicate", "--packagePath", filepath.Join(dir, name))
 		if err != nil {
-			return fmt.Errorf("publish %s %w", name, err)
+			return fmt.Errorf("publish %s to the Visual Studio Marketplace: %w", name, err)
 		}
 	}
 
 	return nil
 }
 
-func upload(ctx context.Context, run release.Runner, tools, path string) error {
-	_, err := run(
-		ctx,
-		tools,
-		"npx",
-		"--no-install",
-		"vsce",
-		"publish",
-		"--oidc",
-		"--skip-duplicate",
-		"--packagePath",
-		path,
-	)
+func openVSX(ctx context.Context, run release.Runner, tools, dir string, names []string) error {
+	extension, err := extensionID(tools)
 	if err != nil {
-		return fmt.Errorf("to the Visual Studio Marketplace: %w", err)
+		return err
 	}
 
-	_, err = run(
-		ctx,
-		tools,
-		"npx",
-		"--no-install",
-		"ovsx",
-		"publish",
-		"--trusted-publishing",
-		"--skip-duplicate",
-		path,
-	)
+	// Trusted publishing cannot create an extension, so ask before the first upload.
+	_, err = run(ctx, tools, "npx", "--no-install", "ovsx", "get", extension, "--metadata")
 	if err != nil {
-		return fmt.Errorf("to Open VSX: %w", err)
+		return fmt.Errorf(
+			"OPEN VSX SKIPPED, nothing was uploaded there: it has no %s or did not answer. "+
+				"Publish this release's packages once with an access token, register the trusted publisher "+
+				"and run this job again: %w",
+			extension,
+			err,
+		)
+	}
+
+	for _, name := range names {
+		_, err = run(ctx, tools, "npx", "--no-install", "ovsx", "publish", "--trusted-publishing",
+			"--skip-duplicate", filepath.Join(dir, name))
+		if err != nil {
+			return fmt.Errorf("publish %s to Open VSX: %w", name, err)
+		}
 	}
 
 	return nil
+}
+
+func extensionID(tools string) (string, error) {
+	raw, err := release.Read(tools, "package.json")
+	if err != nil {
+		return "", fmt.Errorf("extension id: %w", err)
+	}
+
+	var manifest struct {
+		Publisher string `json:"publisher"`
+		Name      string `json:"name"`
+	}
+
+	err = json.Unmarshal(raw, &manifest)
+	if err != nil {
+		return "", fmt.Errorf("extension id: %w", err)
+	}
+
+	return manifest.Publisher + "." + manifest.Name, nil
 }
