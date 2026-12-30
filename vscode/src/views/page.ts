@@ -10,28 +10,46 @@ const allowed = new Set(
   ).split(' '),
 );
 
-const tag =
-  /<!--.*?-->|<(?<end>\/?)(?<name>[a-z][a-z0-9]*)(?<rest>(?:[^<>"']|"[^"]*"|'[^']*')*)>|</gisu;
+const token =
+  /<!--.*?-->|<(?<end>\/?)(?<name>[a-z][a-z0-9]*)(?<rest>(?:[^<>"']|"[^"]*"|'[^']*')*)>|&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);|[&<>"']/gisu;
 const link = /(?:^|\s)href="(?<to>(?:https?:\/\/|#)[^"<>]*)"/iu;
 
-const whole = /^<(?<end>\/?)(?<name>[a-z][a-z0-9]*)(?<rest>.*)>$/isu;
+const escapes = new Map([
+  ['&', '&amp;'],
+  ['<', '&lt;'],
+  ['>', '&gt;'],
+  ['"', '&quot;'],
+  ["'", '&#39;'],
+]);
 
-const rewrite = (found: string): string => {
+const escaped = (text: string): string =>
+  Array.from(text, (one) => escapes.get(one) ?? one).join('');
+
+const rewrite = (found: string, groups: Record<string, string | undefined>): string => {
+  const { end = '', name = '', rest = '' } = groups;
+  const tag = name.toLowerCase();
+  if (allowed.has(tag)) {
+    const to = tag === 'a' && end === '' ? link.exec(rest)?.groups?.['to'] : undefined;
+    return `<${end}${tag}${to === undefined ? '' : ` href="${to}"`}>`;
+  }
   if (found.startsWith('<!--')) {
     return '';
   }
-  const groups = whole.exec(found)?.groups;
-  const name = groups?.['name']?.toLowerCase();
-  if (groups === undefined || name === undefined || !allowed.has(name)) {
-    return `&lt;${found.slice(1)}`.replaceAll('<', '&lt;');
-  }
-  const { end = '', rest = '' } = groups;
-  const to = name === 'a' && end === '' ? link.exec(rest)?.groups?.['to'] : undefined;
-  return `<${end}${name}${to === undefined ? '' : ` href="${to}"`}>`;
+  return found.startsWith('&') && found.endsWith(';') ? found : escaped(found);
 };
 
-// Package text is from strangers, so every tag is written anew and keeps only a web link.
-export const safeHtml = (html: string): string => html.replace(tag, rewrite);
+// Package text is from strangers: what is not an entity, a comment or an allowed tag is escaped.
+export const safeHtml = (html: string): string => {
+  const parts: string[] = [];
+  let from = 0;
+  for (const match of html.matchAll(token)) {
+    const [found] = match;
+    parts.push(html.slice(from, match.index), rewrite(found, match.groups ?? {}));
+    from = match.index + found.length;
+  }
+  parts.push(html.slice(from));
+  return parts.join('');
+};
 
 const line = ({ label, detail }: Node): string =>
   detail === undefined ? `- ${label}` : `- ${label}: ${detail}`;

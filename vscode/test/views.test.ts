@@ -6,6 +6,7 @@ import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
 import type { Node, Position } from '../src/contract';
 import { type Hole, pickHole } from '../src/navigate';
+import { safeHtml } from '../src/views/page';
 import type { Tree } from '../src/views/tree';
 import { Uri, commands, fake, window, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
@@ -121,8 +122,36 @@ test('a hostile page runs nothing and loads nothing', async () => {
     ),
     [],
   );
-  assert.match(html, /&lt;script>/u);
+  assert.match(html, /&lt;script&gt;/u);
 });
+
+const attacks: [name: string, html: string, safe: string][] = [
+  ['<!<!---->--', '<!<!---->--', '&lt;!--'],
+  ['<scr<script>ipt>', '<scr<script>ipt>', '&lt;scr&lt;script&gt;ipt&gt;'],
+  ['an unclosed <!--', '<!-- <script>x', '&lt;!-- &lt;script&gt;x'],
+  [
+    'an attribute breakout with double quotes',
+    '<a href="https://x/" onclick="y">z</a>',
+    '<a href="https://x/">z</a>',
+  ],
+  [
+    'an attribute breakout with single quotes',
+    `<a href='https://x/" onclick="y'>z</a>`,
+    '<a>z</a>',
+  ],
+  [
+    'an attribute breakout with an open quote',
+    '<a href="https://x/>"z',
+    '&lt;a href=&quot;https://x/&gt;&quot;z',
+  ],
+  ['an entity kept once', 'a &lt; b & c', 'a &lt; b &amp; c'],
+];
+
+for (const [name, html, safe] of attacks) {
+  test(`hostile text stays text: ${name}`, () => {
+    assert.equal(safeHtml(html), safe);
+  });
+}
 
 test('a view says why it is empty', async () => {
   file('view.contracts.json', { title: 'Contracts', markdown: 'No project here.' });
