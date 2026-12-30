@@ -151,7 +151,7 @@ func run(args []string, input io.Reader, out io.Writer, conf config) int {
 		record(conf, "list", nil)
 		say(out, listed)
 	case "lsp":
-		record(conf, "started", nil)
+		record(conf, "started", json.RawMessage(strconv.Quote(os.Getenv("RTLY_NO_STATS"))))
 		serve(bufio.NewReader(input), out, conf)
 	case "check", "test":
 		record(conf, args[0], nil)

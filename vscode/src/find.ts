@@ -17,24 +17,30 @@ export interface Places {
   readonly searchPath: string;
   readonly windows: boolean;
   readonly extensionDir: string;
+  readonly env?: Record<string, string>;
 }
 
 const probeTimeout = 10_000;
 
-const output = async (program: string, args: readonly string[]): Promise<string | undefined> =>
+const output = async (
+  program: string,
+  args: readonly string[],
+  extra: Places['env'],
+): Promise<string | undefined> =>
   new Promise((resolve) => {
-    execFile(program, args, { windowsHide: true, timeout: probeTimeout }, (error, stdout) => {
+    const options = { env: { ...process.env, ...extra }, windowsHide: true, timeout: probeTimeout };
+    execFile(program, args, options, (error, stdout) => {
       resolve(error === null ? stdout : undefined);
     });
   });
 
-const versionOf = async (program: string): Promise<string | undefined> => {
-  const said = await output(program, ['version']);
+const versionOf = async (program: string, env: Places['env']): Promise<string | undefined> => {
+  const said = await output(program, ['version'], env);
   return /^rtly v?(?<version>\S+)/u.exec(said ?? '')?.groups?.['version'];
 };
 
-const serves = async (program: string): Promise<boolean> =>
-  (await output(program, ['help', 'lsp'])) !== undefined;
+const serves = async (program: string, env: Places['env']): Promise<boolean> =>
+  (await output(program, ['help', 'lsp'], env)) !== undefined;
 
 const older = (version: string, than: string | undefined): boolean =>
   than !== undefined && semver.valid(version) !== null && semver.lt(version, than);
@@ -53,9 +59,10 @@ const bundledVersion = (dir: string): string | undefined => {
   return existsSync(file) ? readFileSync(file, 'utf8').trim().replace(/^v/u, '') : undefined;
 };
 
-const chosen = async (program: string, bundled: string | undefined): Promise<Search> => {
-  const version = await versionOf(program);
-  if (version === undefined || !(await serves(program))) {
+const chosen = async (places: Places, bundled: string | undefined): Promise<Search> => {
+  const { setting: program, env } = places;
+  const version = await versionOf(program, env);
+  if (version === undefined || !(await serves(program, env))) {
     return {
       reason: `rattlery.path is ${program}, which is not an rtly that serves editors. Update it with "rtly self update" or clear the setting.`,
     };
@@ -69,9 +76,10 @@ const chosen = async (program: string, bundled: string | undefined): Promise<Sea
 const newEnough = async (
   program: string,
   bundled: string | undefined,
+  env: Places['env'],
 ): Promise<Rtly | undefined> => {
-  const version = await versionOf(program);
-  if (version === undefined || older(version, bundled) || !(await serves(program))) {
+  const version = await versionOf(program, env);
+  if (version === undefined || older(version, bundled) || !(await serves(program, env))) {
     return undefined;
   }
   return { path: program, version, source: 'path' };
@@ -94,10 +102,11 @@ const own = (places: Places, bundled: string | undefined): Rtly | undefined => {
 export const findRtly = async (places: Places): Promise<Search> => {
   const bundled = bundledVersion(places.extensionDir);
   if (places.setting !== '') {
-    return chosen(places.setting, bundled);
+    return chosen(places, bundled);
   }
   const installed = onPath(places);
-  const usable = installed === undefined ? undefined : await newEnough(installed, bundled);
+  const usable =
+    installed === undefined ? undefined : await newEnough(installed, bundled, places.env);
   const rtly = usable ?? own(places, bundled);
   return rtly === undefined ? none(installed) : { rtly };
 };

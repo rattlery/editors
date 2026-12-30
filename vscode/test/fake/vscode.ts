@@ -68,6 +68,7 @@ export const fake = {
   taskEnded: new Emitter<unknown>(),
   typedText: new Emitter<{ document: { uri: Uri }; contentChanges: unknown[] }>(),
   changed: new Emitter<Uri>(),
+  telemetry: new Emitter<boolean>(),
   configured: new Emitter<{ affectsConfiguration: (key: string) => boolean }>(),
 };
 
@@ -195,6 +196,8 @@ export const env = {
   clipboard: {
     writeText: async (text: string) => Promise.resolve(editors.clipboard.push(text)),
   },
+  isTelemetryEnabled: true,
+  onDidChangeTelemetryEnabled: fake.telemetry.event,
   openExternal: async (uri: Uri) => Promise.resolve(fake.opened.push(uri.toString())),
 };
 

@@ -158,6 +158,7 @@ const watchEditor = ({ running, restart }: Parts, status: Status): vscode.Dispos
     status.ended(event);
   }),
   vscode.tasks.registerTaskProvider(taskType, provider(running)),
+  vscode.env.onDidChangeTelemetryEnabled(async () => restart()),
   vscode.workspace.onDidChangeConfiguration(async (event) => {
     const affects = (key: string): boolean =>
       event.affectsConfiguration(`${settingsSection}.${key}`);

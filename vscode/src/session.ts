@@ -40,8 +40,13 @@ export const settings = (): Settings => ({
   ...serverSettings(),
 });
 
-export const environment = (): Record<string, string> =>
-  settings().offline ? { RTLY_OFFLINE: '1' } : {};
+export const quiet = (): Record<string, string> =>
+  vscode.env.isTelemetryEnabled ? {} : { RTLY_NO_STATS: '1' };
+
+export const environment = (): Record<string, string> => ({
+  ...quiet(),
+  ...(settings().offline ? { RTLY_OFFLINE: '1' } : {}),
+});
 
 const indent = 2;
 
@@ -103,7 +108,10 @@ const languageClient = ({ rtly, output, others }: Served): LanguageClient =>
   new LanguageClient(
     'rattlery',
     'Rattlery',
-    async () => Promise.resolve(spawn(rtly.path, [serverCommand], { windowsHide: true })),
+    async () => {
+      const env = { ...process.env, ...quiet() };
+      return Promise.resolve(spawn(rtly.path, [serverCommand], { env, windowsHide: true }));
+    },
     {
       documentSelector: [
         { scheme: 'file', pattern: '**/rtly.toml' },
@@ -189,6 +197,7 @@ export class Session {
       searchPath: process.env['PATH'] ?? '',
       windows: process.platform === 'win32',
       extensionDir: this.extensionDir,
+      env: quiet(),
     });
     if ('reason' in search) {
       this.say(search.reason);
