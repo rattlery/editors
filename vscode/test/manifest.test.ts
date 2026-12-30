@@ -5,15 +5,61 @@ import { test } from 'node:test';
 import { serverCommands } from '../src/contract';
 
 interface Manifest {
+  readonly capabilities: {
+    readonly untrustedWorkspaces: { readonly restrictedConfigurations: readonly string[] };
+  };
   readonly displayName: string;
   readonly description: string;
   readonly keywords: readonly string[];
   readonly contributes: {
-    readonly commands: readonly { readonly command: string }[];
+    readonly commands: readonly { readonly command: string; readonly title: string }[];
+    readonly menus: Readonly<Record<string, readonly { readonly command: string }[]>>;
+    readonly keybindings: readonly { readonly command: string }[];
+    readonly views: { readonly rattlery: readonly { readonly id: string }[] };
+    readonly walkthroughs: readonly {
+      readonly steps: readonly {
+        readonly description: string;
+        readonly media: { readonly markdown: string };
+      }[];
+    }[];
+    readonly configuration: { readonly properties: Readonly<Record<string, unknown>> };
     readonly grammars: readonly { readonly path: string; readonly scopeName: string }[];
     readonly languages: readonly { readonly id: string; readonly configuration: string }[];
   };
 }
+
+const titles = {
+  showMenu: 'Show menu',
+  addPackage: 'Add package',
+  removePackage: 'Remove package',
+  updatePackages: 'Update packages',
+  search: 'Search packages',
+  searchContracts: 'Search by contract',
+  audit: 'Audit packages',
+  fetch: 'Fetch packages',
+  verify: 'Verify packages',
+  checkProofs: 'Check proofs',
+  runTests: 'Run tests',
+  restartServer: 'Restart rtly',
+  showOutput: 'Show output',
+  run: 'Run',
+  build: 'Build',
+  showGoals: 'Show goals',
+  pinGoals: 'Pin goals',
+  copyGoal: 'Copy goal',
+  stopCheck: 'Stop the running check',
+  refreshView: 'Refresh',
+  foldContracts: 'Fold all contracts and proofs',
+  nextHole: 'Jump to the next hole',
+  previousHole: 'Jump to the previous hole',
+  insertSymbol: 'Pick a symbol by its name',
+  newProject: 'New project',
+  runDoctor: 'Check what is missing',
+  installToolchain: 'Install the Rattle toolchain',
+  reopenElsewhere: 'Reopen in WSL, a container or over SSH',
+  useForAll: 'Use Rattlery for all',
+  openGuide: 'First steps',
+};
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
 
@@ -21,6 +67,57 @@ test('the listing starts with Rattle and keeps to 30 keywords', () => {
   assert.match(manifest.displayName, /^Rattle /u);
   assert.match(manifest.description, /\bRattle\b/u);
   assert.ok(manifest.keywords.length <= 30);
+});
+
+test('every command is listed under its title, and nothing names another', () => {
+  const { commands, menus, keybindings, walkthroughs } = manifest.contributes;
+  assert.deepEqual(
+    Object.fromEntries(commands.map((one) => [one.command.replace('rattlery.', ''), one.title])),
+    titles,
+  );
+  const ids = new Set(commands.map((one) => one.command));
+  const steps = walkthroughs.flatMap((one) => one.steps);
+  const named = [
+    ...Object.values(menus).flat(),
+    ...keybindings,
+    ...steps.flatMap((step) =>
+      [...step.description.matchAll(/command:(?<id>[\w.]+)/gu)].map((found) => ({
+        command: found.groups?.['id'] ?? '',
+      })),
+    ),
+  ];
+  assert.deepEqual(
+    named.filter((one) => !ids.has(one.command)),
+    [],
+  );
+  assert.ok(steps.every((step) => existsSync(step.media.markdown)));
+});
+
+test('the side bar, the settings and the untrusted limits are as planned', () => {
+  const { views, configuration } = manifest.contributes;
+  assert.deepEqual(
+    views.rattlery.map((one) => one.id.replace('rattlery.', '')),
+    ['project', 'packages', 'contracts', 'goals', 'promises', 'modules', 'publish', 'record'],
+  );
+  const names = Object.keys(configuration.properties).map((one) => one.replace('rattlery.', ''));
+  assert.deepEqual(names, [
+    'path',
+    'offline',
+    'language',
+    'check.on',
+    'check.timeout',
+    'check.threads',
+    'check.arguments',
+    'hints',
+    'lint',
+    'prereleases',
+  ]);
+  const restricted = new Set(manifest.capabilities.untrustedWorkspaces.restrictedConfigurations);
+  assert.ok(
+    names
+      .filter((one) => one === 'lint' || one.startsWith('check.'))
+      .every((one) => restricted.has(`rattlery.${one}`)),
+  );
 });
 
 test('no command of ours takes a name of the server or a neighbour', () => {

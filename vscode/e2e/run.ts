@@ -14,6 +14,9 @@ const withStandin = (): string => {
   }
   mkdirSync(path.join(dir, 'bin'));
   cpSync(path.join(root, 'out', 'standin', executable), path.join(dir, 'bin', executable));
+  cpSync(path.join(root, '..', 'tests', 'standin', 'data'), path.join(dir, 'bin'), {
+    recursive: true,
+  });
   writeFileSync(path.join(dir, 'bin', 'version'), 'v0.19.0\n');
   return dir;
 };

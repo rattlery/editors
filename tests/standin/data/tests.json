@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {
+      "target": "//:unit",
+      "name": "round_trip",
+      "state": "notRun"
+    }
+  ]
+}

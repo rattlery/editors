@@ -44,6 +44,46 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, load()))
 }
 
+// Views, tests and their events are JSON files next to the program, so a test can replace them.
+func data(name string) (any, bool) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, false
+	}
+
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(self), filepath.Base(name)))
+	if err != nil {
+		return nil, false
+	}
+
+	var parsed any
+
+	err = json.Unmarshal(raw, &parsed)
+	if err != nil {
+		panic(err)
+	}
+
+	return parsed, true
+}
+
+func view(params json.RawMessage) (any, bool) {
+	var ask struct {
+		ID   string `json:"id"`
+		Node string `json:"node"`
+	}
+
+	err := json.Unmarshal(params, &ask)
+	if err != nil {
+		return nil, false
+	}
+
+	if ask.Node != "" {
+		ask.ID += "." + ask.Node
+	}
+
+	return data("view." + ask.ID + ".json")
+}
+
 func load() config {
 	conf := config{Version: "0.19.0", NoLSP: false, Log: "", Exit: 0, Commands: []string{
 		"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
@@ -65,7 +105,25 @@ func load() config {
 	return conf
 }
 
+func ran(args []string) {
+	self, err := os.Executable()
+	if err != nil {
+		panic(err)
+	}
+
+	log := config{
+		Log:      filepath.Join(filepath.Dir(self), "runs"),
+		Version:  "",
+		Commands: nil,
+		Exit:     0,
+		NoLSP:    false,
+	}
+	record(log, strings.Join(args, " "), nil)
+}
+
 func run(args []string, input io.Reader, out io.Writer, conf config) int {
+	ran(args)
+
 	switch strings.Join(args, " ") {
 	case versionKey:
 		say(out, "rtly "+conf.Version+"\n")
@@ -179,17 +237,45 @@ func serve(input *bufio.Reader, out io.Writer, conf config) {
 
 		record(conf, got.Method, got.Params)
 
+		switch got.Method {
+		case "initialized":
+			notify(out, "rattlery/viewChanged", "changed.json")
+		case "rattlery/runTests":
+			notify(out, "rattlery/testEvent", "events.json")
+		default:
+		}
+
 		if got.ID == nil {
 			continue
 		}
 
-		body, err := json.Marshal(response(&got, conf))
-		if err != nil {
-			panic(err)
-		}
-
-		say(out, fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body))
+		send(out, response(&got, conf))
 	}
+}
+
+func notify(out io.Writer, method, file string) {
+	list, found := data(file)
+	if !found {
+		return
+	}
+
+	all, isList := list.([]any)
+	if !isList {
+		panic(file + " holds no list")
+	}
+
+	for _, params := range all {
+		send(out, map[string]any{"jsonrpc": "2.0", "method": method, "params": params})
+	}
+}
+
+func send(out io.Writer, content map[string]any) {
+	body, err := json.Marshal(content)
+	if err != nil {
+		panic(err)
+	}
+
+	say(out, fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body))
 }
 
 func response(got *message, conf config) map[string]any {
@@ -229,6 +315,19 @@ func answer(method string, params json.RawMessage, conf config) any {
 		}
 	case "workspace/executeCommand":
 		return execute(params)
+	case "rattlery/view":
+		page, found := view(params)
+		if !found {
+			return map[string]any{"title": "", "markdown": "No such view."}
+		}
+
+		return page
+	case "rattlery/tests":
+		tests, _ := data("tests.json")
+
+		return tests
+	case "rattlery/runTests":
+		return map[string]any{}
 	default:
 		return nil
 	}

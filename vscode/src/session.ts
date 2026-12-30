@@ -1,20 +1,42 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
-import { type CommandArgs, type Reply, serverCommand, settingsSection } from './contract';
+import {
+  type CommandArgs,
+  type Reply,
+  type ServerSettings,
+  serverCommand,
+  settingsSection,
+} from './contract';
 import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
 import { commandName, sayDone } from './said';
 
-export interface Settings {
+export interface Settings extends ServerSettings {
   readonly path: string;
-  readonly offline: boolean;
 }
 
-export const settings = (): Settings => {
+export const serverSettings = (): ServerSettings => {
   const read = vscode.workspace.getConfiguration(settingsSection);
-  return { path: read.get('path', ''), offline: read.get('offline', false) };
+  return {
+    offline: read.get('offline', false),
+    language: read.get('language', 'auto'),
+    check: {
+      on: read.get('check.on', 'save'),
+      timeout: read.get('check.timeout', 0),
+      threads: read.get('check.threads', 0),
+      arguments: read.get('check.arguments', []),
+    },
+    hints: read.get('hints', true),
+    lint: read.get('lint', true),
+    prereleases: read.get('prereleases', false),
+  };
 };
+
+export const settings = (): Settings => ({
+  path: vscode.workspace.getConfiguration(settingsSection).get('path', ''),
+  ...serverSettings(),
+});
 
 export const environment = (): Record<string, string> =>
   settings().offline ? { RTLY_OFFLINE: '1' } : {};
@@ -69,7 +91,13 @@ const relay = async (
   }
 };
 
-const languageClient = (rtly: Rtly, output: vscode.LogOutputChannel): LanguageClient =>
+interface Served {
+  readonly rtly: Rtly;
+  readonly output: vscode.LogOutputChannel;
+  readonly others: readonly string[];
+}
+
+const languageClient = ({ rtly, output, others }: Served): LanguageClient =>
   new LanguageClient(
     'rattlery',
     'Rattlery',
@@ -79,8 +107,13 @@ const languageClient = (rtly: Rtly, output: vscode.LogOutputChannel): LanguageCl
         { scheme: 'file', pattern: '**/rtly.toml' },
         { scheme: 'file', pattern: '**/rtly.lock' },
         { scheme: 'file', language: 'rattle' },
+        { scheme: 'file', language: 'antt' },
       ],
-      initializationOptions: { offline: settings().offline, trusted: vscode.workspace.isTrusted },
+      initializationOptions: {
+        ...serverSettings(),
+        trusted: vscode.workspace.isTrusted,
+        others,
+      },
       diagnosticCollectionName: 'rtly',
       outputChannel: output,
       middleware: {
@@ -93,6 +126,8 @@ const languageClient = (rtly: Rtly, output: vscode.LogOutputChannel): LanguageCl
 export class Session {
   public rtly: Rtly | undefined;
   public notice: string | undefined;
+  public others: readonly string[] = [];
+  private readonly started = new vscode.EventEmitter<LanguageClient>();
   private client: LanguageClient | undefined;
   private queue: Promise<void> = Promise.resolve();
   private readonly extensionDir: string;
@@ -105,6 +140,10 @@ export class Session {
 
   public get server(): LanguageClient | undefined {
     return this.client;
+  }
+
+  public get onClient(): vscode.Event<LanguageClient> {
+    return this.started.event;
   }
 
   public async restart(): Promise<void> {
@@ -120,7 +159,7 @@ export class Session {
 
   public async sendSettings(): Promise<void> {
     await this.client?.sendNotification('workspace/didChangeConfiguration', {
-      settings: { [settingsSection]: { offline: settings().offline } },
+      settings: { [settingsSection]: serverSettings() },
     });
   }
 
@@ -157,10 +196,11 @@ export class Session {
   }
 
   private async connect(rtly: Rtly): Promise<LanguageClient> {
-    const client = languageClient(rtly, this.output);
+    const client = languageClient({ rtly, output: this.output, others: this.others });
     this.client = client;
     try {
       await client.start();
+      this.started.fire(client);
     } catch (error) {
       this.client = undefined;
       throw error;

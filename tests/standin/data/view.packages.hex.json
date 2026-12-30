@@ -1,0 +1,10 @@
+{
+  "title": "Packages",
+  "nodes": [
+    {
+      "id": "json",
+      "label": "github.com/rattlery/json",
+      "detail": "0.2.0"
+    }
+  ]
+}

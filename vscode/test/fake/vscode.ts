@@ -19,6 +19,8 @@ export class Emitter<T> {
   }
 }
 
+export class EventEmitter<T> extends Emitter<T> {}
+
 export class Uri {
   public readonly scheme: string;
   public readonly fsPath: string;

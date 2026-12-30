@@ -1,6 +1,99 @@
 export const serverCommand = 'lsp';
 export const settingsSection = 'rattlery';
 
+export interface ServerSettings {
+  readonly offline: boolean;
+  readonly language: 'auto' | 'on' | 'off';
+  readonly check: {
+    readonly on: 'save' | 'demand' | 'off';
+    readonly timeout: number;
+    readonly threads: number;
+    readonly arguments: readonly string[];
+  };
+  readonly hints: boolean;
+  readonly lint: boolean;
+  readonly prereleases: boolean;
+}
+
+export const methods = {
+  view: 'rattlery/view',
+  viewChanged: 'rattlery/viewChanged',
+  tests: 'rattlery/tests',
+  runTests: 'rattlery/runTests',
+  testEvent: 'rattlery/testEvent',
+} as const;
+
+export interface Position {
+  readonly line: number;
+  readonly character: number;
+}
+
+export interface Location {
+  readonly uri: string;
+  readonly range: { readonly start: Position; readonly end: Position };
+}
+
+export interface ViewAsk {
+  readonly id: string;
+  readonly uri?: string;
+  readonly node?: string;
+  readonly position?: Position;
+}
+
+export interface Act {
+  readonly title: string;
+  readonly command: string;
+  readonly ask?: string;
+  readonly args?: unknown;
+}
+
+export interface Node {
+  readonly id: string;
+  readonly label: string;
+  readonly detail?: string;
+  readonly icon?: string;
+  readonly tip?: string;
+  readonly open?: Location;
+  readonly acts?: readonly Act[];
+  readonly children?: readonly Node[];
+  readonly more?: boolean;
+}
+
+export interface Page {
+  readonly title: string;
+  readonly markdown?: string;
+  readonly asOf?: string;
+  readonly nodes?: readonly Node[];
+}
+
+export interface ViewChanged {
+  readonly id: string;
+}
+
+export interface TestId {
+  readonly target: string;
+  readonly name: string;
+}
+
+export interface Test extends TestId {
+  readonly state: 'checked' | 'open' | 'failed' | 'changed' | 'notRun';
+  readonly output?: string;
+  readonly took?: number;
+  readonly open?: Location;
+}
+
+export interface TestsAsk {
+  readonly uri: string;
+}
+
+export interface TestsReply {
+  readonly tests: readonly Test[];
+}
+
+export interface RunTestsAsk extends TestsAsk {
+  readonly tests?: readonly TestId[];
+}
+
 export const serverCommands = {
   search: 'rattlery.server.search',
   searchContracts: 'rattlery.server.searchContracts',

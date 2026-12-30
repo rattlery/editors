@@ -1,0 +1,25 @@
+{
+  "title": "Packages",
+  "asOf": "2026-01-02",
+  "nodes": [
+    {
+      "id": "hex",
+      "label": "github.com/rattlery/hex",
+      "detail": "0.1.0",
+      "icon": "package",
+      "acts": [
+        {
+          "title": "Remove",
+          "command": "rattlery.server.remove",
+          "ask": "Remove hex?",
+          "args": {
+            "packages": [
+              "github.com/rattlery/hex"
+            ]
+          }
+        }
+      ],
+      "more": true
+    }
+  ]
+}
