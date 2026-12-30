@@ -56,8 +56,8 @@ const titles = {
   stopCheck: 'Stop the running check',
   refreshView: 'Refresh',
   foldContracts: 'Fold all contracts and proofs',
-  nextHole: 'Jump to the next hole',
-  previousHole: 'Jump to the previous hole',
+  nextHole: 'Jump to the next todo!()',
+  previousHole: 'Jump to the previous todo!()',
   insertSymbol: 'Pick a symbol by its name',
   newProject: 'New project',
   runDoctor: 'Check what is missing',
@@ -73,6 +73,7 @@ const titles = {
   reopenElsewhere: 'Reopen in WSL, a container or over SSH',
   useForAll: 'Use Rattlery for all',
   openGuide: 'First steps',
+  packageActions: 'Package actions',
 };
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
@@ -111,13 +112,13 @@ test('the side bar, the settings and the untrusted limits are as planned', () =>
   const { views, configuration } = manifest.contributes;
   assert.deepEqual(
     views.rattlery.map((one) => one.id.replace('rattlery.', '')),
-    ['project', 'packages', 'contracts', 'goals', 'promises', 'modules', 'publish', 'record'],
+    ['project', 'packages', 'contracts', 'goals', 'promises', 'modules', 'publish'],
   );
   const names = Object.keys(configuration.properties).map((one) => one.replace('rattlery.', ''));
   assert.deepEqual(names, [
     'path',
     'offline',
-    'language',
+    'codeSupport',
     'check.on',
     'check.timeout',
     'check.threads',

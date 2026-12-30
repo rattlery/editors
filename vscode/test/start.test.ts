@@ -19,9 +19,9 @@ test('without a usable rtly one warning comes at start and the menu offers no co
   await fake.commands.get('rattlery.restartServer')?.();
   assert.equal(warnings().length, 1);
   await fake.commands.get('rattlery.showMenu')?.();
-  const items = fake.asked.at(-1)?.[0] as { run: string }[];
+  const items = fake.asked.at(-1)?.[0] as { run?: string }[];
   assert.deepEqual(
-    items.map((one) => one.run),
+    items.flatMap((one) => one.run ?? []),
     ['rattlery.showOutput', 'rattlery.restartServer', 'rattlery.showOutput'],
   );
 });

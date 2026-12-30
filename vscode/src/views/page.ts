@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
-import type { Node, Page, ViewAsk } from '../contract';
+import type { Act, Node, Page, ViewAsk } from '../contract';
 import type { Session } from '../session';
-import { askView, said } from './tree';
+import { askView, runAct, said } from './tree';
 
 const allowed = new Set(
   (
@@ -54,27 +54,99 @@ export const safeHtml = (html: string): string => {
 const line = ({ label, detail }: Node): string =>
   detail === undefined ? `- ${label}` : `- ${label}: ${detail}`;
 
+// The sanitiser drops every class, so code is coloured here, after it.
+const words =
+  /\b(?:(?<clause>requires|ensures)|(?<word>pub|fn|struct|enum|trait|impl|const|mod|use|type|where|let|mut|total))\b/gu;
+
+const colour = (html: string): string =>
+  html.replaceAll(/<pre><code>[\s\S]*?<\/code><\/pre>/gu, (block) =>
+    block.replaceAll(
+      words,
+      (found, clause: string | undefined) =>
+        `<span class="${clause === undefined ? 'k' : 'c'}">${found}</span>`,
+    ),
+  );
+
+const style = [
+  'body{font-family:var(--vscode-font-family);line-height:1.5}',
+  'th{text-align:left}',
+  '.k{color:var(--vscode-charts-blue)}',
+  '.c{color:var(--vscode-charts-purple)}',
+].join('');
+
 export const pageHtml = (body: string): string =>
   [
     '<!DOCTYPE html><html><head><meta charset="utf-8">',
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">',
-    '<style>body{font-family:var(--vscode-font-family);line-height:1.5}</style>',
-    `</head><body>${safeHtml(body)}</body></html>`,
+    `<style>${style}</style>`,
+    `</head><body>${colour(safeHtml(body))}</body></html>`,
   ].join('');
 
-const render = async ({ markdown = '', asOf, nodes = [] }: Page): Promise<string> => {
-  const text = [
-    markdown,
-    nodes.map(line).join('\n'),
-    asOf === undefined ? '' : `As of ${asOf}`,
-  ].join('\n\n');
+const isVersion = ({ id }: Node): boolean => id.startsWith('version ');
+const isReason = ({ id }: Node): boolean => id.startsWith('why ');
+
+// The package page is asked for as name@version, which is the version in use.
+const inUse = ({ node = '' }: ViewAsk): string => node.slice(node.lastIndexOf('@') + 1);
+
+const versionsOf = (nodes: readonly Node[], used: string): string[] => {
+  const versions = nodes.filter(isVersion).map(({ label, detail }) => {
+    const notes = [
+      ...(label === used ? ['in use'] : []),
+      ...(detail === undefined ? [] : [detail]),
+    ];
+    return notes.length === 0 ? label : `${label} (${notes.join(', ')})`;
+  });
+  return versions.length === 0 ? [] : ['## Versions', versions.join(', ')];
+};
+
+// A page runs no links, so what it offers is behind the button in its title bar.
+const hintOf = (nodes: readonly Node[]): string[] => {
+  if (nodes.every(({ acts = [] }) => acts.length === 0)) {
+    return [];
+  }
+  const prove = nodes.some(({ id }) => id === 'prove') ? ' or to prove this one again here' : '';
+  const to = nodes.some(isVersion) ? `To use another version${prove}` : 'To act on this';
+  return [`${to}, press Package actions at the top right.`];
+};
+
+const sections = ({ nodes = [] }: Page, ask: ViewAsk): string[] => {
+  const reasons = nodes.filter(isReason).map(({ label }) => `- ${label}`);
+  const rest = nodes.filter((node) => !isReason(node) && (node.acts ?? []).length === 0);
+  return [
+    rest.map(line).join('\n'),
+    ...versionsOf(nodes, inUse(ask)),
+    ...hintOf(nodes),
+    ...(reasons.length === 0 ? [] : ['## Why it is here', reasons.join('\n')]),
+  ];
+};
+
+const render = async (page: Page, ask: ViewAsk): Promise<string> => {
+  const { markdown = '', asOf } = page;
+  const text = [markdown, ...sections(page, ask), asOf === undefined ? '' : `As of ${asOf}`].join(
+    '\n\n',
+  );
   return pageHtml(await vscode.commands.executeCommand<string>('markdown.api.render', text));
+};
+
+interface Offer extends vscode.QuickPickItem {
+  readonly act: Act;
+}
+
+const offer = (node: Node, act: Act, used: string): Offer[] => {
+  if (isVersion(node)) {
+    return node.label === used
+      ? []
+      : [{ label: `Use ${node.label} and pin it`, description: node.detail ?? '', act }];
+  }
+  const label = node.id === 'prove' ? `Prove ${used} again on this machine` : act.title;
+  return [{ label, act }];
 };
 
 export class Pages implements vscode.Disposable {
   private readonly session: Session;
   private panel: vscode.WebviewPanel | undefined;
   private shown: ViewAsk | undefined;
+  private page: Page | undefined;
 
   public constructor(session: Session) {
     this.session = session;
@@ -83,11 +155,28 @@ export class Pages implements vscode.Disposable {
   public async open(ask: ViewAsk): Promise<void> {
     try {
       const page = await askView(this.session, ask);
-      const html = await render(page);
+      const html = await render(page, ask);
       this.shown = ask;
+      this.page = page;
       this.show(page.title, html);
     } catch (error) {
       await vscode.window.showErrorMessage(said(error));
+    }
+  }
+
+  public async act(): Promise<void> {
+    const { page, shown } = this;
+    const used = inUse(shown ?? { id: 'page' });
+    const offers = (page?.nodes ?? []).flatMap((node) =>
+      (node.acts ?? []).flatMap((act) => offer(node, act, used)),
+    );
+    if (page === undefined || offers.length === 0) {
+      await vscode.window.showInformationMessage('This page offers nothing to do.');
+      return;
+    }
+    const picked = await vscode.window.showQuickPick(offers, { title: page.title });
+    if (picked !== undefined) {
+      await runAct(picked.act);
     }
   }
 
@@ -112,6 +201,7 @@ export class Pages implements vscode.Disposable {
       this.panel.onDidDispose(() => {
         this.panel = undefined;
         this.shown = undefined;
+        this.page = undefined;
       });
     }
     this.panel.title = title;

@@ -60,11 +60,22 @@ export class Marks implements vscode.Disposable {
     const editors = vscode.window.visibleTextEditors.filter((editor) =>
       languages.includes(editor.document.languageId),
     );
+    const seen = new Set(editors.map((editor) => editor.document.uri.toString()));
+    for (const uri of this.session.marks.keys()) {
+      if (!seen.has(uri)) {
+        this.session.marks.delete(uri);
+      }
+    }
     await Promise.all(
       editors.map(async (editor) => {
-        const nodes = await marksOf(this.session, editor.document.uri.toString());
+        const uri = editor.document.uri.toString();
+        const nodes = await marksOf(this.session, uri);
         if (round === this.round) {
           this.put(editor, nodes);
+          this.session.mark(
+            uri,
+            nodes.map((node) => node.icon),
+          );
         }
       }),
     );
@@ -85,7 +96,13 @@ export class Marks implements vscode.Disposable {
           const line = node.open?.range.start.line;
           return node.icon !== icon || line === undefined
             ? []
-            : [{ range: new vscode.Range(line, 0, line, 0), hoverMessage: says }];
+            : [
+                // The whole line, so that pointing at it reads the mark's words.
+                {
+                  range: new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER),
+                  hoverMessage: says,
+                },
+              ];
         }),
       );
     }

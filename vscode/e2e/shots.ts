@@ -88,7 +88,7 @@ const hex: Window = {
     },
     viewsPublish: async (page) => {
       await source(page);
-      await views(page, ['publish', 'record']);
+      await views(page, ['publish']);
     },
     codeGoals: async (page) => {
       await source(page, '17:5');

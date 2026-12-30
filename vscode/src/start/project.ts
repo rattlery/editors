@@ -50,6 +50,10 @@ const openProject = async (): Promise<string | undefined> => {
 };
 
 const confirmed = async (question: string, yes: string): Promise<boolean> =>
+  (await vscode.window.showInformationMessage(question, { modal: true }, yes)) === yes;
+
+// For what takes something away, with a warning sign.
+const confirmedLoss = async (question: string, yes: string): Promise<boolean> =>
   (await vscode.window.showWarningMessage(question, { modal: true }, yes)) === yes;
 
 const failed = async ({ error }: Failed): Promise<boolean> => {
@@ -126,7 +130,7 @@ const exportSbom = async (session: Session): Promise<void> => {
 const cleanCache = async (session: Session): Promise<void> => {
   const folder = await openProject();
   const question = "Delete every package in this machine's cache?";
-  if (folder === undefined || !(await confirmed(question, 'Delete'))) {
+  if (folder === undefined || !(await confirmedLoss(question, 'Delete'))) {
     return;
   }
   const reply = await ask<Cleaned>(session, 'cacheClean', { folder });
@@ -153,9 +157,19 @@ const logIn = async (session: Session): Promise<void> => {
 };
 
 const logOut = async (session: Session): Promise<void> => {
-  if (await confirmed("Revoke this device's login?", 'Log out')) {
+  if (await confirmedLoss("Revoke this device's login?", 'Log out')) {
     await report(session, await ask<Said>(session, 'logout', {}));
   }
+};
+
+// The reply of rtly holds a count only above 0, and a note unless the version claims nothing.
+const claimsOf = (claims: number, note: string): string => {
+  if (claims > 0) {
+    return `Claims: ${String(claims)} stated in the source.`;
+  }
+  return note === ''
+    ? 'Claims: none, this version claims no proofs.'
+    : 'Claims: known only after the build.';
 };
 
 const goingOut = ({
@@ -166,12 +180,16 @@ const goingOut = ({
   claims = 0,
   claims_note: note = '',
   warnings = [],
+  error,
 }: DryRun): string[] => [
   `Dry run of ${name} ${version}. Nothing was sent.`,
   `Files: ${String(files.length)}, ${String(bytes)} bytes`,
   ...files.map((one) => `  ${one.path} (${String(one.size)} bytes)`),
-  `Claims: ${String(claims)} stated in the source. ${note}`.trim(),
+  ...(error === undefined ? [claimsOf(claims, note)] : []),
   ...warnings.map((one) => `Warning: ${one}`),
+  ...(error === undefined
+    ? ['No problem found that would stop a publish. Nothing was built or proved.']
+    : []),
 ];
 
 const dryRun = async (session: Session): Promise<void> => {

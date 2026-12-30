@@ -27,15 +27,19 @@ export const askView = async (session: Session, ask: ViewAsk): Promise<Page> => 
 export const said = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-const runAct = async ({ title, command, ask, args }: Act): Promise<void> => {
+export const runAct = async ({ title, command, ask, args }: Act): Promise<void> => {
   if (!command.startsWith(prefix)) {
     return;
   }
-  if (
-    ask !== undefined &&
-    (await vscode.window.showWarningMessage(ask, { modal: true }, title)) !== title
-  ) {
-    return;
+  if (ask !== undefined) {
+    // Writing the workflow is an ordinary write, so it asks without a warning sign.
+    const confirm =
+      command === 'rattlery.server.ciWrite'
+        ? vscode.window.showInformationMessage
+        : vscode.window.showWarningMessage;
+    if ((await confirm(ask, { modal: true }, title)) !== title) {
+      return;
+    }
   }
   await vscode.commands.executeCommand(command, ...(args === undefined ? [] : [args]));
 };

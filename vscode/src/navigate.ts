@@ -66,11 +66,11 @@ const show = (editor: vscode.TextEditor, holes: readonly Hole[], way: Way): void
   const index = pickHole(holes, editor.selection.active, way);
   const hole = holes[index];
   if (hole === undefined) {
-    flash('No holes in this file.');
+    flash('No todo!() or unimplemented!() in this file. For open goals, press F8.');
     return;
   }
   select(editor, hole);
-  flash(`Hole ${String(index + 1)} of ${String(holes.length)}`);
+  flash(`todo!() ${String(index + 1)} of ${String(holes.length)}`);
 };
 
 const jump = async (session: Session, way: Way): Promise<void> => {

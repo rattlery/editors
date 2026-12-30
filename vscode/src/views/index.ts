@@ -7,7 +7,7 @@ import { badges } from './badges';
 import { Pages } from './page';
 import { Tree, clickCommand, clickNode, pageCommand } from './tree';
 
-const trees = ['project', 'packages', 'contracts', 'promises', 'modules', 'publish', 'record'];
+const trees = ['project', 'packages', 'contracts', 'promises', 'modules', 'publish'];
 
 const start = (context: vscode.ExtensionContext, session: Session): void => {
   const views = new Map(trees.map((id) => [id, new Tree(session, id)]));
@@ -29,6 +29,7 @@ const start = (context: vscode.ExtensionContext, session: Session): void => {
     ...navigate(session),
     vscode.commands.registerCommand(clickCommand, async (node: Node) => clickNode(node)),
     vscode.commands.registerCommand(pageCommand, async (ask: ViewAsk) => pages.open(ask)),
+    vscode.commands.registerCommand('rattlery.packageActions', async () => pages.act()),
     vscode.commands.registerCommand('rattlery.refreshView', () => {
       session.redraw();
     }),

@@ -136,7 +136,7 @@ const lastSaid = (): string => String(fake.asked.at(-1)?.[0]);
 test('a command that worked says so in one sentence', async () => {
   await run('audit');
   assert.equal(lastSaid(), 'No problems found in 3 packages.');
-  fake.answers = [''];
+  fake.answers = [(all: unknown): unknown => all];
   await run('updatePackages');
   await until(() => lastSaid().startsWith('Updated'));
   assert.equal(lastSaid(), 'Updated github.com/rattlery/hex to 0.1.1.');

@@ -11,8 +11,8 @@ interface Template {
 }
 
 const templates: readonly Template[] = [
-  { label: 'Library', args: { bin: false } },
-  { label: 'Program', args: { bin: true } },
+  { label: 'Library', detail: 'Code for other projects to use', args: { bin: false } },
+  { label: 'Program', detail: 'Code you run, with a main function', args: { bin: true } },
   {
     label: 'Example',
     detail: "A small program, kept in rtly's own folder",

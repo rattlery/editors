@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 import type { ExtensionContext, WorkspaceFolder } from 'vscode';
 import { CancellationTokenSource } from 'vscode-jsonrpc/node';
 import { activate, deactivate } from '../src/extension';
-import { affectsProofs, afterEdit, afterRun, canProve, words } from '../src/proofs';
+import { affectsProofs, afterEdit, afterRun, canProve, fileWords, words } from '../src/proofs';
 import type { Session } from '../src/session';
 import { makeTask } from '../src/tasks';
 import { Uri, editor, editors, fake, testing, tasks, window, workspace } from './fake/vscode';
@@ -61,6 +61,16 @@ test('a check run and a later edit word the status bar', () => {
   assert.equal(words(afterRun(1, at) ?? { state: 'unknown' }), 'check failed, see terminal');
   assert.equal(afterRun(undefined, at), undefined);
   assert.equal(words(afterEdit({ state: 'unknown' })), '');
+});
+
+test('a file is checked only when every mark is a tick', () => {
+  const said = (...marks: (string | undefined)[]): string | undefined => fileWords(marks)?.text;
+  assert.equal(said('pass', 'pass'), 'this file checked');
+  assert.equal(said('error', 'circle-large-outline', 'pass'), '1 failed, 1 open in this file');
+  assert.equal(said('circle-large-outline'), '1 open in this file');
+  assert.equal(said('pass', 'history'), 'changed since the check');
+  assert.equal(said('pass', undefined), undefined);
+  assert.equal(said('pass', ''), undefined);
 });
 
 test('only files a proof reads count as a change', () => {

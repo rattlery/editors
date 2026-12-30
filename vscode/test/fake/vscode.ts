@@ -84,6 +84,8 @@ const ask = async (...args: unknown[]): Promise<unknown> => {
 const nothing = { dispose: (): void => undefined };
 const never = (): typeof nothing => nothing;
 
+export const QuickPickItemKind = { Separator: -1 } as const;
+
 export const workspace = {
   isTrusted: true,
   workspaceFolders: [] as Folder[],

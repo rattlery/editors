@@ -22,7 +22,7 @@ export const serverSettings = (): ServerSettings => {
   const read = vscode.workspace.getConfiguration(settingsSection);
   return {
     offline: read.get('offline', false),
-    language: read.get('language', 'auto'),
+    language: read.get('codeSupport', 'auto'),
     check: {
       on: read.get('check.on', 'save'),
       timeout: read.get('check.timeout', 0),
@@ -146,6 +146,9 @@ export class Session {
   public rtly: Rtly | undefined;
   public notice: string | undefined;
   public others: readonly string[] = [];
+  // The marks of each file in view, as the gutter last drew them.
+  public readonly marks = new Map<string, readonly (string | undefined)[]>();
+  private readonly drawn = new vscode.EventEmitter<undefined>();
   private readonly started = new vscode.EventEmitter<LanguageClient>();
   private readonly stale = new vscode.EventEmitter<string | undefined>();
   private client: LanguageClient | undefined;
@@ -171,6 +174,15 @@ export class Session {
   // Fires with the id of a view to draw again, or nothing for all of them.
   public get onRedraw(): vscode.Event<string | undefined> {
     return this.stale.event;
+  }
+
+  public get onMarks(): vscode.Event<undefined> {
+    return this.drawn.event;
+  }
+
+  public mark(uri: string, icons: readonly (string | undefined)[]): void {
+    this.marks.set(uri, icons);
+    this.drawn.fire(undefined);
   }
 
   public redraw(id?: string): void {
@@ -266,6 +278,7 @@ export class Session {
     this.client = undefined;
     this.rtly = undefined;
     this.notice = undefined;
+    this.marks.clear();
     try {
       await client?.stop();
     } catch (error) {
