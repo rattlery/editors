@@ -99,9 +99,7 @@ const hex: Window = {
       await command(page, 'Show or Focus Hover');
     },
     completion: async (page) => {
-      await source(page, '49:5');
-      await press(page, 'End');
-      await press(page, 'Enter');
+      await source(page, '43:17');
       await command(page, 'Trigger Suggest');
     },
     outlineFolds: async (page) => {
@@ -213,6 +211,7 @@ const start = async (
     'files.simpleDialog.enable': true,
     'workbench.startupEditor': 'none',
     'workbench.tips.enabled': false,
+    'workbench.secondarySideBar.defaultVisibility': 'hidden',
     'security.workspace.trust.startupPrompt': 'never',
     'security.workspace.trust.banner': 'always',
     'chat.disableAIFeatures': true,
@@ -223,7 +222,6 @@ const start = async (
       ...[withStandin(), ...beside].map((dir) => `--extensionDevelopmentPath=${dir}`),
       `--user-data-dir=${userData(settings)}`,
       `--extensions-dir=${temporary('extensions')}`,
-      '--disable-extensions',
       '--disable-updates',
       '--skip-welcome',
       '--skip-release-notes',
@@ -247,16 +245,12 @@ const picture = async (page: Page, name: string, shot: Shot): Promise<void> => {
     process.stderr.write(`${name}: ${String(error)}\n`);
   }
   await page.screenshot({ path: path.join(out, `${name}.png`) });
-  await press(page, 'Escape');
-  await press(page, 'Escape');
-  await command(page, 'View: Close All Editors');
-  await command(page, 'Notifications: Clear All Notifications');
 };
 
 const take = async (
   executablePath: string,
   window: Window,
-  theme: keyof typeof themes,
+  { name, shot, theme }: { name: string; shot: Shot; theme: keyof typeof themes },
 ): Promise<void> => {
   const app = await start(executablePath, window, themes[theme]);
   try {
@@ -264,9 +258,8 @@ const take = async (
     page.setDefaultTimeout(patience);
     await page.setViewportSize(size);
     await page.locator('.statusbar-item', { hasText: 'Rattlery' }).waitFor();
-    for (const [name, shot] of Object.entries(window.shots)) {
-      await picture(page, `${theme}-${kebab(name)}`, shot);
-    }
+    await settle();
+    await picture(page, `${theme}-${kebab(name)}`, shot);
   } finally {
     await app.close();
   }
@@ -277,7 +270,9 @@ const main = async (): Promise<void> => {
   const executablePath = await downloadAndUnzipVSCode();
   for (const theme of ['light', 'dark'] as const) {
     for (const window of windows) {
-      await take(executablePath, window, theme);
+      for (const [name, shot] of Object.entries(window.shots)) {
+        await take(executablePath, window, { name, shot, theme });
+      }
     }
   }
 };

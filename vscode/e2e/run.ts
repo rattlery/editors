@@ -1,6 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { runTests } from '@vscode/test-electron';
 import { neighbour, project, userData, withStandin } from './standin';
+
+const root = path.resolve(__dirname, '..', '..');
 
 interface Launch {
   readonly scenario: string;
@@ -42,6 +45,9 @@ const launch = async ({
 };
 
 const main = async (): Promise<void> => {
+  if (process.env['EXTENSION_DIR'] === undefined) {
+    execFileSync(process.execPath, ['build.mjs'], { cwd: root, stdio: 'inherit' });
+  }
   for (const one of launches) {
     await launch(one);
   }
