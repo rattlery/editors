@@ -1,0 +1,6 @@
+name = "github.com/rattlery/example"
+version = "0.1.0"
+dependencies = [
+  "github.com/rattlery/hex@^1.2.0",
+  "github.com/rattlery/json@^0.2.0",
+]

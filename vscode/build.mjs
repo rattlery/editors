@@ -74,9 +74,9 @@ if (mode === '--test') {
   standin('out/standin');
   await build({
     ...common,
-    entryPoints: ['e2e/run.ts', 'e2e/suite.ts'],
+    entryPoints: ['e2e/run.ts', 'e2e/suite.ts', 'e2e/shots.ts'],
     outdir: 'out/e2e',
-    external: ['vscode', '@vscode/test-electron'],
+    external: ['vscode', '@vscode/test-electron', 'playwright-core'],
   });
 } else {
   const made = await build({

@@ -1,0 +1,40 @@
+{
+  "tests": [
+    {
+      "target": "//:unit",
+      "name": "round_trip",
+      "state": "notRun",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 32,
+            "character": 3
+          },
+          "end": {
+            "line": 32,
+            "character": 13
+          }
+        }
+      }
+    },
+    {
+      "target": "//:unit",
+      "name": "rejects_letters",
+      "state": "notRun",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 37,
+            "character": 3
+          },
+          "end": {
+            "line": 37,
+            "character": 18
+          }
+        }
+      }
+    }
+  ]
+}

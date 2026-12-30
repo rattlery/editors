@@ -1,33 +1,51 @@
 import assert from 'node:assert/strict';
+import { setTimeout } from 'node:timers/promises';
 import * as vscode from 'vscode';
+import { commands } from './commands';
 import { goals } from './goals';
+import { language } from './language';
+import { started } from './standin';
 import { views } from './views';
+import { activate, extensionDir, open, sent, serving } from './wait';
 
-const hoverOf = async (uri: vscode.Uri): Promise<vscode.Hover[]> =>
-  vscode.commands.executeCommand<vscode.Hover[]>(
-    'vscode.executeHoverProvider',
-    uri,
-    new vscode.Position(0, 1),
-  );
+const settle = 3000;
 
-const openProject = async (): Promise<vscode.WorkspaceFolder> => {
-  const extension = vscode.extensions.getExtension('rattlery.rattlery');
-  assert.ok(extension);
-  await extension.activate();
-  const [folder] = vscode.workspace.workspaceFolders ?? [];
-  assert.ok(folder);
-  return folder;
+const scenarios: Readonly<Record<string, (folder: vscode.WorkspaceFolder) => Promise<void>>> = {
+  main: async (folder) => {
+    await serving();
+    await language(await open(folder, 'src/lib.rt'));
+    await views();
+    await goals();
+    await commands(folder);
+  },
+  bare: async (folder) => {
+    await open(folder, 'lib.rt');
+    await serving();
+    await sent('initialize');
+    await vscode.commands.executeCommand('rattlery.project.focus');
+    await sent('rattlery/view', '"id":"project"');
+  },
+  untrusted: async (folder) => {
+    assert.equal(vscode.workspace.isTrusted, false);
+    await open(folder, 'src/lib.rt');
+    await vscode.commands.executeCommand('rattlery.project.focus');
+    await setTimeout(settle);
+    assert.ok(!started(extensionDir()), 'rtly ran in an untrusted folder');
+  },
+  telemetryOff: async (folder) => {
+    await open(folder, 'src/lib.rt');
+    await serving();
+    await sent('started', '"params":"1"');
+  },
+  neighbour: async (folder) => {
+    await open(folder, 'src/lib.rt');
+    await serving();
+    await sent('initialize', 'example.other-rattle');
+  },
 };
 
 export const run = async (): Promise<void> => {
-  const folder = await openProject();
-  const manifest = vscode.Uri.joinPath(folder.uri, 'rtly.toml');
-  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(manifest));
-  await hoverOf(manifest);
-  const commands = await vscode.commands.getCommands(true);
-  assert.ok(commands.includes('rattlery.server.search'), 'the bundled rtly did not start');
-  const source = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(folder.uri, 'lib.rt'));
-  assert.equal(source.languageId, 'rattle');
-  await views();
-  await goals();
+  const scenario = scenarios[process.env['E2E_SCENARIO'] ?? ''];
+  assert.ok(scenario);
+  await scenario(await activate());
 };

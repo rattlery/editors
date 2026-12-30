@@ -1,0 +1,34 @@
+[
+  {
+    "range": {
+      "start": {
+        "line": 12,
+        "character": 7
+      },
+      "end": {
+        "line": 12,
+        "character": 15
+      }
+    },
+    "command": {
+      "title": "1 open goal",
+      "command": "rattlery.showGoals"
+    }
+  },
+  {
+    "range": {
+      "start": {
+        "line": 25,
+        "character": 7
+      },
+      "end": {
+        "line": 25,
+        "character": 12
+      }
+    },
+    "command": {
+      "title": "1 open goal",
+      "command": "rattlery.showGoals"
+    }
+  }
+]
