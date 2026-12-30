@@ -1,5 +1,75 @@
 {
   "title": "github.com/rattlery/hex",
-  "asOf": "14:07",
-  "markdown": "# github.com/rattlery/hex\n\nHex text: digits and the numbers they spell.\n\n```sh\nrtly add github.com/rattlery/hex@^1.2.0\n```\n\n**Proved** by the registry's checker. Apache-2.0.\n\n| Function | Promises |\n| --- | --- |\n| `encode` | the text is twice as long as the bytes |\n| `decode` | gives back what `encode` was given |\n"
+  "markdown": "# hex 1.2.0\n\nHex text: digits and the numbers they spell.\n\n[Open on rattlery.dev](https://rattlery.dev/github.com/rattlery/hex)\n\nLicence: Apache-2.0\n\nThe hub states that its checker proved 2 of 2 claimed proofs.\n\n## Receipt\n\nLog entry: 812\n\nThe signed, witnessed log holds this archive.\n\nInstalled files: they match the logged archive.\n\n### encode (proved)\n\n```rattle\npub fn encode(bytes: &[u8]) -> (text: String)\n  requires bytes.len() <= 1024\n  ensures text.len() == bytes.len() * 2\n```\n\nSpells each byte as two hex digits.\n\n### decode (proved)\n\n```rattle\npub fn decode(text: &str) -> (bytes: Vec<u8>)\n  requires text.len() % 2 == 0\n  ensures bytes.len() * 2 == text.len()\n```\n\nGives back what `encode` was given.\n\n## Readme\n\nSmall and total. No unsafe code.",
+  "nodes": [
+    {
+      "id": "version 1.2.0",
+      "label": "1.2.0",
+      "acts": [
+        {
+          "title": "Use this version and pin it",
+          "command": "rattlery.server.add",
+          "args": {
+            "folder": "${root}",
+            "packages": [
+              "github.com/rattlery/hex@1.2.0"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "version 1.1.0",
+      "label": "1.1.0",
+      "acts": [
+        {
+          "title": "Use this version and pin it",
+          "command": "rattlery.server.add",
+          "args": {
+            "folder": "${root}",
+            "packages": [
+              "github.com/rattlery/hex@1.1.0"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "version 1.0.0",
+      "label": "1.0.0",
+      "detail": "yanked",
+      "acts": [
+        {
+          "title": "Use this version and pin it",
+          "command": "rattlery.server.add",
+          "args": {
+            "folder": "${root}",
+            "packages": [
+              "github.com/rattlery/hex@1.0.0"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove",
+      "label": "Prove it again on this machine",
+      "acts": [
+        {
+          "title": "Prove",
+          "command": "rattlery.openPage",
+          "args": {
+            "id": "page",
+            "uri": "${root}/rtly.toml",
+            "node": "recheck:github.com/rattlery/hex@1.2.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "why this project > github.com/rattlery/hex",
+      "label": "this project > github.com/rattlery/hex",
+      "detail": "why it is here"
+    }
+  ]
 }

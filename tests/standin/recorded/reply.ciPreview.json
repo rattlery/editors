@@ -1,0 +1,4 @@
+{
+  "file": ".github/workflows/rattlery.yml",
+  "text": "name: publish\non:\n  push:\n    tags: [\"v[0-9]+.[0-9]+.[0-9]+*\", \"[0-9]+.[0-9]+.[0-9]+*\"]\npermissions: {}\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: rattlery/action@"
+}

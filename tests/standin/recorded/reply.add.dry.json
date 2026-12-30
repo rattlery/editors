@@ -1,0 +1,12 @@
+{
+  "dry_run": true,
+  "added": [
+    {
+      "name": "github.com/rattlery/hex",
+      "version": "1.2.0"
+    }
+  ],
+  "warnings": [
+    "github.com/rattlery/hex 1.2.0 is disputed: decode accepts an odd length"
+  ]
+}

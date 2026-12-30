@@ -2,19 +2,6 @@
   "title": "Publish",
   "nodes": [
     {
-      "id": "ci",
-      "label": "Publish from CI",
-      "acts": [
-        {
-          "title": "Show the workflow",
-          "command": "rattlery.server.ciPreview",
-          "args": {
-            "folder": "${root}"
-          }
-        }
-      ]
-    },
-    {
       "id": "dry",
       "label": "Dry run",
       "detail": "sends nothing",
@@ -22,6 +9,19 @@
         {
           "title": "Run",
           "command": "rattlery.server.dryRun",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "label": "Publish from CI",
+      "acts": [
+        {
+          "title": "Show the workflow",
+          "command": "rattlery.server.ciPreview",
           "args": {
             "folder": "${root}"
           }

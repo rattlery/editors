@@ -1,0 +1,169 @@
+import type { Page } from 'playwright-core';
+import { command, press, settle, source, type, views } from './drive';
+
+export type Shot = (page: Page) => Promise<void>;
+
+export interface Window {
+  readonly folder: string;
+  readonly opens?: string;
+  readonly beside?: boolean;
+  readonly trust?: boolean;
+  readonly size?: { readonly width: number; readonly height: number };
+  readonly settings?: Readonly<Record<string, unknown>>;
+  readonly shots: Readonly<Record<string, Shot>>;
+}
+
+const packagePage = async (page: Page): Promise<void> => {
+  await views(page, ['packages']);
+  await page.locator('.sidebar .monaco-list-row', { hasText: 'rattlery/hex' }).first().click();
+  await settle();
+};
+
+const main: Window = {
+  folder: 'hex',
+  shots: {
+    viewsProject: async (page) => {
+      await source(page);
+      await views(page, ['project', 'packages', 'contracts']);
+    },
+    viewsProofs: async (page) => {
+      await source(page);
+      await views(page, ['goals', 'promises', 'modules']);
+    },
+    viewsPublish: async (page) => {
+      await source(page);
+      await views(page, ['publish']);
+    },
+    codeGoals: async (page) => {
+      await source(page, '17:5');
+      await views(page, ['contracts']);
+      await command(page, 'Rattlery: Show goals');
+    },
+    hover: async (page) => {
+      await source(page, '21:9');
+      await command(page, 'Show or Focus Hover');
+    },
+    completion: async (page) => {
+      await source(page, '43:17');
+      await press(page, 'Control+Space');
+    },
+    outlineFolds: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Fold all contracts and proofs');
+      await command(page, 'Explorer: Focus on Outline View');
+    },
+    packagePage: async (page) => {
+      await packagePage(page);
+    },
+    packageActions: async (page) => {
+      await packagePage(page);
+      await command(page, 'Rattlery: Package actions');
+    },
+    search: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Search packages');
+      await type(page, 'hex');
+    },
+    addConfirm: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Add package');
+      await type(page, 'hex');
+      await press(page, 'Enter');
+    },
+    tests: async (page) => {
+      await source(page);
+      await command(page, 'Test: Run All Tests');
+      await command(page, 'Testing: Focus on Test Explorer View');
+      await page
+        .locator('.sidebar .monaco-list-row', { hasText: '//:letters_test' })
+        .first()
+        .click();
+      await settle();
+    },
+    statusMenu: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Check proofs');
+      await settle();
+      await page.locator('.statusbar-item', { hasText: 'Rattlery' }).click();
+      await settle();
+    },
+    newProject: async (page) => {
+      await command(page, 'Rattlery: New project');
+    },
+    updateTicks: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Update packages');
+    },
+    dryRun: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Dry run of a publish');
+      await views(page, ['publish']);
+    },
+    ciWorkflow: async (page) => {
+      await source(page);
+      await command(page, 'Rattlery: Set up publishing from CI');
+    },
+    settingsOffline: async (page) => {
+      await command(page, 'Preferences: Open Settings (UI)');
+      await page.keyboard.type('rattlery');
+      await settle();
+    },
+    walkthrough: async (page) => {
+      await command(page, 'Rattlery: First steps');
+    },
+  },
+};
+
+export const windows: readonly Window[] = [
+  main,
+  {
+    folder: 'bare',
+    // Without rtly.toml the extension wakes only for a Rattle file.
+    opens: 'lib.rt',
+    shots: {
+      noManifest: async (page: Page): Promise<void> => {
+        await views(page, ['project', 'packages']);
+      },
+    },
+  },
+  {
+    folder: 'hex',
+    trust: true,
+    shots: {
+      untrusted: async (page: Page): Promise<void> => {
+        await source(page);
+        await views(page, ['project', 'packages']);
+      },
+    },
+  },
+  {
+    folder: 'hex',
+    beside: true,
+    shots: {
+      secondExtension: async (page: Page): Promise<void> => {
+        await source(page);
+        await settle();
+      },
+    },
+  },
+  {
+    // Larger type in a tighter window, to stay readable as a small picture.
+    folder: 'hex',
+    size: { width: 1150, height: 760 },
+    settings: { 'editor.fontSize': 17 },
+    shots: {
+      storeHover: async (page: Page): Promise<void> => {
+        await source(page, '44:18');
+        await command(page, 'Show or Focus Hover');
+      },
+      storeGoals: async (page: Page): Promise<void> => {
+        await source(page, '29:5');
+        await views(page, ['goals']);
+        await command(page, 'Rattlery: Show goals');
+      },
+      storePackages: async (page: Page): Promise<void> => {
+        await packagePage(page);
+      },
+    },
+  },
+];

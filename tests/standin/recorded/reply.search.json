@@ -1,0 +1,14 @@
+{
+  "packages": [
+    {
+      "proof": "proved by publisher",
+      "trust": "disputed",
+      "owner": "github.com/rattlery",
+      "name": "hex",
+      "package": "github.com/rattlery/hex",
+      "description": "Hex text: digits and the numbers they spell.",
+      "latest": "1.2.0"
+    }
+  ],
+  "total": 1
+}

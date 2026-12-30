@@ -1,1 +1,1 @@
-"Checked 4 functions."
+"open goal twice: n + n ≤ 4294967295\nbreaks with n = 2147483648\nopen goal triangle: n * (n + 1) / 2 * 2 = n * (n + 1)\nError: not every proof was checked: 2 goals are open"

@@ -24,7 +24,7 @@
     }
   },
   {
-    "name": "add_zero",
+    "name": "triangle",
     "kind": 12,
     "range": {
       "start": {
@@ -120,7 +120,7 @@
     }
   },
   {
-    "name": "rejects_letters",
+    "name": "accepts_letters",
     "kind": 12,
     "range": {
       "start": {
@@ -152,7 +152,7 @@
         "character": 0
       },
       "end": {
-        "line": 43,
+        "line": 44,
         "character": 1
       }
     },

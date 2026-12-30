@@ -1,17 +1,117 @@
 {
   "title": "Promises",
+  "markdown": "Not compared with a published version yet.\n",
   "nodes": [
     {
-      "id": "total",
-      "label": "Total",
-      "detail": "is_digit, add_zero",
-      "icon": "shield"
+      "id": "compare",
+      "label": "Compare with my last version",
+      "acts": [
+        {
+          "title": "Compare with my last version",
+          "command": "rattlery.server.comparePromises",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
     },
     {
-      "id": "unsafe",
-      "label": "No unsafe code",
-      "detail": "whole project",
-      "icon": "shield"
+      "id": "claims",
+      "label": "Would be claims when published",
+      "children": [
+        {
+          "id": "function is_digit",
+          "label": "is_digit",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 5,
+                "character": 7
+              },
+              "end": {
+                "line": 5,
+                "character": 15
+              }
+            }
+          }
+        },
+        {
+          "id": "function triangle",
+          "label": "triangle",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 7
+              },
+              "end": {
+                "line": 12,
+                "character": 15
+              }
+            }
+          }
+        },
+        {
+          "id": "function clamp",
+          "label": "clamp",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 7
+              },
+              "end": {
+                "line": 18,
+                "character": 12
+              }
+            }
+          }
+        },
+        {
+          "id": "function twice",
+          "label": "twice",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 25,
+                "character": 7
+              },
+              "end": {
+                "line": 25,
+                "character": 12
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "unclaimed",
+      "label": "Would not be claims",
+      "children": [
+        {
+          "id": "function main",
+          "label": "main",
+          "detail": "states no ensures and no total or panics mark",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 41,
+                "character": 3
+              },
+              "end": {
+                "line": 41,
+                "character": 7
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

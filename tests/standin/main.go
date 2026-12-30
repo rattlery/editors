@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -88,10 +89,34 @@ func view(params json.RawMessage, root string) (any, bool) {
 	}
 
 	if ask.Node != "" {
-		ask.ID += "." + ask.Node
+		if found, has := data("view."+ask.ID+"."+ask.Node+".json", root); has || ask.ID != "page" {
+			return found, has
+		}
+	}
+
+	if !manifest(root) {
+		if found, has := data("view."+ask.ID+".bare.json", root); has {
+			return found, true
+		}
 	}
 
 	return data("view."+ask.ID+".json", root)
+}
+
+func manifest(root string) bool {
+	folder, err := url.Parse(root)
+	if err != nil {
+		return false
+	}
+
+	dir := folder.Path
+	if len(dir) > 2 && dir[2] == ':' {
+		dir = dir[1:]
+	}
+
+	_, err = os.Stat(filepath.Join(filepath.FromSlash(dir), "rtly.toml"))
+
+	return err == nil
 }
 
 func load() config {
@@ -154,7 +179,7 @@ func run(args []string, input io.Reader, out io.Writer, conf config) int {
 		}
 	case "list --json":
 		record(conf, "list", nil)
-		say(out, listed)
+		say(out, list())
 	case "lsp":
 		record(conf, "started", json.RawMessage(strconv.Quote(os.Getenv("RTLY_NO_STATS"))))
 		serve(bufio.NewReader(input), out, conf)
@@ -171,6 +196,20 @@ func run(args []string, input io.Reader, out io.Writer, conf config) int {
 	}
 
 	return 0
+}
+
+func list() string {
+	found, has := data("reply.list.json", "")
+	if !has {
+		return listed
+	}
+
+	raw, err := json.Marshal(found)
+	if err != nil {
+		panic(err)
+	}
+
+	return string(raw)
 }
 
 func say(out io.Writer, text string) {
@@ -312,6 +351,25 @@ type document struct {
 	TextDocument textDocument `json:"textDocument"`
 }
 
+type position struct {
+	Line int `json:"line"`
+}
+
+type hovered struct {
+	Position position `json:"position"`
+}
+
+func line(params json.RawMessage) int {
+	var ask hovered
+
+	err := json.Unmarshal(params, &ask)
+	if err != nil {
+		panic(err)
+	}
+
+	return ask.Position.Line
+}
+
 func opened(params json.RawMessage) document {
 	var got document
 
@@ -416,7 +474,7 @@ func answer(method string, params json.RawMessage, conf config, root string) any
 			"serverInfo":   map[string]any{nameKey: "rtly", versionKey: conf.Version},
 		}
 	case "workspace/executeCommand":
-		return execute(params)
+		return execute(params, root)
 	case "rattlery/view":
 		page, found := view(params, root)
 		if !found {
@@ -435,10 +493,22 @@ func answer(method string, params json.RawMessage, conf config, root string) any
 	case runTests:
 		return map[string]any{}
 	default:
-		found, _ := data(recorded(method), root)
-
-		return found
+		return written(method, params, root)
 	}
+}
+
+// A hover file for one line wins, so a call into a package can answer unlike the rest.
+func written(method string, params json.RawMessage, root string) any {
+	if method == "textDocument/hover" {
+		one := strings.TrimSuffix(recorded(method), ".json") + "." + strconv.Itoa(line(params))
+		if found, has := data(one+".json", root); has {
+			return found
+		}
+	}
+
+	found, _ := data(recorded(method), root)
+
+	return found
 }
 
 type argument struct {
@@ -452,12 +522,16 @@ type request struct {
 	Arguments []argument `json:"arguments"`
 }
 
-func execute(params json.RawMessage) any {
+func execute(params json.RawMessage, root string) any {
 	var call request
 
 	err := json.Unmarshal(params, &call)
 	if err != nil || len(call.Arguments) != 1 {
 		return failure("expected one argument object")
+	}
+
+	if found, has := reply(&call, root); has {
+		return found
 	}
 
 	switch {
@@ -473,6 +547,20 @@ func execute(params json.RawMessage) any {
 	default:
 		return done(call.Command)
 	}
+}
+
+// A reply file replaces what the stand-in says by itself, but not a failure.
+func reply(call *request, root string) (any, bool) {
+	name := strings.TrimPrefix(call.Command, "rattlery.server.")
+	if call.Arguments[0].DryRun {
+		name += ".dry"
+	}
+
+	if call.Arguments[0].Query == "broken" {
+		return nil, false
+	}
+
+	return data("reply."+name+".json", root)
 }
 
 func projectDone(command string) map[string]any {

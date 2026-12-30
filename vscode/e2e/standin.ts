@@ -1,4 +1,12 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -9,14 +17,14 @@ const executable = process.platform === 'win32' ? 'rtly.exe' : 'rtly';
 export const temporary = (name: string): string =>
   mkdtempSync(path.join(os.tmpdir(), `rattlery-${name}-`));
 
-const bundle = (bin: string): void => {
+export const bundle = (bin: string, shape: Readonly<Record<string, unknown>>): void => {
   mkdirSync(bin);
   cpSync(path.join(root, 'out', 'standin', executable), path.join(bin, executable));
   for (const answers of ['data', 'recorded']) {
     cpSync(path.join(tests, 'standin', answers), bin, { recursive: true });
   }
   writeFileSync(path.join(bin, 'version'), 'v0.19.0\n');
-  writeFileSync(path.join(bin, 'standin.json'), JSON.stringify({ log: path.join(bin, 'log') }));
+  writeFileSync(path.join(bin, 'standin.json'), JSON.stringify({ exit: 1, ...shape }));
 };
 
 // A copy of the built extension with the stand-in as its bundled rtly.
@@ -25,12 +33,13 @@ export const withStandin = (): string => {
   for (const part of ['package.json', 'dist', 'grammar', 'media']) {
     cpSync(path.join(root, part), path.join(dir, part), { recursive: true });
   }
-  bundle(path.join(dir, 'bin'));
+  const bin = path.join(dir, 'bin');
+  bundle(bin, { log: path.join(bin, 'log') });
   return dir;
 };
 
-export const project = (name: string): string => {
-  const dir = path.join(temporary('project'), name);
+export const project = (name: string, dir = path.join(temporary('project'), name)): string => {
+  rmSync(dir, { recursive: true, force: true });
   cpSync(path.join(tests, 'projects', name), dir, { recursive: true });
   return dir;
 };
