@@ -635,35 +635,42 @@
         },
         {
           "id": "rattlery.packages",
-          "name": "Packages"
+          "name": "Packages",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.contracts",
-          "name": "Contracts"
+          "name": "Contracts",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.goals",
-          "name": "Goals"
+          "name": "Goals",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.promises",
           "name": "Promises",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.modules",
           "name": "Modules",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.publish",
           "name": "Publish",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.record",
           "name": "Record",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         }
       ]
     },

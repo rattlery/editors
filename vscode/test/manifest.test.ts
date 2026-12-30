@@ -15,7 +15,9 @@ interface Manifest {
     readonly commands: readonly { readonly command: string; readonly title: string }[];
     readonly menus: Readonly<Record<string, readonly { readonly command: string }[]>>;
     readonly keybindings: readonly { readonly command: string }[];
-    readonly views: { readonly rattlery: readonly { readonly id: string }[] };
+    readonly views: {
+      readonly rattlery: readonly { readonly id: string; readonly when?: string }[];
+    };
     readonly walkthroughs: readonly {
       readonly steps: readonly {
         readonly description: string;
@@ -136,6 +138,14 @@ test('no command of ours takes a name of the server or a neighbour', () => {
   const ids = manifest.contributes.commands.map((one) => one.command);
   assert.ok(ids.every((id) => id.startsWith('rattlery.')));
   assert.ok(Object.values(serverCommands).every((id) => !ids.includes(id)));
+});
+
+test('an untrusted folder shows the project view only, never an empty one', () => {
+  const open = manifest.contributes.views.rattlery.filter((one) => one.when === undefined);
+  assert.deepEqual(
+    open.map((one) => one.id),
+    ['rattlery.project'],
+  );
 });
 
 test('the grammar files are the copied ones under the agreed names', () => {
