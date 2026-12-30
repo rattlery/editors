@@ -302,11 +302,13 @@ func (s *server) take(got *message) {
 	}
 }
 
+type textDocument struct {
+	URI string `json:"uri"`
+}
+
 type document struct {
-	RootURI      string `json:"rootUri"`
-	TextDocument struct {
-		URI string `json:"uri"`
-	} `json:"textDocument"`
+	RootURI      string       `json:"rootUri"`
+	TextDocument textDocument `json:"textDocument"`
 }
 
 func opened(params json.RawMessage) document {
@@ -476,10 +478,6 @@ func projectDone(command string) map[string]any {
 	said := map[string]any{"lines": []string{"done " + command}}
 
 	switch command {
-	case "rattlery.server.doctor":
-		return map[string]any{"checks": []map[string]any{
-			{nameKey: "compiler", "status": "ok", "text": "rattle is on PATH."},
-		}}
 	case "rattlery.server.newProject":
 		return map[string]any{
 			"folder": "file:///made/hello",
