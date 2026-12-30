@@ -261,6 +261,8 @@ const take = async (
     await page.setViewportSize(size);
     await picture(page, `${theme}-${kebab(name)}`, async () => {
       if (window.opens !== undefined) {
+        await page.locator('.statusbar-item').first().waitFor();
+        await settle();
         await file(page, window.opens);
       }
       await page.locator('.statusbar-item', { hasText: 'Rattlery' }).waitFor();
