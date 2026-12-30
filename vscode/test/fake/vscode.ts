@@ -61,6 +61,7 @@ export const fake = {
   providers: new Map<string, Provider>(),
   openedDocument: new Emitter<{ languageId: string }>(),
   opened: [] as string[],
+  written: [] as string[],
   status: { text: '', tooltip: '' },
   installed: new Set<string>(),
   trust: new Emitter<undefined>(),
@@ -123,7 +124,7 @@ export const window = {
   createOutputChannel: () => ({
     ...nothing,
     append: () => undefined,
-    appendLine: () => undefined,
+    appendLine: (line: string) => fake.written.push(line),
     show: () => undefined,
   }),
   createStatusBarItem: () =>
@@ -161,6 +162,7 @@ export const window = {
   showInputBox: ask,
   showQuickPick: ask,
   showWorkspaceFolderPick: ask,
+  showOpenDialog: ask,
   showInformationMessage: ask,
   showWarningMessage: ask,
   showErrorMessage: ask,

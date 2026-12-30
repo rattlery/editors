@@ -177,6 +177,13 @@ export class Session {
     this.stale.fire(id);
   }
 
+  public show(lines: readonly string[]): void {
+    for (const line of lines) {
+      this.output.appendLine(line);
+    }
+    this.output.show(true);
+  }
+
   public async restart(): Promise<void> {
     return this.next(async () => {
       await this.halt();
