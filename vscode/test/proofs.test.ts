@@ -136,6 +136,14 @@ test('build and run are rtly tasks whose errors are clickable', async () => {
   assert.deepEqual(args, ['build', '--bin', 'app']);
 });
 
+test('the menu names no neighbour when rtly checks itself', async () => {
+  workspace.textDocuments = [{ languageId: 'rattle' }];
+  fake.answers = [undefined];
+  await run('showMenu');
+  workspace.textDocuments = [];
+  assert.doesNotMatch(JSON.stringify(fake.asked.at(-1)?.[0]), /Goals and errors/u);
+});
+
 test('a lens runs the target it names from its project folder', async () => {
   const nested = path.join(project, 'nested');
   const aimed = { folder: Uri.file(nested).toString(), target: '//:hex_test' };

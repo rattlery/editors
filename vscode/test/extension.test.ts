@@ -13,7 +13,8 @@ import { bundle, seen, temp, until } from './helpers';
 const extensionDir = temp();
 const project = temp();
 const log = path.join(temp(), 'log');
-bundle(extensionDir, { log });
+// An rtly from before it checked code itself.
+bundle(extensionDir, { log, commands: ['search', 'add', 'remove', 'update', 'audit'] });
 process.env['PATH'] = '';
 const folder = { uri: Uri.file(project), name: 'basic' };
 workspace.workspaceFolders = [folder];
