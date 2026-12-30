@@ -6,8 +6,7 @@ Foundation.
 
 ## Start
 
-1. Install the extension. Until it is in your editor's store, build it as the
-   [repository page](https://github.com/rattlery/editors) says.
+1. Install the extension.
 2. Open your project folder and trust it. No `rtly.toml` yet? Run **Rattlery: Add package** from the command palette.
    A single `.rt` file gets highlighting straight away.
 
