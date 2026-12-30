@@ -9,6 +9,10 @@ type Needs = CommandName | 'rtly' | 'nothing';
 const entries: readonly (readonly [string, string, Needs])[] = [
   ['Check proofs', 'rattlery.checkProofs', 'rtly'],
   ['Run tests', 'rattlery.runTests', 'rtly'],
+  ['Next hole', 'rattlery.nextHole', 'rtly'],
+  ['Previous hole', 'rattlery.previousHole', 'rtly'],
+  ['Pick a symbol', 'rattlery.insertSymbol', 'rtly'],
+  ['Fold contracts and proofs', 'rattlery.foldContracts', 'rtly'],
   ['Add package', 'rattlery.addPackage', 'add'],
   ['Remove package', 'rattlery.removePackage', 'remove'],
   ['Update packages', 'rattlery.updatePackages', 'update'],

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { type Node, type ViewAsk, type ViewChanged, methods } from '../contract';
+import { navigate } from '../navigate';
 import type { Part } from '../parts';
 import type { Session } from '../session';
 import { badges } from './badges';
@@ -25,6 +26,7 @@ const start = (context: vscode.ExtensionContext, session: Session): void => {
     ...views.values(),
     pages,
     ...badges(),
+    ...navigate(session),
     vscode.commands.registerCommand(clickCommand, async (node: Node) => clickNode(node)),
     vscode.commands.registerCommand(pageCommand, async (ask: ViewAsk) => pages.open(ask)),
     vscode.commands.registerCommand('rattlery.refreshView', () => {
