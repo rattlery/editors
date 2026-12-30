@@ -1,3 +1,1 @@
-[package]
-name = "github.com/rattlery/editors-basic"
-version = "0.1.0"
+dependencies = ["github.com/rattlery/hex@^0.3.4"]

@@ -26,8 +26,8 @@ npx vsce package
 code --install-extension rattlery-0.1.0.vsix
 ```
 
-No released `rtly` has `lsp` yet, so today this gives you highlighting only. The same holds for the Zed extension in
-[`zed/`](zed/README.md).
+A build from a clone carries no `rtly`: put [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH. The
+Zed extension in [`zed/`](zed/README.md) needs the same.
 
 [Docs](https://rattlery.dev) · [rtly](https://github.com/rattlery/rtly) · [Security](.github/SECURITY.md) ·
 [Grammar notice](grammar/NOTICE)

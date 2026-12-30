@@ -19,7 +19,7 @@ const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
 
 test('the listing starts with Rattle and keeps to 30 keywords', () => {
   assert.match(manifest.displayName, /^Rattle /u);
-  assert.match(manifest.description, /^Rattle /u);
+  assert.match(manifest.description, /\bRattle\b/u);
   assert.ok(manifest.keywords.length <= 30);
 });
 

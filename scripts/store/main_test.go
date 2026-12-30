@@ -17,6 +17,10 @@ import (
 	"github.com/rattlery/editors/scripts/internal/release"
 )
 
+const npx = "npx"
+
+var errDown = errors.New("down")
+
 func world(t *testing.T, key hybrid.Signer, published *[]string) release.Runner {
 	t.Helper()
 
@@ -40,8 +44,8 @@ func world(t *testing.T, key hybrid.Signer, published *[]string) release.Runner 
 
 	return func(_ context.Context, _, program string, args ...string) ([]byte, error) {
 		switch {
-		case program == "npx":
-			*published = append(*published, args[1]+" "+filepath.Base(args[len(args)-1]))
+		case program == npx:
+			record(published, args)
 		case args[1] == "view":
 			return []byte(`{"isDraft":false}`), nil
 		case args[1] == "download":
@@ -60,6 +64,12 @@ func world(t *testing.T, key hybrid.Signer, published *[]string) release.Runner 
 		}
 
 		return nil, nil
+	}
+}
+
+func record(published *[]string, args []string) {
+	if args[2] != "get" {
+		*published = append(*published, args[1]+" "+filepath.Base(args[len(args)-1]))
 	}
 }
 
@@ -83,13 +93,91 @@ func TestStorePublishesOnlyTheSignedFiles(t *testing.T) {
 		t.Fatalf("another key: %v, published %v", err, published)
 	}
 
-	err = publish(t.Context(), world(t, key, &published), key.Public(), t.TempDir(), "v0.1.0")
+	err = publish(t.Context(), world(t, key, &published), key.Public(), tools(t), "v0.1.0")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(published) != 10 || published[0] != "vsce rattlery-0.1.0.vsix" ||
-		published[1] != "ovsx rattlery-0.1.0.vsix" {
+	want := append(uploads("vsce"), uploads("ovsx")...)
+	if !slices.Equal(published, want) {
 		t.Fatalf("published %v", published)
+	}
+}
+
+func tools(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	err := os.WriteFile(
+		filepath.Join(dir, "package.json"),
+		[]byte(`{"publisher":"rattlery","name":"rattlery"}`),
+		0o600,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return dir
+}
+
+// uploads are the five packages as a store gets them, the plain one last.
+func uploads(store string) []string {
+	packages := release.Packages("0.1.0")
+	out := make([]string, 0, len(packages))
+
+	for _, name := range append(packages[1:], packages[0]) {
+		out = append(out, store+" "+name)
+	}
+
+	return out
+}
+
+func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
+	t.Parallel()
+
+	_, key, err := hybrid.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases := map[string]struct {
+		fail string
+		want []string
+	}{
+		"Open VSX has no such extension": {"ovsx get", uploads("vsce")},
+		"Open VSX stops half way": {
+			"ovsx publish rattlery-darwin-arm64",
+			append(uploads("vsce"), uploads("ovsx")[:2]...),
+		},
+		"Microsoft stops half way": {
+			"vsce publish rattlery-darwin-arm64",
+			append(uploads("vsce")[:2], uploads("ovsx")...),
+		},
+	}
+
+	for name, one := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var published []string
+
+			inner := world(t, key, &published)
+			run := func(ctx context.Context, dir, program string, args ...string) ([]byte, error) {
+				if program == npx {
+					call := args[1] + " " + args[2] + " " + filepath.Base(args[len(args)-1])
+					if strings.HasPrefix(call, one.fail) {
+						return nil, errDown
+					}
+				}
+
+				return inner(ctx, dir, program, args...)
+			}
+
+			err := publish(t.Context(), run, key.Public(), tools(t), "v0.1.0")
+			if !errors.Is(err, errDown) || !slices.Equal(published, one.want) {
+				t.Fatalf("%v, published %v", err, published)
+			}
+		})
 	}
 }
