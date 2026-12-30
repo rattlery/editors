@@ -18,6 +18,7 @@ type Shot = (page: Page) => Promise<void>;
 
 interface Window {
   readonly folder: string;
+  readonly opens?: string;
   readonly beside?: readonly string[];
   readonly trust?: boolean;
   readonly shots: Readonly<Record<string, Shot>>;
@@ -100,7 +101,7 @@ const hex: Window = {
     },
     completion: async (page) => {
       await source(page, '43:17');
-      await command(page, 'Trigger Suggest');
+      await press(page, 'Control+Space');
     },
     outlineFolds: async (page) => {
       await source(page);
@@ -128,7 +129,7 @@ const hex: Window = {
       await command(page, 'Test: Run All Tests');
       await command(page, 'Testing: Focus on Test Explorer View');
       await page
-        .locator('.sidebar .monaco-list-row', { hasText: 'rejects_letters' })
+        .locator('.sidebar .monaco-list-row', { hasText: '//:letters_test' })
         .first()
         .click();
       await settle();
@@ -171,9 +172,10 @@ const windows: readonly Window[] = [
   hex,
   {
     folder: 'bare',
+    // Without rtly.toml the extension wakes only for a Rattle file.
+    opens: 'lib.rt',
     shots: {
       noManifest: async (page): Promise<void> => {
-        await file(page, 'lib.rt');
         await views(page, ['project', 'packages']);
       },
     },
@@ -257,9 +259,14 @@ const take = async (
     const page = await app.firstWindow();
     page.setDefaultTimeout(patience);
     await page.setViewportSize(size);
-    await page.locator('.statusbar-item', { hasText: 'Rattlery' }).waitFor();
-    await settle();
-    await picture(page, `${theme}-${kebab(name)}`, shot);
+    await picture(page, `${theme}-${kebab(name)}`, async () => {
+      if (window.opens !== undefined) {
+        await file(page, window.opens);
+      }
+      await page.locator('.statusbar-item', { hasText: 'Rattlery' }).waitFor();
+      await settle();
+      await shot(page);
+    });
   } finally {
     await app.close();
   }

@@ -1,8 +1,8 @@
 {
   "tests": [
     {
-      "target": "//:unit",
-      "name": "round_trip",
+      "target": "//:hex_test",
+      "name": "",
       "state": "notRun",
       "open": {
         "uri": "${root}/src/lib.rt",
@@ -19,8 +19,8 @@
       }
     },
     {
-      "target": "//:unit",
-      "name": "rejects_letters",
+      "target": "//:letters_test",
+      "name": "",
       "state": "notRun",
       "open": {
         "uri": "${root}/src/lib.rt",

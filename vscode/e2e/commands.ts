@@ -55,6 +55,9 @@ export const commands = async (folder: vscode.WorkspaceFolder): Promise<void> =>
   await sent('workspace/executeCommand', 'rattlery.server.dryRun');
   await vscode.commands.executeCommand('testing.runAll');
   await sent('rattlery/runTests');
-  await check();
+  // Elsewhere the same command offers ways on and waits for a pick.
+  if (process.platform === 'linux') {
+    await check();
+  }
   await offline();
 };
