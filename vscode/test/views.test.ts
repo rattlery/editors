@@ -4,9 +4,10 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
-import type { Node } from '../src/contract';
+import type { Node, Position } from '../src/contract';
+import { type Hole, pickHole } from '../src/navigate';
 import type { Tree } from '../src/views/tree';
-import { Uri, commands, fake, workspace } from './fake/vscode';
+import { Uri, commands, fake, window, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
 
 const extensionDir = temp();
@@ -138,4 +139,27 @@ test('a file with open or unproved code gets a badge', () => {
   assert.equal(badge(), undefined);
   fake.diagnostics.set(source.toString(), [{ source: 'rtly', code: 'open' }]);
   assert.equal((badge() as { badge: string }).badge, '?');
+});
+
+test('the next and previous hole wrap round the file', () => {
+  const hole = (line: number): Hole => ({
+    start: { line, character: 2 },
+    end: { line, character: 3 },
+  });
+  const holes = [hole(1), hole(4)];
+  const at = (line: number): Position => ({ line, character: 2 });
+  assert.equal(pickHole(holes, at(1), 'next'), 1);
+  assert.equal(pickHole(holes, at(4), 'next'), 0);
+  assert.equal(pickHole(holes, at(4), 'previous'), 0);
+  assert.equal(pickHole(holes, at(1), 'previous'), 1);
+});
+
+test('a hole the server cannot answer for moves nothing', async () => {
+  const editor = {
+    document: { uri: Uri.file(path.join(project, 'lib.rt')) },
+    selection: { active: { line: 0, character: 0 } },
+  };
+  window.activeTextEditor = editor;
+  await commands.executeCommand('rattlery.nextHole');
+  assert.equal(fake.flashed.at(-1), 'No holes in this file.');
 });
