@@ -257,6 +257,46 @@
         "category": "Rattlery"
       },
       {
+        "command": "rattlery.pinToolchain",
+        "title": "Pin the toolchain version",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.exportSbom",
+        "title": "Export a bill of materials",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.vendor",
+        "title": "Copy the packages into the project",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.cleanCache",
+        "title": "Clear the package cache",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.logIn",
+        "title": "Log in",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.logOut",
+        "title": "Log out",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.dryRun",
+        "title": "Dry run of a publish",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.setUpCi",
+        "title": "Set up publishing from CI",
+        "category": "Rattlery"
+      },
+      {
         "command": "rattlery.reopenElsewhere",
         "title": "Reopen in WSL, a container or over SSH",
         "category": "Rattlery"

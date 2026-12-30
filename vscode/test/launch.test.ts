@@ -30,7 +30,11 @@ test('every start of rtly takes its variables from the session', () => {
   const calls = readdirSync('src', { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.ts'))
     .flatMap(callsIn);
-  assert.ok(calls.length >= 8, 'the starts are no longer found');
+  assert.deepEqual(
+    calls.map(({ file }) => file).sort(),
+    ['agents.ts', 'find.ts', 'packages.ts', 'session.ts', 'session.ts', 'tasks.ts', 'tasks.ts'],
+    'the starts are no longer found, or a new one is not listed here',
+  );
   const bare = calls.filter(
     ({ file, call }) =>
       !/\b(?:environment|quiet)\(\)/u.test(call) &&

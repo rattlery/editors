@@ -36,6 +36,7 @@ const (
 	checked      = 3
 	nameKey      = "name"
 	hexName      = "github.com/rattlery/hex"
+	latest       = "1.2.0"
 	versionKey   = "version"
 	runTests     = "rattlery/runTests"
 	codeField    = "code"
@@ -101,6 +102,8 @@ func load() config {
 		Exit:    0,
 		Commands: []string{
 			"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
+			"newProject", "toolchainInstall", "toolchainPin", "doctor", "sbom", "vendor",
+			"cacheClean", "login", "loginOpen", "logout", "dryRun", "ciPreview", "ciWrite",
 		},
 	}
 
@@ -397,13 +400,38 @@ func execute(params json.RawMessage) any {
 		return failure("the registry did not answer")
 	case call.Command == "rattlery.server.search":
 		return map[string]any{"packages": []map[string]any{{
-			"owner": "github.com/rattlery", nameKey: "hex", "latest": "1.2.0",
+			"owner": "github.com/rattlery", nameKey: "hex", "latest": latest,
 			"description": "Hex text", "proof": "proved",
 		}}}
 	case call.Arguments[0].DryRun:
 		return map[string]any{"dry_run": true, "warnings": []string{"hex is disputed"}}
 	default:
 		return done(call.Command)
+	}
+}
+
+func projectDone(command string) map[string]any {
+	said := map[string]any{"lines": []string{"done " + command}}
+
+	switch command {
+	case "rattlery.server.newProject":
+		return map[string]any{
+			"folder": "file:///made/hello",
+			"file":   "file:///made/hello/src/lib.rt",
+		}
+	case "rattlery.server.cacheClean":
+		return map[string]any{"dir": "cache", "files": checked, "bytes": checked}
+	case "rattlery.server.login", "rattlery.server.loginOpen":
+		return map[string]any{"uri": "https://github.com/login/device", codeField: "AB-12"}
+	case "rattlery.server.dryRun":
+		return map[string]any{
+			"dry_run": true, nameKey: hexName, versionKey: latest, "bytes": checked,
+			"files": []map[string]any{{"path": "src/lib.rt", "size": checked}},
+		}
+	case "rattlery.server.ciPreview":
+		return map[string]any{"file": "publish.yml", "text": "on: push\n"}
+	default:
+		return said
 	}
 }
 
@@ -419,11 +447,11 @@ func done(command string) map[string]any {
 		return map[string]any{"removed": []string{hexName}}
 	case "rattlery.server.add":
 		return map[string]any{
-			"added":    []map[string]any{{nameKey: hexName, versionKey: "1.2.0"}},
+			"added":    []map[string]any{{nameKey: hexName, versionKey: latest}},
 			"warnings": []string{"this folder has no MODULE.bazel."},
 		}
 	default:
-		return map[string]any{}
+		return projectDone(command)
 	}
 }
 
