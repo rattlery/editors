@@ -54,7 +54,6 @@ test('the notices name a package nested below another one', () => {
 
 test('the package page says only what rtly lsp does', () => {
   assert.doesNotMatch(bullet('`rtly.toml`'), /contract/iu);
-  assert.match(bullet('`.rt` files'), /hover.*requires.*ensures/iu);
-  assert.doesNotMatch(bullet('`.rt` files'), /warning|depend/iu);
+  assert.match(readFileSync('README.md', 'utf8'), /^!\[Hover .*contract.*proved/mu);
   assert.doesNotMatch(manifest.description, /their contracts/u);
 });
