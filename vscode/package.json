@@ -83,9 +83,14 @@
           "rattle"
         ],
         "extensions": [
-          ".rt"
+          ".rt",
+          ".rti"
         ],
-        "configuration": "./grammar/language-configuration/rattle.json"
+        "configuration": "./grammar/language-configuration/rattle.json",
+        "icon": {
+          "light": "./media/file-light.svg",
+          "dark": "./media/file-dark.svg"
+        }
       },
       {
         "id": "antt",
@@ -96,7 +101,11 @@
         "extensions": [
           ".antt"
         ],
-        "configuration": "./grammar/language-configuration/antt.json"
+        "configuration": "./grammar/language-configuration/antt.json",
+        "icon": {
+          "light": "./media/file-light.svg",
+          "dark": "./media/file-dark.svg"
+        }
       }
     ],
     "grammars": [

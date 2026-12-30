@@ -24,7 +24,11 @@ interface Manifest {
     }[];
     readonly configuration: { readonly properties: Readonly<Record<string, unknown>> };
     readonly grammars: readonly { readonly path: string; readonly scopeName: string }[];
-    readonly languages: readonly { readonly id: string; readonly configuration: string }[];
+    readonly languages: readonly {
+      readonly id: string;
+      readonly configuration: string;
+      readonly icon: { readonly light: string; readonly dark: string };
+    }[];
   };
 }
 
@@ -145,6 +149,7 @@ test('the grammar files are the copied ones under the agreed names', () => {
     assert.equal(file.scopeName, grammar.scopeName);
   }
   assert.ok(languages.every((one) => existsSync(`../${one.configuration}`)));
+  assert.ok(languages.every(({ icon }) => existsSync(icon.light) && existsSync(icon.dark)));
 });
 
 const bullet = (start: string): string =>
