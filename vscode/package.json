@@ -61,7 +61,12 @@
       "description": "Until you trust the folder you get colours only and no program is started.",
       "restrictedConfigurations": [
         "rattlery.path",
-        "rattlery.offline"
+        "rattlery.offline",
+        "rattlery.check.on",
+        "rattlery.check.timeout",
+        "rattlery.check.threads",
+        "rattlery.check.arguments",
+        "rattlery.lint"
       ]
     },
     "virtualWorkspaces": {
@@ -158,7 +163,8 @@
       {
         "command": "rattlery.checkProofs",
         "title": "Check proofs",
-        "category": "Rattlery"
+        "category": "Rattlery",
+        "icon": "$(check)"
       },
       {
         "command": "rattlery.runTests",
@@ -173,6 +179,95 @@
       {
         "command": "rattlery.showOutput",
         "title": "Show output",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.run",
+        "title": "Run",
+        "category": "Rattlery",
+        "icon": "$(play)"
+      },
+      {
+        "command": "rattlery.build",
+        "title": "Build",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.showGoals",
+        "title": "Show goals",
+        "category": "Rattlery",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "rattlery.pinGoals",
+        "title": "Pin goals",
+        "category": "Rattlery",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "rattlery.copyGoal",
+        "title": "Copy goal",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.stopCheck",
+        "title": "Stop the running check",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.refreshView",
+        "title": "Refresh",
+        "category": "Rattlery",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "rattlery.foldContracts",
+        "title": "Fold all contracts and proofs",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.nextHole",
+        "title": "Jump to the next hole",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.previousHole",
+        "title": "Jump to the previous hole",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.insertSymbol",
+        "title": "Pick a symbol by its name",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.newProject",
+        "title": "New project",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.runDoctor",
+        "title": "Check what is missing",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.installToolchain",
+        "title": "Install the Rattle toolchain",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.reopenElsewhere",
+        "title": "Reopen in WSL, a container or over SSH",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.useForAll",
+        "title": "Use Rattlery for all",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.openGuide",
+        "title": "First steps",
         "category": "Rattlery"
       }
     ],
@@ -189,6 +284,61 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "Ask the registry nothing. Answers come from what rtly saved, with their date."
+        },
+        "rattlery.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "markdownDescription": "Who reads, checks and runs your Rattle code. auto: leave it to another Rattle extension when one is on. on: Rattlery. off: not Rattlery."
+        },
+        "rattlery.check.on": {
+          "type": "string",
+          "enum": [
+            "save",
+            "demand",
+            "off"
+          ],
+          "default": "save",
+          "markdownDescription": "When the compiler checks your code."
+        },
+        "rattlery.check.timeout": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "markdownDescription": "Seconds after which a check is stopped. 0: no limit."
+        },
+        "rattlery.check.threads": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "markdownDescription": "Threads a check may use. 0: rtly decides."
+        },
+        "rattlery.check.arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Extra arguments for a check."
+        },
+        "rattlery.hints": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show parameter names and other hints in the code."
+        },
+        "rattlery.lint": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Warn about weak contracts, unsafe code and open proofs."
+        },
+        "rattlery.prereleases": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show pre-release versions of packages."
         }
       }
     },
@@ -203,13 +353,341 @@
             "type": "string",
             "enum": [
               "check",
-              "test"
+              "test",
+              "build",
+              "run"
             ],
             "description": "The rtly command"
+          },
+          "target": {
+            "type": "string",
+            "description": "One target, such as //:lib. Empty: all"
           }
         }
       }
-    ]
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "rattlery.run",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.build",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.showGoals",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.pinGoals",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.copyGoal",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.stopCheck",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.refreshView",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.foldContracts",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.nextHole",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.previousHole",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.insertSymbol",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.newProject",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.runDoctor",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.installToolchain",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.reopenElsewhere",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.useForAll",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.openGuide",
+          "when": "isWorkspaceTrusted"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "rattlery.run",
+          "when": "resourceLangId == rattle && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
+        {
+          "command": "rattlery.checkProofs",
+          "when": "resourceLangId == rattle && isWorkspaceTrusted",
+          "group": "navigation@2"
+        },
+        {
+          "command": "rattlery.showGoals",
+          "when": "resourceLangId == rattle && isWorkspaceTrusted",
+          "group": "navigation@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "rattlery.checkProofs",
+          "when": "resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted",
+          "group": "rattlery@1"
+        },
+        {
+          "command": "rattlery.runTests",
+          "when": "resourceLangId == rattle && isWorkspaceTrusted",
+          "group": "rattlery@2"
+        },
+        {
+          "command": "rattlery.addPackage",
+          "when": "resourceFilename == rtly.toml && isWorkspaceTrusted",
+          "group": "rattlery@1"
+        },
+        {
+          "command": "rattlery.fetch",
+          "when": "resourceFilename == rtly.toml && isWorkspaceTrusted",
+          "group": "rattlery@2"
+        },
+        {
+          "command": "rattlery.verify",
+          "when": "resourceFilename == rtly.toml && isWorkspaceTrusted",
+          "group": "rattlery@3"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "rattlery.refreshView",
+          "when": "view =~ /^rattlery\\./",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "rattlery.showMenu",
+        "key": "ctrl+alt+r m",
+        "mac": "cmd+alt+r m",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.addPackage",
+        "key": "ctrl+alt+r a",
+        "mac": "cmd+alt+r a",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.checkProofs",
+        "key": "ctrl+alt+r c",
+        "mac": "cmd+alt+r c",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.runTests",
+        "key": "ctrl+alt+r t",
+        "mac": "cmd+alt+r t",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.run",
+        "key": "ctrl+alt+r x",
+        "mac": "cmd+alt+r x",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.showGoals",
+        "key": "ctrl+alt+r g",
+        "mac": "cmd+alt+r g",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.nextHole",
+        "key": "ctrl+alt+r n",
+        "mac": "cmd+alt+r n",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.previousHole",
+        "key": "ctrl+alt+r p",
+        "mac": "cmd+alt+r p",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.foldContracts",
+        "key": "ctrl+alt+r f",
+        "mac": "cmd+alt+r f",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      },
+      {
+        "command": "rattlery.insertSymbol",
+        "key": "ctrl+alt+r s",
+        "mac": "cmd+alt+r s",
+        "when": "editorTextFocus && resourceLangId =~ /^(rattle|antt)$/ && isWorkspaceTrusted"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "rattlery",
+          "title": "Rattlery",
+          "icon": "media/side.svg"
+        }
+      ]
+    },
+    "views": {
+      "rattlery": [
+        {
+          "id": "rattlery.project",
+          "name": "Project"
+        },
+        {
+          "id": "rattlery.packages",
+          "name": "Packages"
+        },
+        {
+          "id": "rattlery.contracts",
+          "name": "Contracts"
+        },
+        {
+          "id": "rattlery.goals",
+          "name": "Goals"
+        },
+        {
+          "id": "rattlery.promises",
+          "name": "Promises",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "rattlery.modules",
+          "name": "Modules",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "rattlery.publish",
+          "name": "Publish",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "rattlery.record",
+          "name": "Record",
+          "visibility": "collapsed"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "rattlery.project",
+        "contents": "Trust this folder to use Rattlery. Until then you get colours only.",
+        "when": "!isWorkspaceTrusted"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "start",
+        "title": "First steps with Rattlery",
+        "description": "From an empty folder to a first small proof.",
+        "steps": [
+          {
+            "id": "project",
+            "title": "Start a project",
+            "description": "Open a folder with an rtly.toml, or start a new one.\n[New project](command:rattlery.newProject)",
+            "media": {
+              "markdown": "media/walkthrough/project.md"
+            }
+          },
+          {
+            "id": "packages",
+            "title": "Add a package",
+            "description": "Search the registry and add what you need.\n[Add package](command:rattlery.addPackage)",
+            "media": {
+              "markdown": "media/walkthrough/packages.md"
+            }
+          },
+          {
+            "id": "toolchain",
+            "title": "Get the compiler",
+            "description": "Proofs run on x86-64 Linux.\n[Check what is missing](command:rattlery.runDoctor)\n[Install the Rattle toolchain](command:rattlery.installToolchain)\n[Reopen in WSL, a container or over SSH](command:rattlery.reopenElsewhere)",
+            "media": {
+              "markdown": "media/walkthrough/toolchain.md"
+            }
+          },
+          {
+            "id": "proof",
+            "title": "Check a first proof",
+            "description": "Write a small contract and let the compiler check it.\n[Check proofs](command:rattlery.checkProofs)",
+            "media": {
+              "markdown": "media/walkthrough/proof.md"
+            }
+          }
+        ]
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "rtly",
+        "label": "rtly",
+        "owner": "rtly",
+        "source": "rtly",
+        "applyTo": "allDocuments",
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
+        "pattern": [
+          {
+            "regexp": "^(error|warning)(?:\\[[^\\]]*\\])?: (.*)$",
+            "severity": 1,
+            "message": 2
+          },
+          {
+            "regexp": "^\\s*--> (.+):(\\d+):(\\d+)\\s*$",
+            "file": 1,
+            "line": 2,
+            "column": 3
+          }
+        ]
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "rattlery.mcp",
+        "label": "rtly"
+      }
+    ],
+    "configurationDefaults": {
+      "[rattle]": {
+        "editor.formatOnType": true
+      },
+      "[antt]": {
+        "editor.formatOnType": true
+      }
+    }
   },
   "scripts": {
     "build": "node build.mjs",

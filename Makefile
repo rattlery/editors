@@ -31,3 +31,5 @@ zed:
 	cd zed && cargo test --locked
 	cd zed && cargo build --locked --release --target wasm32-wasip2
 	cargo deny --manifest-path zed/Cargo.toml --locked --config .config/deny.toml check
+
+-include */gate.mk

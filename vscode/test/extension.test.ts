@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
+import { type Page, type TestsReply, methods } from '../src/contract';
 import { LanguageClient } from './fake/client';
 import { Uri, commands, fake, window, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
@@ -65,6 +66,7 @@ test('an untrusted folder starts no program', async () => {
   await run('checkProofs');
   assert.equal(LanguageClient.latest, undefined);
   assert.deepEqual(seen(log), []);
+  assert.equal(existsSync(path.join(extensionDir, 'bin', 'runs')), false);
   assert.match(String(fake.asked.at(-1)?.[0]), /Trust this folder/u);
 });
 
@@ -80,10 +82,17 @@ test('trusting the folder starts the server for our files only', async () => {
     { scheme: 'file', pattern: '**/rtly.toml' },
     { scheme: 'file', pattern: '**/rtly.lock' },
     { scheme: 'file', language: 'rattle' },
+    { scheme: 'file', language: 'antt' },
   ]);
   assert.deepEqual(LanguageClient.latest.clientOptions.initializationOptions, {
     offline: false,
+    language: 'auto',
+    check: { on: 'save', timeout: 0, threads: 0, arguments: [] },
+    hints: true,
+    lint: true,
+    prereleases: false,
     trusted: true,
+    others: [],
   });
 });
 
@@ -232,10 +241,13 @@ test('the menu names a neighbour only while a Rattle file is open and none is in
 
 test('the offline setting reaches the running server and tasks', async () => {
   fake.settings.set('rattlery.offline', true);
-  await fake.configured.fire({ affectsConfiguration: (key) => key === 'rattlery.offline' });
+  await fake.configured.fire({
+    affectsConfiguration: (key) => 'rattlery.offline'.startsWith(key),
+  });
   await run('audit');
   const sent = seen(log).find((one) => one.method === 'workspace/didChangeConfiguration');
-  assert.deepEqual(sent?.params, { settings: { rattlery: { offline: true } } });
+  const { settings } = sent?.params as { settings: { rattlery: { offline: boolean } } };
+  assert.equal(settings.rattlery.offline, true);
   await onPlatform('linux', 'x64', async () => run('runTests'));
   assert.deepEqual(fake.tasks.at(-1)?.execution.options.env, { RTLY_OFFLINE: '1' });
   assert.equal(window.activeTextEditor, undefined);
@@ -251,4 +263,27 @@ test('restart works after a failed start', async () => {
   await run('restartServer');
   assert.equal(starts(), before + 1);
   assert.equal(fake.status.tooltip, 'Rattle packages and proofs');
+});
+
+const asked = (): LanguageClient => {
+  assert.ok(LanguageClient.latest);
+  return LanguageClient.latest;
+};
+
+test('the stand-in answers a view and its lazy child', async () => {
+  const page = await asked().sendRequest<Page>(methods.view, { id: 'packages' });
+  assert.equal(page.nodes?.[0]?.more, true);
+  const child = await asked().sendRequest<Page>(methods.view, { id: 'packages', node: 'hex' });
+  assert.equal(child.nodes?.[0]?.id, 'json');
+});
+
+test('the stand-in lists tests and reports a run as events', async () => {
+  const { tests } = await asked().sendRequest<TestsReply>(methods.tests, { uri: 'file:///x' });
+  assert.equal(tests[0]?.state, 'notRun');
+  const events: unknown[] = [];
+  asked().onNotification(methods.testEvent, (event) => {
+    events.push(event);
+  });
+  await asked().sendRequest(methods.runTests, { uri: 'file:///x' });
+  assert.deepEqual(events, [{ target: '//:unit', name: 'round_trip', state: 'checked', took: 12 }]);
 });

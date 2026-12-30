@@ -1,5 +1,6 @@
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -26,6 +27,7 @@ export const standin = (dir: string, shape: Shape = {}): string => {
   mkdirSync(dir, { recursive: true });
   const program = path.join(dir, executable(windows));
   copyFileSync(path.resolve('out/standin', executable(windows)), program);
+  cpSync(path.resolve('../tests/standin/data'), dir, { recursive: true });
   writeFileSync(path.join(dir, 'standin.json'), JSON.stringify({ version: '0.19.0', ...shape }));
   return program;
 };

@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { settingsSection } from './contract';
 import { showMenu } from './menu';
 import { Packages, projectFolder } from './packages';
+import { parts as features } from './parts';
 import { canProve } from './proofs';
 import { Session } from './session';
 import { Status } from './status';
@@ -117,9 +118,11 @@ const watchEditor = ({ running, restart }: Parts, status: Status): vscode.Dispos
   }),
   vscode.tasks.registerTaskProvider(taskType, provider(running)),
   vscode.workspace.onDidChangeConfiguration(async (event) => {
-    if (event.affectsConfiguration(`${settingsSection}.path`)) {
+    const affects = (key: string): boolean =>
+      event.affectsConfiguration(`${settingsSection}.${key}`);
+    if (affects('path') || affects('language')) {
       await restart();
-    } else if (event.affectsConfiguration(`${settingsSection}.offline`)) {
+    } else if (event.affectsConfiguration(settingsSection)) {
       await running.sendSettings();
     }
   }),
@@ -153,6 +156,9 @@ export const activate = async (context: vscode.ExtensionContext): Promise<void> 
 
   const start = async (): Promise<void> => {
     context.subscriptions.push(...watchFiles(status), ...watchEditor(parts, status));
+    for (const feature of features) {
+      feature.start(context, running);
+    }
     await parts.restart();
     warnOnce(parts).catch((error: unknown) => {
       parts.output.appendLine(String(error));

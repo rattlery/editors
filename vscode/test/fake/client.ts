@@ -67,6 +67,10 @@ export class LanguageClient {
     return this.connection.sendRequest<T>(method, params);
   }
 
+  public onNotification(method: string, handler: (params: unknown) => void): void {
+    this.connection?.onNotification(method, handler);
+  }
+
   public async sendNotification(method: string, params: object): Promise<void> {
     await this.connection?.sendNotification(method, params);
   }
