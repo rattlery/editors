@@ -33,23 +33,24 @@ const argsFor = (job: Job, target: string): string[] => {
 export interface Wanted {
   readonly job: Job;
   readonly target?: string;
+  readonly cwd?: string;
 }
 
 export const makeTask = (
   session: Session,
   folder: vscode.WorkspaceFolder,
-  { job, target = '' }: Wanted,
+  { job, target = '', cwd = folder.uri.fsPath }: Wanted,
 ): vscode.Task | undefined => {
   if (session.rtly === undefined || !canProve(process.platform, process.arch)) {
     return undefined;
   }
   const task = new vscode.Task(
-    { type: taskType, command: job },
+    { type: taskType, command: job, ...(target !== '' && { target }) },
     folder,
     titles[job],
     taskType,
     new vscode.ProcessExecution(session.rtly.path, argsFor(job, target), {
-      cwd: folder.uri.fsPath,
+      cwd,
       env: environment(),
     }),
     '$rtly',

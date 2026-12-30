@@ -30,5 +30,71 @@
       "title": "1 open goal",
       "command": "rattlery.showGoals"
     }
+  },
+  {
+    "range": {
+      "start": {
+        "line": 32,
+        "character": 3
+      },
+      "end": {
+        "line": 32,
+        "character": 13
+      }
+    },
+    "command": {
+      "title": "Test",
+      "command": "rattlery.runTests",
+      "arguments": [
+        {
+          "folder": "${root}",
+          "target": "//:hex_test"
+        }
+      ]
+    }
+  },
+  {
+    "range": {
+      "start": {
+        "line": 41,
+        "character": 3
+      },
+      "end": {
+        "line": 41,
+        "character": 7
+      }
+    },
+    "command": {
+      "title": "Run",
+      "command": "rattlery.run",
+      "arguments": [
+        {
+          "folder": "${root}",
+          "target": "//:hex"
+        }
+      ]
+    }
+  },
+  {
+    "range": {
+      "start": {
+        "line": 41,
+        "character": 3
+      },
+      "end": {
+        "line": 41,
+        "character": 7
+      }
+    },
+    "command": {
+      "title": "Build",
+      "command": "rattlery.build",
+      "arguments": [
+        {
+          "folder": "${root}",
+          "target": "//:hex"
+        }
+      ]
+    }
   }
 ]

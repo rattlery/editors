@@ -105,6 +105,7 @@ func load() config {
 			"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
 			"newProject", "toolchainInstall", "toolchainPin", "doctor", "sbom", "vendor",
 			"cacheClean", "login", "loginOpen", "logout", "dryRun", "ciPreview", "ciWrite",
+			"check", "stopCheck",
 		},
 	}
 
