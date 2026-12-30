@@ -6,11 +6,14 @@ Foundation.
 
 ## Start
 
-1. Build and install it as the [repository page](https://github.com/rattlery/editors) says.
+1. Install the extension. Until it is in your editor's store, build it as the
+   [repository page](https://github.com/rattlery/editors) says.
 2. Open your project folder and trust it. No `rtly.toml` yet? Run **Rattlery: Add package** from the command palette.
    A single `.rt` file gets highlighting straight away.
 
-Everything below except highlighting needs an `rtly` with `lsp` (on PATH or `rattlery.path`). None is released yet.
+Everything below except highlighting uses [rtly](https://github.com/rattlery/rtly). The store packages for Linux (x64,
+arm64), macOS (Apple silicon) and Windows (x64) carry it. Elsewhere, or in a build from a clone, put rtly 0.23.0 or
+newer on PATH or set `rattlery.path`.
 
 ## See what a call promises
 

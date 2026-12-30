@@ -5,8 +5,7 @@ Unofficial: not made by Anthropic or the Rattle Foundation.
 
 ## Install
 
-It needs an [rtly](https://github.com/rattlery/rtly) with `lsp`, newer than 0.19, on your PATH. None is released yet, so
-the extension cannot start a server today. The installers for rtly are:
+It needs [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH. The installers for rtly are:
 
 ```sh
 curl -fsSL https://rattlery.dev/install.sh | sh    # Linux and macOS
