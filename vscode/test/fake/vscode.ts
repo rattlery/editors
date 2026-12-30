@@ -49,7 +49,84 @@ export interface Folder {
   readonly name: string;
 }
 
+export class ThemeIcon {
+  public constructor(public readonly id: string) {}
+}
+
+export class ThemeColor {
+  public constructor(public readonly id: string) {}
+}
+
+export class Position {
+  public constructor(
+    public readonly line: number,
+    public readonly character: number,
+  ) {}
+}
+
+export class Range {
+  public readonly start: Position;
+  public readonly end: Position;
+
+  public constructor(line: number, character: number, endLine: number, endCharacter: number) {
+    this.start = new Position(line, character);
+    this.end = new Position(endLine, endCharacter);
+  }
+}
+
+export class Selection {
+  public readonly active: Position;
+
+  public constructor(
+    public readonly anchor: Position,
+    active: Position,
+  ) {
+    this.active = active;
+  }
+}
+
+export class FileDecoration {
+  public constructor(
+    public readonly badge: string,
+    public readonly tooltip: string,
+    public readonly color: ThemeColor,
+  ) {}
+}
+
+export class TreeItem {
+  public description: string | undefined;
+  public tooltip: string | undefined;
+  public iconPath: ThemeIcon | undefined;
+  public command: { command: string; arguments: unknown[] } | undefined;
+
+  public constructor(
+    public readonly label: string,
+    public readonly collapsibleState: number,
+  ) {}
+}
+
+export const TreeItemCollapsibleState = { None: 0, Collapsed: 1 };
+export const ViewColumn = { Active: -1 };
+export const TextEditorRevealType = { InCenterIfOutsideViewport: 2 };
+
+export interface Panel {
+  title: string;
+  readonly options: unknown;
+  readonly webview: { html: string };
+}
+
+export interface View {
+  message?: string;
+  readonly provider: unknown;
+}
+
 export const fake = {
+  views: new Map<string, View>(),
+  panels: [] as Panel[],
+  decorators: [] as { provideFileDecoration: (uri: Uri) => unknown }[],
+  diagnostics: new Map<string, unknown[]>(),
+  diagnosed: new Emitter<{ uris: Uri[] }>(),
+  flashed: [] as string[],
   settings: new Map<string, unknown>(),
   answers: [] as unknown[],
   asked: [] as unknown[][],
@@ -115,6 +192,28 @@ export const window = {
     sendText: (text: string, run: boolean) => fake.typed.push([text, run]),
   }),
   onDidChangeActiveTextEditor: never,
+  createTreeView: (id: string, { treeDataProvider }: { treeDataProvider: unknown }) => {
+    const view = { ...nothing, provider: treeDataProvider };
+    fake.views.set(id, view);
+    return view;
+  },
+  createWebviewPanel: (_type: string, title: string, _column: number, options: unknown) => {
+    const panel = {
+      ...nothing,
+      title,
+      options,
+      webview: { html: '' },
+      reveal: () => undefined,
+      onDidDispose: never,
+    };
+    fake.panels.push(panel);
+    return panel;
+  },
+  registerFileDecorationProvider: (provider: (typeof fake.decorators)[number]) => {
+    fake.decorators.push(provider);
+    return nothing;
+  },
+  setStatusBarMessage: (text: string) => fake.flashed.push(text),
   showInputBox: ask,
   showQuickPick: ask,
   showWorkspaceFolderPick: ask,
@@ -141,6 +240,11 @@ export const tasks = {
   onDidStartTaskProcess: fake.taskStarted.event,
   onDidEndTaskProcess: fake.taskEnded.event,
   executeTask: async (task: Task) => Promise.resolve(fake.tasks.push(task)),
+};
+
+export const languages = {
+  getDiagnostics: (uri: Uri): unknown[] => fake.diagnostics.get(uri.toString()) ?? [],
+  onDidChangeDiagnostics: fake.diagnosed.event,
 };
 
 export const env = {
