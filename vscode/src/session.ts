@@ -98,20 +98,28 @@ const relay = async (
   }
 };
 
+// The server names the editor and this version in its request line, unless telemetry is off.
+const own = (version: string | undefined): { extension?: string } =>
+  vscode.env.isTelemetryEnabled && version !== undefined ? { extension: version } : {};
+
 interface Served {
+  readonly version: string | undefined;
   readonly rtly: Rtly;
   readonly output: vscode.LogOutputChannel;
   readonly others: readonly string[];
 }
 
-const languageClient = ({ rtly, output, others }: Served): LanguageClient =>
+const languageClient = ({ rtly, output, others, version }: Served): LanguageClient =>
   new LanguageClient(
     'rattlery',
     'Rattlery',
-    async () => {
-      const env = { ...process.env, ...quiet() };
-      return Promise.resolve(spawn(rtly.path, [serverCommand], { env, windowsHide: true }));
-    },
+    async () =>
+      Promise.resolve(
+        spawn(rtly.path, [serverCommand], {
+          env: { ...process.env, ...quiet() },
+          windowsHide: true,
+        }),
+      ),
     {
       documentSelector: [
         { scheme: 'file', pattern: '**/rtly.toml' },
@@ -123,6 +131,7 @@ const languageClient = ({ rtly, output, others }: Served): LanguageClient =>
         ...serverSettings(),
         trusted: vscode.workspace.isTrusted,
         others,
+        ...own(version),
       },
       diagnosticCollectionName: 'rtly',
       outputChannel: output,
@@ -143,10 +152,12 @@ export class Session {
   private queue: Promise<void> = Promise.resolve();
   private readonly extensionDir: string;
   private readonly output: vscode.LogOutputChannel;
+  private readonly version: string | undefined;
 
-  public constructor(extensionDir: string, output: vscode.LogOutputChannel) {
+  public constructor(extensionDir: string, output: vscode.LogOutputChannel, version?: string) {
     this.extensionDir = extensionDir;
     this.output = output;
+    this.version = version;
   }
 
   public get server(): LanguageClient | undefined {
@@ -217,7 +228,12 @@ export class Session {
   }
 
   private async connect(rtly: Rtly): Promise<LanguageClient> {
-    const client = languageClient({ rtly, output: this.output, others: this.others });
+    const client = languageClient({
+      rtly,
+      output: this.output,
+      others: this.others,
+      version: this.version,
+    });
     this.client = client;
     try {
       await client.start();

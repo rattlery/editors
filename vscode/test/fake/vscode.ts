@@ -181,6 +181,7 @@ export const commands = {
 };
 
 export const tasks = {
+  taskExecutions: [] as { task: { definition: object }; terminate: () => void }[],
   registerTaskProvider: never,
   onDidStartTaskProcess: fake.taskStarted.event,
   onDidEndTaskProcess: fake.taskEnded.event,

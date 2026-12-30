@@ -3,6 +3,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
+import { LanguageClient } from './fake/client';
 import { Uri, env, fake, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
 
@@ -45,7 +46,11 @@ const switchTelemetry = async (on: boolean): Promise<void> => {
 };
 
 before(async () => {
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: { packageJSON: { version: '9.8.7' } },
+  } as unknown as ExtensionContext);
   await until(() => servers().length > 0);
 });
 
@@ -66,4 +71,14 @@ test('telemetry off starts rtly with the no-stats variable', async () => {
 test('telemetry on leaves the no-stats variable out', async () => {
   await switchTelemetry(true);
   assert.deepEqual(await startedWith(), ['', {}, {}]);
+});
+
+test('the extension names its version only with telemetry on', async () => {
+  const sent = (): unknown =>
+    (LanguageClient.latest?.clientOptions.initializationOptions as { extension?: string })
+      .extension;
+  await switchTelemetry(false);
+  assert.equal(sent(), undefined);
+  await switchTelemetry(true);
+  assert.equal(sent(), '9.8.7');
 });

@@ -68,7 +68,7 @@ test('an untrusted folder starts no program', async () => {
     subscriptions: [],
     extension: { packageJSON },
   } as unknown as ExtensionContext);
-  for (const name of ['showGoals', 'run', 'refreshView']) {
+  for (const name of ['showGoals', 'run', 'refreshView', 'stopCheck']) {
     await run(name);
     assert.match(String(fake.asked.at(-1)?.[0]), /Trust this folder/u);
   }
@@ -102,6 +102,7 @@ test('trusting the folder starts the server for our files only', async () => {
     prereleases: false,
     trusted: true,
     others: [],
+    extension: '0.1.0',
   });
 });
 

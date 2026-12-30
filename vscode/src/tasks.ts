@@ -85,6 +85,15 @@ export const provider = (session: Session): vscode.TaskProvider => ({
   },
 });
 
+export const stopCheck = (): void => {
+  for (const execution of vscode.tasks.taskExecutions) {
+    const { definition } = execution.task;
+    if (definition.type === taskType && definition['command'] === 'check') {
+      execution.terminate();
+    }
+  }
+};
+
 export const waysOn = async (): Promise<void> => {
   const ci = 'Let your CI prove it';
   const picked = await vscode.window.showQuickPick(

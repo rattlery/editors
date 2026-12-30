@@ -28,10 +28,14 @@ const output = async (
   extra: Places['env'],
 ): Promise<string | undefined> =>
   new Promise((resolve) => {
-    const options = { env: { ...process.env, ...extra }, windowsHide: true, timeout: probeTimeout };
-    execFile(program, args, options, (error, stdout) => {
-      resolve(error === null ? stdout : undefined);
-    });
+    execFile(
+      program,
+      args,
+      { env: { ...process.env, ...extra }, windowsHide: true, timeout: probeTimeout },
+      (error, stdout) => {
+        resolve(error === null ? stdout : undefined);
+      },
+    );
   });
 
 const versionOf = async (program: string, env: Places['env']): Promise<string | undefined> => {

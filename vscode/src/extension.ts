@@ -6,7 +6,7 @@ import { parts as features } from './parts';
 import { canProve } from './proofs';
 import { Session } from './session';
 import { Status } from './status';
-import { type Job, makeTask, provider, taskType, waysOn } from './tasks';
+import { type Job, makeTask, provider, stopCheck, taskType, waysOn } from './tasks';
 
 let session: Session | undefined;
 
@@ -72,6 +72,7 @@ const commandsFor = ({
   checkProofs: async () => job(running, 'check'),
   runTests: async () => job(running, 'test'),
   build: async () => job(running, 'build'),
+  stopCheck,
   run: async () => job(running, 'run'),
   restartServer: restart,
   showOutput: (): void => {
@@ -178,6 +179,16 @@ const warnOnce = async ({ running, output }: Parts): Promise<void> => {
   }
 };
 
+const versionOf = ({ extension }: Partial<vscode.ExtensionContext>): string | undefined => {
+  const manifest: unknown = extension?.packageJSON;
+  return typeof manifest === 'object' &&
+    manifest !== null &&
+    'version' in manifest &&
+    typeof manifest.version === 'string'
+    ? manifest.version
+    : undefined;
+};
+
 const partsFor = (running: Session, status: Status, output: vscode.LogOutputChannel): Parts => ({
   running,
   output,
@@ -190,7 +201,7 @@ const partsFor = (running: Session, status: Status, output: vscode.LogOutputChan
 
 export const activate = async (context: vscode.ExtensionContext): Promise<void> => {
   const output = vscode.window.createOutputChannel('Rattlery', { log: true });
-  const running = new Session(context.extensionPath, output);
+  const running = new Session(context.extensionPath, output, versionOf(context));
   session = running;
   const status = new Status(running);
   const parts = partsFor(running, status, output);

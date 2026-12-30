@@ -8,7 +8,7 @@ import { activate, deactivate } from '../src/extension';
 import { affectsProofs, afterEdit, afterRun, canProve, words } from '../src/proofs';
 import type { Session } from '../src/session';
 import { makeTask } from '../src/tasks';
-import { Uri, editor, editors, fake, testing, window, workspace } from './fake/vscode';
+import { Uri, editor, editors, fake, testing, tasks, window, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
 
 const extensionDir = temp();
@@ -136,4 +136,16 @@ test('a picked symbol replaces the selection, and fold asks the editor', async (
   assert.deepEqual(editors.replaced, ['∀']);
   await run('foldContracts');
   assert.deepEqual(fake.ran.at(-1), ['editor.foldAllMarkerRegions']);
+});
+
+test('stop check ends the check and leaves the tests running', async () => {
+  const ended: string[] = [];
+  tasks.taskExecutions = ['check', 'test'].map((command) => ({
+    task: { definition: { type: 'rtly', command } },
+    terminate: (): void => {
+      ended.push(command);
+    },
+  }));
+  await run('stopCheck');
+  assert.deepEqual(ended, ['check']);
 });
