@@ -4,14 +4,41 @@ import { environment, type Session } from './session';
 
 export const taskType = 'rtly';
 
-export type Job = 'check' | 'test';
+const jobs = ['check', 'test', 'build', 'run'] as const;
 
-const jobs: readonly Job[] = ['check', 'test'];
+export type Job = (typeof jobs)[number];
+
+const titles: Readonly<Record<Job, string>> = {
+  check: 'Check proofs',
+  test: 'Run tests',
+  build: 'Build',
+  run: 'Run',
+};
+
+const groups: Readonly<Partial<Record<Job, vscode.TaskGroup>>> = {
+  check: vscode.TaskGroup.Build,
+  test: vscode.TaskGroup.Test,
+  build: vscode.TaskGroup.Build,
+};
+
+const argsFor = (job: Job, target: string): string[] => {
+  if (target === '') {
+    return [job];
+  }
+  return job === 'check' || job === 'test'
+    ? [job, '--', target]
+    : [job, '--bin', target.slice(target.lastIndexOf(':') + 1)];
+};
+
+export interface Wanted {
+  readonly job: Job;
+  readonly target?: string;
+}
 
 export const makeTask = (
   session: Session,
   folder: vscode.WorkspaceFolder,
-  job: Job,
+  { job, target = '' }: Wanted,
 ): vscode.Task | undefined => {
   if (session.rtly === undefined || !canProve(process.platform, process.arch)) {
     return undefined;
@@ -19,14 +46,18 @@ export const makeTask = (
   const task = new vscode.Task(
     { type: taskType, command: job },
     folder,
-    job === 'check' ? 'Check proofs' : 'Run tests',
+    titles[job],
     taskType,
-    new vscode.ProcessExecution(session.rtly.path, [job], {
+    new vscode.ProcessExecution(session.rtly.path, argsFor(job, target), {
       cwd: folder.uri.fsPath,
       env: environment(),
     }),
+    '$rtly',
   );
-  task.group = job === 'check' ? vscode.TaskGroup.Build : vscode.TaskGroup.Test;
+  const group = groups[job];
+  if (group !== undefined) {
+    task.group = group;
+  }
   task.presentationOptions = { reveal: vscode.TaskRevealKind.Always };
   return task;
 };
@@ -34,7 +65,7 @@ export const makeTask = (
 export const provider = (session: Session): vscode.TaskProvider => ({
   provideTasks: (): vscode.Task[] =>
     (vscode.workspace.workspaceFolders ?? []).flatMap((folder) =>
-      jobs.flatMap((job) => makeTask(session, folder, job) ?? []),
+      jobs.flatMap((job) => makeTask(session, folder, { job }) ?? []),
     ),
   resolveTask: (task): vscode.Task | undefined => {
     const job = jobs.find((one) => one === task.definition['command']);
@@ -42,7 +73,11 @@ export const provider = (session: Session): vscode.TaskProvider => ({
     if (job === undefined || typeof scope !== 'object') {
       return undefined;
     }
-    const made = makeTask(session, scope, job);
+    const target: unknown = task.definition['target'];
+    const made = makeTask(session, scope, {
+      job,
+      ...(typeof target === 'string' && { target }),
+    });
     if (made !== undefined) {
       made.definition = task.definition;
     }

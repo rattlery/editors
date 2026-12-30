@@ -1,29 +1,11 @@
+import { type Editor, editors } from './editor.js';
+import { Emitter } from './emitter.js';
 import type { Panel, View } from './ui.js';
 
+export * from './editor.js';
+export * from './emitter.js';
+export * from './testing.js';
 export * from './ui.js';
-
-type Listener<T> = (event: T) => unknown;
-
-export class Emitter<T> {
-  private readonly listeners = new Set<Listener<T>>();
-
-  public readonly event = (listener: Listener<T>): { dispose: () => void } => {
-    this.listeners.add(listener);
-    return {
-      dispose: (): void => {
-        this.listeners.delete(listener);
-      },
-    };
-  };
-
-  public async fire(event: T): Promise<void> {
-    for (const listener of this.listeners) {
-      await listener(event);
-    }
-  }
-}
-
-export class EventEmitter<T> extends Emitter<T> {}
 
 export class Uri {
   public readonly scheme: string;
@@ -127,7 +109,16 @@ export const workspace = {
 };
 
 export const window = {
-  activeTextEditor: undefined as { document: { uri: Uri } } | undefined,
+  activeTextEditor: undefined as Editor | undefined,
+  get visibleTextEditors(): Editor[] {
+    return editors.visible;
+  },
+  createTextEditorDecorationType: ({ gutterIconPath }: { gutterIconPath: string }) => ({
+    ...nothing,
+    key: gutterIconPath.replace(/^.*[\\/]|\.svg$/gu, ''),
+  }),
+  onDidChangeTextEditorSelection: editors.moved.event,
+  onDidChangeVisibleTextEditors: editors.shown.event,
   createOutputChannel: () => ({
     ...nothing,
     append: () => undefined,
@@ -143,7 +134,7 @@ export const window = {
       sendText: (text: string, run: boolean) => fake.typed.push([text, run]),
     };
   },
-  onDidChangeActiveTextEditor: never,
+  onDidChangeActiveTextEditor: editors.activated.event,
   createTreeView: (id: string, { treeDataProvider }: { treeDataProvider: unknown }) => {
     const view = { ...nothing, provider: treeDataProvider };
     fake.views.set(id, view);
@@ -201,6 +192,9 @@ export const languages = {
 };
 
 export const env = {
+  clipboard: {
+    writeText: async (text: string) => Promise.resolve(editors.clipboard.push(text)),
+  },
   openExternal: async (uri: Uri) => Promise.resolve(fake.opened.push(uri.toString())),
 };
 
@@ -227,6 +221,7 @@ export class Task {
     public readonly name: string,
     public readonly source: string,
     public readonly execution: ProcessExecution,
+    public readonly problemMatchers?: string,
   ) {}
 }
 

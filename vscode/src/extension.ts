@@ -22,7 +22,7 @@ const launch = async (
   folder: vscode.WorkspaceFolder,
   wanted: Job,
 ): Promise<void> => {
-  const task = makeTask(running, folder, wanted);
+  const task = makeTask(running, folder, { job: wanted });
   if (task === undefined) {
     await vscode.window.showWarningMessage(running.notice ?? 'rtly is not running.');
     return;
@@ -71,6 +71,8 @@ const commandsFor = ({
   showMenu: async () => showMenu(running),
   checkProofs: async () => job(running, 'check'),
   runTests: async () => job(running, 'test'),
+  build: async () => job(running, 'build'),
+  run: async () => job(running, 'run'),
   restartServer: restart,
   showOutput: (): void => {
     output.show();
@@ -85,6 +87,45 @@ const register = ([name, run]: readonly [string, Command]): vscode.Disposable =>
     }
     await run();
   });
+
+const isManifest = (
+  value: unknown,
+): value is { readonly contributes: { readonly commands: readonly { command: string }[] } } =>
+  typeof value === 'object' && value !== null && 'contributes' in value;
+
+// Features register their commands on trust, so until then each of them answers with the reason.
+const holdBack = (
+  context: vscode.ExtensionContext,
+  taken: readonly string[],
+): vscode.Disposable[] => {
+  const manifest: unknown = context.extension.packageJSON;
+  const ids = isManifest(manifest) ? manifest.contributes.commands.map((one) => one.command) : [];
+  return ids
+    .filter((id) => !taken.includes(id))
+    .map((id) =>
+      vscode.commands.registerCommand(id, async () =>
+        vscode.window.showInformationMessage(untrusted),
+      ),
+    );
+};
+
+const onTrust = (
+  context: vscode.ExtensionContext,
+  parts: Parts,
+  start: () => Promise<void>,
+): void => {
+  const taken = Object.keys(commandsFor(parts)).map((name) => `rattlery.${name}`);
+  const held = holdBack(context, taken);
+  context.subscriptions.push(
+    ...held,
+    vscode.workspace.onDidGrantWorkspaceTrust(async () => {
+      for (const one of held) {
+        one.dispose();
+      }
+      await start();
+    }),
+  );
+};
 
 const watchFiles = (status: Status): vscode.Disposable[] => {
   const watcher = vscode.workspace.createFileSystemWatcher('**/*');
@@ -168,7 +209,7 @@ export const activate = async (context: vscode.ExtensionContext): Promise<void> 
   if (vscode.workspace.isTrusted) {
     await start();
   } else {
-    context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(start));
+    onTrust(context, parts, start);
   }
 };
 

@@ -19,6 +19,7 @@ type config struct {
 	Commands []string `json:"commands"`
 	Exit     int      `json:"exit"`
 	NoLSP    bool     `json:"noLsp"`
+	Hold     bool     `json:"hold"`
 }
 
 type message struct {
@@ -30,13 +31,20 @@ type message struct {
 }
 
 const (
-	usage      = 2
-	private    = 0o600
-	checked    = 3
-	nameKey    = "name"
-	hexName    = "github.com/rattlery/hex"
-	versionKey = "version"
-	listed     = `{"packages":[{"name":"github.com/rattlery/hex","version":"0.1.0","kind":"direct"},` +
+	usage        = 2
+	private      = 0o600
+	checked      = 3
+	nameKey      = "name"
+	hexName      = "github.com/rattlery/hex"
+	versionKey   = "version"
+	runTests     = "rattlery/runTests"
+	codeField    = "code"
+	messageField = "message"
+	cancelled    = -32800
+
+	versionField = "jsonrpc"
+	rpcVersion   = "2.0"
+	listed       = `{"packages":[{"name":"github.com/rattlery/hex","version":"0.1.0","kind":"direct"},` +
 		`{"name":"github.com/rattlery/json","version":"0.2.0","kind":"transitive"}]}`
 )
 
@@ -85,9 +93,16 @@ func view(params json.RawMessage) (any, bool) {
 }
 
 func load() config {
-	conf := config{Version: "0.19.0", NoLSP: false, Log: "", Exit: 0, Commands: []string{
-		"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
-	}}
+	conf := config{
+		Version: "0.19.0",
+		NoLSP:   false,
+		Hold:    false,
+		Log:     "",
+		Exit:    0,
+		Commands: []string{
+			"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
+		},
+	}
 
 	self, err := os.Executable()
 	if err != nil {
@@ -117,6 +132,7 @@ func ran(args []string) {
 		Commands: nil,
 		Exit:     0,
 		NoLSP:    false,
+		Hold:     false,
 	}
 	record(log, strings.Join(args, " "), nil)
 }
@@ -224,7 +240,16 @@ func read(input *bufio.Reader) (message, error) {
 	return got, nil
 }
 
+// A held run is answered by the cancel alone, as a client that stops it expects.
+type server struct {
+	out  io.Writer
+	held json.RawMessage
+	conf config
+}
+
 func serve(input *bufio.Reader, out io.Writer, conf config) {
+	serving := server{out: out, held: nil, conf: conf}
+
 	for {
 		got, err := read(input)
 		if err != nil || got.Method == "exit" {
@@ -236,20 +261,31 @@ func serve(input *bufio.Reader, out io.Writer, conf config) {
 		}
 
 		record(conf, got.Method, got.Params)
+		serving.take(&got)
+	}
+}
 
-		switch got.Method {
-		case "initialized":
-			notify(out, "rattlery/viewChanged", "changed.json")
-		case "rattlery/runTests":
-			notify(out, "rattlery/testEvent", "events.json")
-		default:
+func (s *server) take(got *message) {
+	switch got.Method {
+	case "initialized":
+		notify(s.out, "rattlery/viewChanged", "changed.json")
+	case runTests:
+		notify(s.out, "rattlery/testEvent", "events.json")
+
+		if s.conf.Hold {
+			s.held = got.ID
+
+			return
 		}
+	case "$/cancelRequest":
+		send(s.out, map[string]any{versionField: rpcVersion, "id": s.held, "error": map[string]any{
+			codeField: cancelled, messageField: "cancelled",
+		}})
+	default:
+	}
 
-		if got.ID == nil {
-			continue
-		}
-
-		send(out, response(&got, conf))
+	if got.ID != nil {
+		send(s.out, response(got, s.conf))
 	}
 }
 
@@ -265,7 +301,7 @@ func notify(out io.Writer, method, file string) {
 	}
 
 	for _, params := range all {
-		send(out, map[string]any{"jsonrpc": "2.0", "method": method, "params": params})
+		send(out, map[string]any{versionField: rpcVersion, "method": method, "params": params})
 	}
 }
 
@@ -279,9 +315,9 @@ func send(out io.Writer, content map[string]any) {
 }
 
 func response(got *message, conf config) map[string]any {
-	reply := map[string]any{"jsonrpc": "2.0", "id": got.ID}
+	reply := map[string]any{versionField: rpcVersion, "id": got.ID}
 	if strings.Contains(string(got.Params), `"refused"`) {
-		reply["error"] = map[string]any{"code": -32602, "message": "nothing was run: refused"}
+		reply["error"] = map[string]any{codeField: -32602, messageField: "nothing was run: refused"}
 	} else {
 		reply["result"] = answer(got.Method, got.Params, conf)
 	}
@@ -322,11 +358,15 @@ func answer(method string, params json.RawMessage, conf config) any {
 		}
 
 		return page
+	case "rattlery/symbols":
+		symbols, _ := data("symbols.json")
+
+		return symbols
 	case "rattlery/tests":
 		tests, _ := data("tests.json")
 
 		return tests
-	case "rattlery/runTests":
+	case runTests:
 		return map[string]any{}
 	default:
 		return nil
@@ -388,5 +428,7 @@ func done(command string) map[string]any {
 }
 
 func failure(text string) any {
-	return map[string]any{"error": map[string]any{"code": "failed", "message": text, "exit": 1}}
+	return map[string]any{
+		"error": map[string]any{codeField: "failed", messageField: text, "exit": 1},
+	}
 }

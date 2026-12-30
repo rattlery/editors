@@ -18,6 +18,8 @@ const checked = (task: vscode.Task): string | undefined => {
   const { definition, scope } = task;
   return definition.type === taskType &&
     definition['command'] === 'check' &&
+    // A check of one target says nothing about all proofs.
+    (definition['target'] ?? '') === '' &&
     typeof scope === 'object'
     ? scope.uri.toString()
     : undefined;

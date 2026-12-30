@@ -43,6 +43,8 @@ export class FileDecoration {
 }
 
 export class TreeItem {
+  public accessibilityInformation: { label: string } | undefined;
+  public contextValue: string | undefined;
   public description: string | undefined;
   public tooltip: string | undefined;
   public iconPath: ThemeIcon | undefined;

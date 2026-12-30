@@ -5,6 +5,8 @@ import {
   type CommandArgs,
   type Reply,
   type ServerSettings,
+  type ViewChanged,
+  methods,
   serverCommand,
   settingsSection,
 } from './contract';
@@ -128,6 +130,7 @@ export class Session {
   public notice: string | undefined;
   public others: readonly string[] = [];
   private readonly started = new vscode.EventEmitter<LanguageClient>();
+  private readonly stale = new vscode.EventEmitter<string | undefined>();
   private client: LanguageClient | undefined;
   private queue: Promise<void> = Promise.resolve();
   private readonly extensionDir: string;
@@ -144,6 +147,15 @@ export class Session {
 
   public get onClient(): vscode.Event<LanguageClient> {
     return this.started.event;
+  }
+
+  // Fires with the id of a view to draw again, or nothing for all of them.
+  public get onRedraw(): vscode.Event<string | undefined> {
+    return this.stale.event;
+  }
+
+  public redraw(id?: string): void {
+    this.stale.fire(id);
   }
 
   public async restart(): Promise<void> {
@@ -200,7 +212,11 @@ export class Session {
     this.client = client;
     try {
       await client.start();
+      client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
+        this.redraw(id);
+      });
       this.started.fire(client);
+      this.redraw();
     } catch (error) {
       this.client = undefined;
       throw error;

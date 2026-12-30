@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as vscode from 'vscode';
+import { goals } from './goals';
 import { views } from './views';
 
 const hoverOf = async (uri: vscode.Uri): Promise<vscode.Hover[]> =>
@@ -28,4 +29,5 @@ export const run = async (): Promise<void> => {
   const source = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(folder.uri, 'lib.rt'));
   assert.equal(source.languageId, 'rattle');
   await views();
+  await goals();
 };

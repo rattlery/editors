@@ -65,7 +65,12 @@ export const clickNode = async (node: Node): Promise<void> => {
   await picked?.run();
 };
 
-const describe = (item: vscode.TreeItem, { detail, tip, icon }: Node): void => {
+const describe = (item: vscode.TreeItem, { label, detail, tip, icon, acts = [] }: Node): void => {
+  item.accessibilityInformation = {
+    label: [label, detail].filter((part) => part !== undefined).join(', '),
+  };
+  // The row buttons of package.json match on the commands a row offers.
+  item.contextValue = acts.map((act) => act.command).join(' ');
   if (detail !== undefined) {
     item.description = detail;
   }
@@ -97,20 +102,30 @@ const note = ({ markdown, asOf }: Page): string =>
     .filter((line) => line !== undefined && line !== '')
     .join('\n');
 
+export type Where = () => Pick<ViewAsk, 'uri' | 'position'>;
+
 export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<undefined>();
   private readonly view: vscode.TreeView<Node>;
   private readonly session: Session;
   private readonly id: string;
+  private readonly where: Where;
+  private rows: readonly Node[] = [];
 
-  public constructor(session: Session, id: string) {
+  public constructor(session: Session, id: string, where: Where = (): ReturnType<Where> => ({})) {
     this.session = session;
     this.id = id;
+    this.where = where;
     this.view = vscode.window.createTreeView(`${prefix}${id}`, { treeDataProvider: this });
   }
 
   public get onDidChangeTreeData(): vscode.Event<undefined> {
     return this.changed.event;
+  }
+
+  // The top rows as last drawn.
+  public get shown(): readonly Node[] {
+    return this.rows;
   }
 
   public refresh(): void {
@@ -129,10 +144,12 @@ export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
     try {
       const page = await askView(this.session, {
         id: this.id,
+        ...this.where(),
         ...(node === undefined ? {} : { node: node.id }),
       });
       if (node === undefined) {
         this.view.message = note(page);
+        this.rows = page.nodes ?? [];
       }
       return [...(page.nodes ?? [])];
     } catch (error) {

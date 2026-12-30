@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
@@ -62,7 +62,16 @@ const ended = async (exitCode: number): Promise<void> =>
 after(deactivate);
 
 test('an untrusted folder starts no program', async () => {
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  const packageJSON: unknown = JSON.parse(readFileSync('package.json', 'utf8'));
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: { packageJSON },
+  } as unknown as ExtensionContext);
+  for (const name of ['showGoals', 'run', 'refreshView']) {
+    await run(name);
+    assert.match(String(fake.asked.at(-1)?.[0]), /Trust this folder/u);
+  }
   await run('checkProofs');
   assert.equal(LanguageClient.latest, undefined);
   assert.deepEqual(seen(log), []);

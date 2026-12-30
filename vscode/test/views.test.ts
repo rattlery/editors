@@ -8,7 +8,7 @@ import type { Node, Position } from '../src/contract';
 import { type Hole, pickHole } from '../src/navigate';
 import { safeHtml } from '../src/views/page';
 import type { Tree } from '../src/views/tree';
-import { Uri, commands, fake, window, workspace } from './fake/vscode';
+import { Uri, commands, editor, fake, window, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
 
 const extensionDir = temp();
@@ -51,7 +51,6 @@ test('nothing is asked until a view is shown', async () => {
   await until(() => seen(log).some((one) => one.method === 'initialized'));
   assert.deepEqual(asked(), []);
   assert.ok(fake.views.has('rattlery.packages'));
-  assert.equal(fake.views.has('rattlery.goals'), false);
 });
 
 test('a view shows the tree, its date and a lazy child', async () => {
@@ -184,11 +183,7 @@ test('the next and previous hole wrap round the file', () => {
 });
 
 test('a hole the server cannot answer for moves nothing', async () => {
-  const editor = {
-    document: { uri: Uri.file(path.join(project, 'lib.rt')) },
-    selection: { active: { line: 0, character: 0 } },
-  };
-  window.activeTextEditor = editor;
+  window.activeTextEditor = editor(Uri.file(path.join(project, 'lib.rt')));
   await commands.executeCommand('rattlery.nextHole');
   assert.equal(fake.flashed.at(-1), 'No holes in this file.');
 });

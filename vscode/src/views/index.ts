@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { type Node, type ViewAsk, type ViewChanged, methods } from '../contract';
+import type { Node, ViewAsk } from '../contract';
 import { navigate } from '../navigate';
 import type { Part } from '../parts';
 import type { Session } from '../session';
@@ -30,14 +30,9 @@ const start = (context: vscode.ExtensionContext, session: Session): void => {
     vscode.commands.registerCommand(clickCommand, async (node: Node) => clickNode(node)),
     vscode.commands.registerCommand(pageCommand, async (ask: ViewAsk) => pages.open(ask)),
     vscode.commands.registerCommand('rattlery.refreshView', () => {
-      redraw();
+      session.redraw();
     }),
-    session.onClient((client) => {
-      client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
-        redraw(id);
-      });
-      redraw();
-    }),
+    session.onRedraw(redraw),
   );
 };
 
