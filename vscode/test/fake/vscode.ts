@@ -49,6 +49,11 @@ export interface Folder {
   readonly name: string;
 }
 
+interface Provider {
+  onDidChangeMcpServerDefinitions: unknown;
+  provideMcpServerDefinitions: () => Promise<object[]>;
+}
+
 export const fake = {
   settings: new Map<string, unknown>(),
   answers: [] as unknown[],
@@ -57,6 +62,12 @@ export const fake = {
   ran: [] as unknown[][],
   tasks: [] as Task[],
   typed: [] as [string, boolean][],
+  terminals: [] as unknown[],
+  updated: [] as unknown[][],
+  others: [] as object[],
+  known: [] as string[],
+  providers: new Map<string, Provider>(),
+  openedDocument: new Emitter<{ languageId: string }>(),
   opened: [] as string[],
   status: { text: '', tooltip: '' },
   installed: new Set<string>(),
@@ -86,7 +97,12 @@ export const workspace = {
   getConfiguration: (section: string) => ({
     get: <T>(key: string, fallback: T): T =>
       (fake.settings.get(`${section}.${key}`) as T | undefined) ?? fallback,
+    update: async (key: string, value: unknown, target: number) => {
+      fake.settings.set(`${section}.${key}`, value);
+      return Promise.resolve(fake.updated.push([`${section}.${key}`, value, target]));
+    },
   }),
+  onDidOpenTextDocument: fake.openedDocument.event,
   getWorkspaceFolder: (uri: Uri): Folder | undefined =>
     workspace.workspaceFolders.find((folder) => uri.fsPath.startsWith(folder.uri.fsPath)),
   onDidGrantWorkspaceTrust: fake.trust.event,
@@ -110,10 +126,13 @@ export const window = {
   }),
   createStatusBarItem: () =>
     Object.assign(fake.status, { ...nothing, command: '', show: () => undefined }),
-  createTerminal: () => ({
-    show: () => undefined,
-    sendText: (text: string, run: boolean) => fake.typed.push([text, run]),
-  }),
+  createTerminal: (options: unknown) => {
+    fake.terminals.push(options);
+    return {
+      show: () => undefined,
+      sendText: (text: string, run: boolean) => fake.typed.push([text, run]),
+    };
+  },
   onDidChangeActiveTextEditor: never,
   showInputBox: ask,
   showQuickPick: ask,
@@ -126,6 +145,7 @@ export const window = {
 };
 
 export const commands = {
+  getCommands: async () => Promise.resolve(fake.known),
   registerCommand: (id: string, run: (...args: unknown[]) => unknown) => {
     fake.commands.set(id, run);
     return nothing;
@@ -148,6 +168,7 @@ export const env = {
 };
 
 export const extensions = {
+  all: fake.others,
   getExtension: (id: string): object | undefined => (fake.installed.has(id) ? {} : undefined),
 };
 
@@ -172,6 +193,24 @@ export class Task {
   ) {}
 }
 
+export const lm = {
+  registerMcpServerDefinitionProvider: (id: string, provider: Provider) => {
+    fake.providers.set(id, provider);
+    return nothing;
+  },
+};
+
+export class McpStdioServerDefinition {
+  public constructor(
+    public readonly label: string,
+    public readonly command: string,
+    public readonly args: string[],
+    public readonly variables: Record<string, string>,
+    public readonly version: string,
+  ) {}
+}
+
+export const ConfigurationTarget = { Global: 1, Workspace: 2 };
 export const TaskGroup = { Build: 'build', Test: 'test' };
 export const TaskRevealKind = { Always: 1 };
 export const ProgressLocation = { Notification: 15 };

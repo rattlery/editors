@@ -7,6 +7,9 @@ For goals and errors in your own code, keep your Rattle language extension.
 - In `rtly.toml`: warnings for yanked versions, hints for newer ones, completion of names and versions.
 - Search packages by name or contract. Add, update, audit and verify them.
 - Check proofs and run tests on x86-64 Linux, WSL or Remote SSH.
+- A first-steps guide, and one click to reopen your folder in WSL, a container or over SSH.
+- Your editor's AI agent gets the package tools, if you have not set up rtly for it yourself.
+- With another Rattle extension on, Rattlery leaves errors, hover and navigation to it. One click takes them back.
 
 ## Start
 
