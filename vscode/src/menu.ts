@@ -39,7 +39,11 @@ const canRun = (session: Session, needs: Needs): boolean => {
   return offered?.commands.includes(serverCommands[needs]) === true;
 };
 
-const suggestsNeighbour = (): boolean =>
+// An rtly that checks shows goals and errors itself.
+const suggestsNeighbour = (session: Session): boolean =>
+  session.server?.initializeResult?.capabilities.executeCommandProvider?.commands.includes(
+    'rattlery.server.check',
+  ) !== true &&
   vscode.workspace.textDocuments.some((document) => document.languageId === 'rattle') &&
   neighbours.every((id) => vscode.extensions.getExtension(id) === undefined);
 
@@ -51,7 +55,7 @@ export const showMenu = async (session: Session): Promise<void> => {
     ...entries
       .filter(([, , needs]) => canRun(session, needs))
       .map(([label, run]) => ({ label, run })),
-    ...(suggestsNeighbour()
+    ...(suggestsNeighbour(session)
       ? [
           {
             label: `Goals and errors in .rt files come from ${neighbours.join(' or ')}`,

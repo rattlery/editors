@@ -6,7 +6,7 @@ import { parts as features } from './parts';
 import { canProve } from './proofs';
 import { Session } from './session';
 import { Status } from './status';
-import { type Job, makeTask, provider, stopCheck, taskType, waysOn } from './tasks';
+import { type Job, makeTask, provider, stopCheck, taskType, type Wanted, waysOn } from './tasks';
 
 let session: Session | undefined;
 
@@ -20,9 +20,9 @@ const openFolder = async (): Promise<vscode.WorkspaceFolder | undefined> => {
 const launch = async (
   running: Session,
   folder: vscode.WorkspaceFolder,
-  wanted: Job,
+  wanted: Wanted,
 ): Promise<void> => {
-  const task = makeTask(running, folder, { job: wanted });
+  const task = makeTask(running, folder, wanted);
   if (task === undefined) {
     await vscode.window.showWarningMessage(running.notice ?? 'rtly is not running.');
     return;
@@ -30,18 +30,54 @@ const launch = async (
   await vscode.tasks.executeTask(task);
 };
 
-const job = async (running: Session, wanted: Job): Promise<void> => {
+// What a code lens of the server hands over: the project's folder and one of its targets.
+interface Aimed {
+  readonly folder: string;
+  readonly target: string;
+}
+
+const isAimed = (value: unknown): value is Aimed =>
+  typeof value === 'object' && value !== null && 'folder' in value && 'target' in value;
+
+const job = async (running: Session, wanted: Job, aimed?: unknown): Promise<void> => {
   if (!canProve(process.platform, process.arch)) {
     await waysOn();
     return;
   }
-  const folder = await openFolder();
+  const project = isAimed(aimed) ? vscode.Uri.parse(aimed.folder) : undefined;
+  const folder = (project && vscode.workspace.getWorkspaceFolder(project)) ?? (await openFolder());
   if (folder !== undefined) {
-    await launch(running, folder, wanted);
+    await launch(running, folder, {
+      job: wanted,
+      ...(isAimed(aimed) && { target: aimed.target }),
+      ...(project && { cwd: project.fsPath }),
+    });
   }
 };
 
-type Command = () => Promise<void> | void;
+// Says whether the server has the command and was asked to run it.
+const onServer = async (running: Session, name: 'check' | 'stopCheck'): Promise<boolean> => {
+  const id = `rattlery.server.${name}`;
+  const offered = running.server?.initializeResult?.capabilities.executeCommandProvider;
+  const folder = offered?.commands.includes(id) === true ? await projectFolder() : undefined;
+  if (folder === undefined) {
+    return false;
+  }
+  await vscode.commands.executeCommand(id, { folder });
+  return true;
+};
+
+// On demand nothing else fills the goals, so the server checks instead of a terminal.
+const checkProofs = async (running: Session): Promise<void> => {
+  const byServer =
+    vscode.workspace.getConfiguration(settingsSection).get('check.on') === 'demand' &&
+    canProve(process.platform, process.arch);
+  if (!(byServer && (await onServer(running, 'check')))) {
+    await job(running, 'check');
+  }
+};
+
+type Command = (argument?: unknown) => Promise<void> | void;
 
 interface Parts {
   readonly running: Session;
@@ -69,11 +105,14 @@ const commandsFor = ({
 }: Parts): Readonly<Record<string, Command>> => ({
   ...packageCommands(packages),
   showMenu: async () => showMenu(running),
-  checkProofs: async () => job(running, 'check'),
-  runTests: async () => job(running, 'test'),
-  build: async () => job(running, 'build'),
-  stopCheck,
-  run: async () => job(running, 'run'),
+  checkProofs: async () => checkProofs(running),
+  runTests: async (aimed) => job(running, 'test', aimed),
+  build: async (aimed) => job(running, 'build', aimed),
+  stopCheck: async (): Promise<void> => {
+    stopCheck();
+    await onServer(running, 'stopCheck');
+  },
+  run: async (aimed) => job(running, 'run', aimed),
   restartServer: restart,
   showOutput: (): void => {
     output.show();
@@ -81,12 +120,12 @@ const commandsFor = ({
 });
 
 const register = ([name, run]: readonly [string, Command]): vscode.Disposable =>
-  vscode.commands.registerCommand(`rattlery.${name}`, async () => {
+  vscode.commands.registerCommand(`rattlery.${name}`, async (argument?: unknown) => {
     if (!vscode.workspace.isTrusted) {
       await vscode.window.showInformationMessage(untrusted);
       return;
     }
-    await run();
+    await run(argument);
   });
 
 const isManifest = (

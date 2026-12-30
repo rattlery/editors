@@ -1,9 +1,16 @@
-import assert from 'node:assert/strict';
-import { setTimeout } from 'node:timers/promises';
 import * as vscode from 'vscode';
+import { sent, until } from './wait';
 
-const attempts = 300;
-const pause = 100;
+const ids = [
+  'project',
+  'packages',
+  'contracts',
+  'goals',
+  'promises',
+  'modules',
+  'publish',
+  'record',
+];
 
 const opened = (): boolean =>
   vscode.window.tabGroups.all
@@ -11,10 +18,10 @@ const opened = (): boolean =>
     .some((tab) => tab.label === 'github.com/rattlery/hex');
 
 export const views = async (): Promise<void> => {
-  await vscode.commands.executeCommand('rattlery.packages.focus');
-  await vscode.commands.executeCommand('rattlery.openPage', { id: 'page' });
-  for (let tried = 0; tried < attempts && !opened(); tried += 1) {
-    await setTimeout(pause);
+  for (const id of ids) {
+    await vscode.commands.executeCommand(`rattlery.${id}.focus`);
+    await sent('rattlery/view', `"id":"${id}"`);
   }
-  assert.ok(opened(), 'the page did not open');
+  await vscode.commands.executeCommand('rattlery.openPage', { id: 'page' });
+  await until('the package page', opened);
 };

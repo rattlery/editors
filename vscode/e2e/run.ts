@@ -1,36 +1,56 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { runTests } from '@vscode/test-electron';
+import { neighbour, project, userData, withStandin } from './standin';
 
 const root = path.resolve(__dirname, '..', '..');
-const executable = process.platform === 'win32' ? 'rtly.exe' : 'rtly';
 
-const withStandin = (): string => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'rattlery-extension-'));
-  for (const part of ['package.json', 'dist', 'grammar', 'media']) {
-    cpSync(path.join(root, part), path.join(dir, part), { recursive: true });
-  }
-  mkdirSync(path.join(dir, 'bin'));
-  cpSync(path.join(root, 'out', 'standin', executable), path.join(dir, 'bin', executable));
-  cpSync(path.join(root, '..', 'tests', 'standin', 'data'), path.join(dir, 'bin'), {
-    recursive: true,
+interface Launch {
+  readonly scenario: string;
+  readonly folder: string;
+  readonly settings?: Readonly<Record<string, unknown>>;
+  readonly beside?: readonly string[];
+  readonly trust?: boolean;
+}
+
+const launches: readonly Launch[] = [
+  { scenario: 'main', folder: 'hex' },
+  { scenario: 'bare', folder: 'bare' },
+  {
+    scenario: 'untrusted',
+    folder: 'hex',
+    trust: true,
+    settings: { 'security.workspace.trust.startupPrompt': 'never' },
+  },
+  { scenario: 'telemetryOff', folder: 'hex', settings: { 'telemetry.telemetryLevel': 'off' } },
+  { scenario: 'neighbour', folder: 'hex', beside: [neighbour()] },
+];
+
+const launch = async ({
+  scenario,
+  folder,
+  settings = {},
+  beside = [],
+  trust = false,
+}: Launch): Promise<void> => {
+  const packaged = process.env['EXTENSION_DIR'];
+  const extension = packaged ?? withStandin();
+  await runTests({
+    extensionDevelopmentPath: [extension, ...beside],
+    extensionTestsPath: path.join(__dirname, 'suite.js'),
+    extensionTestsEnv: { E2E_SCENARIO: scenario, E2E_EXTENSION: extension },
+    enableWorkspaceTrust: trust,
+    launchArgs: [project(folder), '--disable-extensions', '--user-data-dir', userData(settings)],
   });
-  writeFileSync(path.join(dir, 'bin', 'version'), 'v0.19.0\n');
-  return dir;
 };
 
 const main = async (): Promise<void> => {
-  const packaged = process.env['EXTENSION_DIR'];
-  if (packaged === undefined) {
+  if (process.env['EXTENSION_DIR'] === undefined) {
     execFileSync(process.execPath, ['build.mjs'], { cwd: root, stdio: 'inherit' });
   }
-  await runTests({
-    extensionDevelopmentPath: packaged ?? withStandin(),
-    extensionTestsPath: path.join(__dirname, 'suite.js'),
-    launchArgs: [path.resolve(root, '..', 'tests', 'projects', 'basic'), '--disable-extensions'],
-  });
+  for (const one of launches) {
+    await launch(one);
+  }
 };
 
 main().catch((error: unknown) => {

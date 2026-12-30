@@ -83,9 +83,14 @@
           "rattle"
         ],
         "extensions": [
-          ".rt"
+          ".rt",
+          ".rti"
         ],
-        "configuration": "./grammar/language-configuration/rattle.json"
+        "configuration": "./grammar/language-configuration/rattle.json",
+        "icon": {
+          "light": "./media/file-light.svg",
+          "dark": "./media/file-dark.svg"
+        }
       },
       {
         "id": "antt",
@@ -96,7 +101,11 @@
         "extensions": [
           ".antt"
         ],
-        "configuration": "./grammar/language-configuration/antt.json"
+        "configuration": "./grammar/language-configuration/antt.json",
+        "icon": {
+          "light": "./media/file-light.svg",
+          "dark": "./media/file-dark.svg"
+        }
       }
     ],
     "grammars": [
@@ -626,35 +635,42 @@
         },
         {
           "id": "rattlery.packages",
-          "name": "Packages"
+          "name": "Packages",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.contracts",
-          "name": "Contracts"
+          "name": "Contracts",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.goals",
-          "name": "Goals"
+          "name": "Goals",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.promises",
           "name": "Promises",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.modules",
           "name": "Modules",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.publish",
           "name": "Publish",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         },
         {
           "id": "rattlery.record",
           "name": "Record",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
         }
       ]
     },
@@ -754,7 +770,8 @@
     "lint": "eslint --max-warnings 0 . && prettier --check .",
     "check": "npm run build && npm run typecheck && npm test && npm run lint",
     "test": "node build.mjs --test && node --test \"out/test/*.test.js\"",
-    "e2e": "node build.mjs --e2e && node out/e2e/run.js"
+    "e2e": "node build.mjs --e2e && node out/e2e/run.js",
+    "shots": "node build.mjs && node build.mjs --e2e && node out/e2e/shots.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -766,6 +783,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "ovsx": "1.5.0",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.79.0",

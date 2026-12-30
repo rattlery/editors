@@ -1,0 +1,5 @@
+{
+  "title": "github.com/rattlery/hex",
+  "asOf": "14:07",
+  "markdown": "# github.com/rattlery/hex\n\nHex text: digits and the numbers they spell.\n\n```sh\nrtly add github.com/rattlery/hex@^1.2.0\n```\n\n**Proved** by the registry's checker. Apache-2.0.\n\n| Function | Promises |\n| --- | --- |\n| `encode` | the text is twice as long as the bytes |\n| `decode` | gives back what `encode` was given |\n"
+}

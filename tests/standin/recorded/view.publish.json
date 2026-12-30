@@ -1,0 +1,32 @@
+{
+  "title": "Publish",
+  "nodes": [
+    {
+      "id": "ci",
+      "label": "Publish from CI",
+      "acts": [
+        {
+          "title": "Show the workflow",
+          "command": "rattlery.server.ciPreview",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dry",
+      "label": "Dry run",
+      "detail": "sends nothing",
+      "acts": [
+        {
+          "title": "Run",
+          "command": "rattlery.server.dryRun",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Promises",
+  "nodes": [
+    {
+      "id": "total",
+      "label": "Total",
+      "detail": "is_digit, add_zero",
+      "icon": "shield"
+    },
+    {
+      "id": "unsafe",
+      "label": "No unsafe code",
+      "detail": "whole project",
+      "icon": "shield"
+    }
+  ]
+}

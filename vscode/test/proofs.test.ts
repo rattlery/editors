@@ -24,6 +24,13 @@ const run = async (name: string): Promise<void> => {
 
 const sent = (method: string): boolean => seen(log).some((one) => one.method === method);
 
+const commanded = (command: string): boolean =>
+  seen(log).some(
+    (one) =>
+      one.method === 'workspace/executeCommand' &&
+      (one.params as { command: string }).command === command,
+  );
+
 const onLinux = async (step: () => Promise<void>): Promise<void> => {
   const real = { platform: process.platform, arch: process.arch };
   Object.defineProperties(process, { platform: { value: 'linux' }, arch: { value: 'x64' } });
@@ -129,6 +136,34 @@ test('build and run are rtly tasks whose errors are clickable', async () => {
   assert.deepEqual(args, ['build', '--bin', 'app']);
 });
 
+test('the menu names no neighbour when rtly checks itself', async () => {
+  workspace.textDocuments = [{ languageId: 'rattle' }];
+  fake.answers = [undefined];
+  await run('showMenu');
+  workspace.textDocuments = [];
+  assert.doesNotMatch(JSON.stringify(fake.asked.at(-1)?.[0]), /Goals and errors/u);
+});
+
+test('a lens runs the target it names from its project folder', async () => {
+  const nested = path.join(project, 'nested');
+  const aimed = { folder: Uri.file(nested).toString(), target: '//:hex_test' };
+  await onLinux(async () => {
+    await fake.commands.get('rattlery.runTests')?.(aimed);
+  });
+  const made = fake.tasks.at(-1);
+  assert.deepEqual(made?.execution.args, ['test', '--', '//:hex_test']);
+  assert.equal(made.execution.options.cwd, Uri.file(nested).fsPath);
+});
+
+test('with checks on demand the server checks and no task starts', async () => {
+  const before = fake.tasks.length;
+  fake.settings.set('rattlery.check.on', 'demand');
+  await onLinux(async () => run('checkProofs'));
+  fake.settings.delete('rattlery.check.on');
+  await until(() => commanded('rattlery.server.check'));
+  assert.equal(fake.tasks.length, before);
+});
+
 test('a picked symbol replaces the selection, and fold asks the editor', async () => {
   window.activeTextEditor = editor(Uri.file(path.join(project, 'lib.rt')));
   fake.answers = [(items: unknown): unknown => (items as unknown[])[0]];
@@ -148,4 +183,5 @@ test('stop check ends the check and leaves the tests running', async () => {
   }));
   await run('stopCheck');
   assert.deepEqual(ended, ['check']);
+  await until(() => commanded('rattlery.server.stopCheck'));
 });

@@ -1,0 +1,39 @@
+{
+  "title": "Packages",
+  "asOf": "14:07",
+  "nodes": [
+    {
+      "id": "hex",
+      "label": "github.com/rattlery/hex",
+      "detail": "1.2.0, proved",
+      "icon": "package",
+      "acts": [
+        {
+          "title": "Open page",
+          "command": "rattlery.openPage",
+          "args": {
+            "id": "page"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "hex/v",
+          "label": "Version",
+          "detail": "1.2.0"
+        },
+        {
+          "id": "hex/t",
+          "label": "Proof",
+          "detail": "checked by the registry"
+        }
+      ]
+    },
+    {
+      "id": "json",
+      "label": "github.com/rattlery/json",
+      "detail": "0.2.0, proved",
+      "icon": "package"
+    }
+  ]
+}

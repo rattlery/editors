@@ -1,0 +1,68 @@
+{
+  "title": "Goals (2)",
+  "markdown": "Last run 14:07.",
+  "nodes": [
+    {
+      "id": "0",
+      "label": "0 + n = n",
+      "detail": "add_zero, open",
+      "icon": "circle-large-outline",
+      "tip": "⊢ 0 + n = n",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 7
+          },
+          "end": {
+            "line": 12,
+            "character": 15
+          }
+        }
+      },
+      "acts": [
+        {
+          "title": "Copy",
+          "command": "rattlery.copyGoal",
+          "args": "0 + n = n"
+        },
+        {
+          "title": "Pin",
+          "command": "rattlery.pinGoals"
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "label": "n + n = n * 2",
+      "detail": "twice, open",
+      "icon": "circle-large-outline",
+      "tip": "⊢ n + n = n * 2",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 25,
+            "character": 7
+          },
+          "end": {
+            "line": 25,
+            "character": 12
+          }
+        }
+      },
+      "acts": [
+        {
+          "title": "Copy",
+          "command": "rattlery.copyGoal",
+          "args": "n + n = n * 2"
+        },
+        {
+          "title": "Pin",
+          "command": "rattlery.pinGoals"
+        }
+      ]
+    }
+  ]
+}

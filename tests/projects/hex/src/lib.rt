@@ -1,0 +1,44 @@
+// Hex text: digits and the numbers they spell.
+
+use std::result::Result;
+
+#[total]
+pub fn is_digit(b: u8) -> bool
+    ensures { result ≡ (48 ≤ b && b ≤ 57) }
+{
+    b >= 48 && b <= 57
+}
+
+#[total]
+pub fn add_zero(n: u64) -> (result: u64)
+    ensures { result == n }
+{
+    0 + n
+}
+
+pub fn clamp(value: u64, limit: u64) -> (result: u64)
+    requires { limit > 0 }
+    ensures { result <= limit }
+{
+    if value < limit { value } else { limit }
+}
+
+pub fn twice(n: u32) -> (result: u32)
+    ensures { result == n * 2 }
+{
+    n + n
+}
+
+#[test]
+fn round_trip() {
+    assert(clamp(9, 5) == 5);
+}
+
+#[test]
+fn rejects_letters() {
+    assert(!is_digit(97));
+}
+
+fn main() {
+    let width = clamp(12, 80);
+}

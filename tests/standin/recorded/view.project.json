@@ -1,0 +1,107 @@
+{
+  "title": "Project",
+  "nodes": [
+    {
+      "id": "new",
+      "label": "New project",
+      "acts": [
+        {
+          "title": "New library",
+          "command": "rattlery.server.newProject",
+          "ask": "Create hello?",
+          "args": {
+            "folder": "${root}"
+          }
+        },
+        {
+          "title": "Open an example",
+          "command": "rattlery.server.newProject",
+          "args": {
+            "folder": "${root}",
+            "example": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "toolchain",
+      "label": "Rattle toolchain",
+      "detail": "pinned to 1.0.3",
+      "acts": [
+        {
+          "title": "Install",
+          "command": "rattlery.server.toolchainInstall",
+          "ask": "Download and install the Rattle toolchain for this folder?",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "toolchain/1.0.3",
+          "label": "1.0.3",
+          "detail": "installed"
+        }
+      ]
+    },
+    {
+      "id": "machine",
+      "label": "This machine",
+      "acts": [
+        {
+          "title": "Check",
+          "command": "rattlery.server.doctor",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "packages",
+      "label": "Packages",
+      "acts": [
+        {
+          "title": "Export a bill of materials",
+          "command": "rattlery.server.sbom",
+          "ask": "Write sbom.cdx.json?",
+          "args": {
+            "folder": "${root}"
+          }
+        },
+        {
+          "title": "Vendor",
+          "command": "rattlery.server.vendor",
+          "ask": "Copy the locked packages?",
+          "args": {
+            "folder": "${root}"
+          }
+        },
+        {
+          "title": "Clear the cache",
+          "command": "rattlery.server.cacheClean",
+          "ask": "Delete every package in this machine's cache?",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "label": "Account",
+      "detail": "not logged in",
+      "acts": [
+        {
+          "title": "Log in",
+          "command": "rattlery.server.login",
+          "ask": "Ask rattlery.dev and GitHub for a login code?",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    }
+  ]
+}

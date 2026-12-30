@@ -1,0 +1,38 @@
+[
+  {
+    "startLine": 5,
+    "endLine": 6,
+    "kind": "contract"
+  },
+  {
+    "startLine": 7,
+    "endLine": 8
+  },
+  {
+    "startLine": 12,
+    "endLine": 13,
+    "kind": "contract"
+  },
+  {
+    "startLine": 14,
+    "endLine": 15
+  },
+  {
+    "startLine": 18,
+    "endLine": 20,
+    "kind": "contract"
+  },
+  {
+    "startLine": 21,
+    "endLine": 22
+  },
+  {
+    "startLine": 25,
+    "endLine": 26,
+    "kind": "contract"
+  },
+  {
+    "startLine": 27,
+    "endLine": 28
+  }
+]

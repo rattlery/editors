@@ -15,7 +15,9 @@ interface Manifest {
     readonly commands: readonly { readonly command: string; readonly title: string }[];
     readonly menus: Readonly<Record<string, readonly { readonly command: string }[]>>;
     readonly keybindings: readonly { readonly command: string }[];
-    readonly views: { readonly rattlery: readonly { readonly id: string }[] };
+    readonly views: {
+      readonly rattlery: readonly { readonly id: string; readonly when?: string }[];
+    };
     readonly walkthroughs: readonly {
       readonly steps: readonly {
         readonly description: string;
@@ -24,7 +26,11 @@ interface Manifest {
     }[];
     readonly configuration: { readonly properties: Readonly<Record<string, unknown>> };
     readonly grammars: readonly { readonly path: string; readonly scopeName: string }[];
-    readonly languages: readonly { readonly id: string; readonly configuration: string }[];
+    readonly languages: readonly {
+      readonly id: string;
+      readonly configuration: string;
+      readonly icon: { readonly light: string; readonly dark: string };
+    }[];
   };
 }
 
@@ -134,6 +140,14 @@ test('no command of ours takes a name of the server or a neighbour', () => {
   assert.ok(Object.values(serverCommands).every((id) => !ids.includes(id)));
 });
 
+test('an untrusted folder shows the project view only, never an empty one', () => {
+  const open = manifest.contributes.views.rattlery.filter((one) => one.when === undefined);
+  assert.deepEqual(
+    open.map((one) => one.id),
+    ['rattlery.project'],
+  );
+});
+
 test('the grammar files are the copied ones under the agreed names', () => {
   const { grammars, languages } = manifest.contributes;
   assert.deepEqual(
@@ -145,6 +159,7 @@ test('the grammar files are the copied ones under the agreed names', () => {
     assert.equal(file.scopeName, grammar.scopeName);
   }
   assert.ok(languages.every((one) => existsSync(`../${one.configuration}`)));
+  assert.ok(languages.every(({ icon }) => existsSync(icon.light) && existsSync(icon.dark)));
 });
 
 const bullet = (start: string): string =>

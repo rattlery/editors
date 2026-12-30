@@ -1,0 +1,6 @@
+{
+  "contents": {
+    "kind": "markdown",
+    "value": "```rattle\npub fn clamp(value: u64, limit: u64) -> (result: u64)\n    requires { limit > 0 }\n    ensures { result <= limit }\n```\n\nChanged since the check. Last checked 14:07."
+  }
+}

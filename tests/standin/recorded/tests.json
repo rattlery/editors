@@ -1,0 +1,40 @@
+{
+  "tests": [
+    {
+      "target": "//:hex_test",
+      "name": "",
+      "state": "notRun",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 32,
+            "character": 3
+          },
+          "end": {
+            "line": 32,
+            "character": 13
+          }
+        }
+      }
+    },
+    {
+      "target": "//:letters_test",
+      "name": "",
+      "state": "notRun",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 37,
+            "character": 3
+          },
+          "end": {
+            "line": 37,
+            "character": 18
+          }
+        }
+      }
+    }
+  ]
+}

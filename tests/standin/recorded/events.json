@@ -1,0 +1,15 @@
+[
+  {
+    "target": "//:hex_test",
+    "name": "",
+    "state": "checked",
+    "took": 12
+  },
+  {
+    "target": "//:letters_test",
+    "name": "",
+    "state": "failed",
+    "took": 31,
+    "output": "proof failed: assert(!is_digit(97))\n  src/lib.rt:39: cannot prove the assertion"
+  }
+]

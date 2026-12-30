@@ -1,0 +1,81 @@
+{
+  "title": "Contracts",
+  "nodes": [
+    {
+      "id": "is_digit",
+      "label": "is_digit",
+      "detail": "ensures result ≡ (48 ≤ b && b ≤ 57)",
+      "icon": "pass",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 7
+          },
+          "end": {
+            "line": 5,
+            "character": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "add_zero",
+      "label": "add_zero",
+      "detail": "ensures result == n",
+      "icon": "circle-large-outline",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 7
+          },
+          "end": {
+            "line": 12,
+            "character": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "clamp",
+      "label": "clamp",
+      "detail": "requires limit > 0, ensures result <= limit",
+      "icon": "history",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 18,
+            "character": 7
+          },
+          "end": {
+            "line": 18,
+            "character": 12
+          }
+        }
+      }
+    },
+    {
+      "id": "twice",
+      "label": "twice",
+      "detail": "ensures result == n * 2",
+      "icon": "error",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 25,
+            "character": 7
+          },
+          "end": {
+            "line": 25,
+            "character": 12
+          }
+        }
+      }
+    }
+  ]
+}

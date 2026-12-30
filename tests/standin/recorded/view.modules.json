@@ -1,0 +1,23 @@
+{
+  "title": "Modules",
+  "nodes": [
+    {
+      "id": "src/lib.rt",
+      "label": "src/lib.rt",
+      "icon": "symbol-module",
+      "open": {
+        "uri": "${root}/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      }
+    }
+  ]
+}

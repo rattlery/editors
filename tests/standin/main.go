@@ -53,8 +53,9 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, load()))
 }
 
-// Views, tests and their events are JSON files next to the program, so a test can replace them.
-func data(name string) (any, bool) {
+// Views, tests, answers and their events are JSON files next to the program, so a test can replace
+// them. ${root} in one stands for the open folder.
+func data(name, root string) (any, bool) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, false
@@ -67,7 +68,7 @@ func data(name string) (any, bool) {
 
 	var parsed any
 
-	err = json.Unmarshal(raw, &parsed)
+	err = json.Unmarshal([]byte(strings.ReplaceAll(string(raw), "${root}", root)), &parsed)
 	if err != nil {
 		panic(err)
 	}
@@ -75,7 +76,7 @@ func data(name string) (any, bool) {
 	return parsed, true
 }
 
-func view(params json.RawMessage) (any, bool) {
+func view(params json.RawMessage, root string) (any, bool) {
 	var ask struct {
 		ID   string `json:"id"`
 		Node string `json:"node"`
@@ -90,7 +91,7 @@ func view(params json.RawMessage) (any, bool) {
 		ask.ID += "." + ask.Node
 	}
 
-	return data("view." + ask.ID + ".json")
+	return data("view."+ask.ID+".json", root)
 }
 
 func load() config {
@@ -104,6 +105,7 @@ func load() config {
 			"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
 			"newProject", "toolchainInstall", "toolchainPin", "doctor", "sbom", "vendor",
 			"cacheClean", "login", "loginOpen", "logout", "dryRun", "ciPreview", "ciWrite",
+			"check", "stopCheck",
 		},
 	}
 
@@ -158,6 +160,10 @@ func run(args []string, input io.Reader, out io.Writer, conf config) int {
 		serve(bufio.NewReader(input), out, conf)
 	case "check", "test":
 		record(conf, args[0], nil)
+
+		if lines, found := data(args[0]+".json", ""); found {
+			say(out, fmt.Sprintln(lines))
+		}
 
 		return conf.Exit
 	default:
@@ -246,12 +252,13 @@ func read(input *bufio.Reader) (message, error) {
 // A held run is answered by the cancel alone, as a client that stops it expects.
 type server struct {
 	out  io.Writer
+	root string
 	held json.RawMessage
 	conf config
 }
 
 func serve(input *bufio.Reader, out io.Writer, conf config) {
-	serving := server{out: out, held: nil, conf: conf}
+	serving := server{out: out, root: "", held: nil, conf: conf}
 
 	for {
 		got, err := read(input)
@@ -270,10 +277,14 @@ func serve(input *bufio.Reader, out io.Writer, conf config) {
 
 func (s *server) take(got *message) {
 	switch got.Method {
+	case "initialize":
+		s.root = opened(got.Params).RootURI
 	case "initialized":
-		notify(s.out, "rattlery/viewChanged", "changed.json")
+		s.notify("rattlery/viewChanged", "changed.json")
+	case "textDocument/didOpen":
+		s.diagnose(got.Params)
 	case runTests:
-		notify(s.out, "rattlery/testEvent", "events.json")
+		s.notify("rattlery/testEvent", "events.json")
 
 		if s.conf.Hold {
 			s.held = got.ID
@@ -288,12 +299,44 @@ func (s *server) take(got *message) {
 	}
 
 	if got.ID != nil {
-		send(s.out, response(got, s.conf))
+		send(s.out, response(got, s.conf, s.root))
 	}
 }
 
-func notify(out io.Writer, method, file string) {
-	list, found := data(file)
+type textDocument struct {
+	URI string `json:"uri"`
+}
+
+type document struct {
+	RootURI      string       `json:"rootUri"`
+	TextDocument textDocument `json:"textDocument"`
+}
+
+func opened(params json.RawMessage) document {
+	var got document
+
+	err := json.Unmarshal(params, &got)
+	if err != nil {
+		panic(err)
+	}
+
+	return got
+}
+
+func (s *server) diagnose(params json.RawMessage) {
+	uri := opened(params).TextDocument.URI
+
+	found, has := data("diagnostics.json", s.root)
+	if has && strings.HasSuffix(uri, "/lib.rt") {
+		send(s.out, map[string]any{
+			versionField: rpcVersion, "method": "textDocument/publishDiagnostics",
+			"params": map[string]any{"uri": uri, "diagnostics": found},
+		})
+	}
+}
+
+func (s *server) notify(method, file string) {
+	list, found := data(file, s.root)
 	if !found {
 		return
 	}
@@ -304,7 +347,7 @@ func notify(out io.Writer, method, file string) {
 	}
 
 	for _, params := range all {
-		send(out, map[string]any{versionField: rpcVersion, "method": method, "params": params})
+		send(s.out, map[string]any{versionField: rpcVersion, "method": method, "params": params})
 	}
 }
 
@@ -317,18 +360,50 @@ func send(out io.Writer, content map[string]any) {
 	say(out, fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body))
 }
 
-func response(got *message, conf config) map[string]any {
+func response(got *message, conf config, root string) map[string]any {
 	reply := map[string]any{versionField: rpcVersion, "id": got.ID}
 	if strings.Contains(string(got.Params), `"refused"`) {
 		reply["error"] = map[string]any{codeField: -32602, messageField: "nothing was run: refused"}
 	} else {
-		reply["result"] = answer(got.Method, got.Params, conf)
+		reply["result"] = answer(got.Method, got.Params, conf, root)
 	}
 
 	return reply
 }
 
-func answer(method string, params json.RawMessage, conf config) any {
+func capabilities(commands []string) map[string]any {
+	offered := map[string]any{
+		"positionEncoding": "utf-16",
+		"textDocumentSync": map[string]any{
+			"openClose": true,
+			"change":    1,
+			"save":      map[string]any{},
+		},
+		"hoverProvider":          true,
+		"inlayHintProvider":      true,
+		"completionProvider":     map[string]any{},
+		"codeActionProvider":     true,
+		"executeCommandProvider": map[string]any{"commands": commands},
+	}
+
+	for method, provider := range map[string]string{
+		"textDocument/documentSymbol": "documentSymbolProvider",
+		"textDocument/foldingRange":   "foldingRangeProvider",
+		"textDocument/codeLens":       "codeLensProvider",
+	} {
+		if _, found := data(recorded(method), ""); found {
+			offered[provider] = map[string]any{}
+		}
+	}
+
+	return offered
+}
+
+func recorded(method string) string {
+	return "lsp." + strings.ReplaceAll(method, "/", ".") + ".json"
+}
+
+func answer(method string, params json.RawMessage, conf config, root string) any {
 	switch method {
 	case "initialize":
 		commands := make([]string, len(conf.Commands))
@@ -337,42 +412,32 @@ func answer(method string, params json.RawMessage, conf config) any {
 		}
 
 		return map[string]any{
-			"capabilities": map[string]any{
-				"positionEncoding": "utf-16",
-				"textDocumentSync": map[string]any{
-					"openClose": true,
-					"change":    1,
-					"save":      map[string]any{},
-				},
-				"hoverProvider":          true,
-				"inlayHintProvider":      true,
-				"completionProvider":     map[string]any{},
-				"codeActionProvider":     true,
-				"executeCommandProvider": map[string]any{"commands": commands},
-			},
-			"serverInfo": map[string]any{nameKey: "rtly", versionKey: conf.Version},
+			"capabilities": capabilities(commands),
+			"serverInfo":   map[string]any{nameKey: "rtly", versionKey: conf.Version},
 		}
 	case "workspace/executeCommand":
 		return execute(params)
 	case "rattlery/view":
-		page, found := view(params)
+		page, found := view(params, root)
 		if !found {
 			return map[string]any{"title": "", "markdown": "No such view."}
 		}
 
 		return page
 	case "rattlery/symbols":
-		symbols, _ := data("symbols.json")
+		symbols, _ := data("symbols.json", root)
 
 		return symbols
 	case "rattlery/tests":
-		tests, _ := data("tests.json")
+		tests, _ := data("tests.json", root)
 
 		return tests
 	case runTests:
 		return map[string]any{}
 	default:
-		return nil
+		found, _ := data(recorded(method), root)
+
+		return found
 	}
 }
 
