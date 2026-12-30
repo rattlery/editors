@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import {
+  type CancellationToken,
   type MessageConnection,
   StreamMessageReader,
   StreamMessageWriter,
@@ -60,11 +61,17 @@ export class LanguageClient {
     this.register();
   }
 
-  public async sendRequest<T>(method: string, params: object): Promise<T> {
+  public async sendRequest<T>(
+    method: string,
+    params: object,
+    token?: CancellationToken,
+  ): Promise<T> {
     if (this.connection === undefined) {
       throw new Error('not started');
     }
-    return this.connection.sendRequest<T>(method, params);
+    return token === undefined
+      ? this.connection.sendRequest<T>(method, params)
+      : this.connection.sendRequest<T>(method, params, token);
   }
 
   public onNotification(method: string, handler: (params: unknown) => void): void {

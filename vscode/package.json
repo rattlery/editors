@@ -207,7 +207,8 @@
       {
         "command": "rattlery.copyGoal",
         "title": "Copy goal",
-        "category": "Rattlery"
+        "category": "Rattlery",
+        "icon": "$(copy)"
       },
       {
         "command": "rattlery.stopCheck",
@@ -486,6 +487,23 @@
           "command": "rattlery.refreshView",
           "when": "view =~ /^rattlery\\./",
           "group": "navigation"
+        },
+        {
+          "command": "rattlery.pinGoals",
+          "when": "view == rattlery.goals",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "rattlery.copyGoal",
+          "when": "view == rattlery.goals && viewItem =~ /\\brattlery\\.copyGoal\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "rattlery.pinGoals",
+          "when": "view == rattlery.goals && viewItem =~ /\\brattlery\\.pinGoals\\b/",
+          "group": "inline@2"
         }
       ]
     },

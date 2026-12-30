@@ -1,6 +1,49 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { after, test } from 'node:test';
+import type { ExtensionContext, WorkspaceFolder } from 'vscode';
+import { CancellationTokenSource } from 'vscode-jsonrpc/node';
+import { activate, deactivate } from '../src/extension';
 import { affectsProofs, afterEdit, afterRun, canProve, words } from '../src/proofs';
+import type { Session } from '../src/session';
+import { makeTask } from '../src/tasks';
+import { Uri, editor, editors, fake, testing, tasks, window, workspace } from './fake/vscode';
+import { bundle, seen, temp, until } from './helpers';
+
+const extensionDir = temp();
+const project = temp();
+const log = path.join(temp(), 'log');
+bundle(extensionDir, { log });
+process.env['PATH'] = '';
+workspace.workspaceFolders = [{ uri: Uri.file(project), name: 'basic' }];
+
+const run = async (name: string): Promise<void> => {
+  await fake.commands.get(`rattlery.${name}`)?.();
+};
+
+const sent = (method: string): boolean => seen(log).some((one) => one.method === method);
+
+const onLinux = async (step: () => Promise<void>): Promise<void> => {
+  const real = { platform: process.platform, arch: process.arch };
+  Object.defineProperties(process, { platform: { value: 'linux' }, arch: { value: 'x64' } });
+  try {
+    await step();
+  } finally {
+    Object.defineProperties(process, {
+      platform: { value: real.platform },
+      arch: { value: real.arch },
+    });
+  }
+};
+
+const runTests = async (token = new CancellationTokenSource().token): Promise<unknown[][]> => {
+  testing.results = [];
+  await testing.run?.({}, token);
+  return testing.results;
+};
+
+after(deactivate);
 
 test('a check run and a later edit word the status bar', () => {
   const at = new Date(2026, 0, 1, 14, 2);
@@ -27,4 +70,82 @@ test('proofs run on x86-64 Linux only', () => {
       ['darwin', 'arm64'],
     ].some(([os = '', arch = '']) => canProve(os, arch)),
   );
+});
+
+test('the test view lists a target with its tests and shows each result', async () => {
+  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await testing.resolve?.(undefined);
+  const names: string[] = [];
+  testing.items.forEach((target) => {
+    names.push(target.label);
+    target.children.forEach((one) => {
+      names.push(one.label);
+    });
+  });
+  assert.deepEqual(names, ['//:unit', 'round_trip']);
+  assert.deepEqual(await runTests(), [
+    ['started', 'round_trip'],
+    ['passed', 'round_trip', 12],
+    ['end'],
+  ]);
+});
+
+test('cancel in the test view tells rtly to stop the run', async () => {
+  writeFileSync(
+    path.join(extensionDir, 'bin', 'standin.json'),
+    JSON.stringify({ version: '0.19.0', log, hold: true }),
+  );
+  writeFileSync(path.join(extensionDir, 'bin', 'events.json'), '[]');
+  await run('restartServer');
+  const source = new CancellationTokenSource();
+  const results = runTests(source.token);
+  await until(() => sent('rattlery/runTests') && testing.results.length > 0);
+  source.cancel();
+  assert.deepEqual(await results, [['started', 'round_trip'], ['skipped', 'round_trip'], ['end']]);
+  await until(() => sent('$/cancelRequest'));
+});
+
+const builtBin = (): unknown => {
+  const session = { rtly: { path: 'rtly' } } as unknown as Session;
+  const folder = { uri: Uri.file(project) } as unknown as WorkspaceFolder;
+  const made = makeTask(session, folder, { job: 'build', target: '//cmd:app' });
+  return (made?.execution as { args?: string[] } | undefined)?.args;
+};
+
+test('build and run are rtly tasks whose errors are clickable', async () => {
+  let args: unknown;
+  await onLinux(async () => {
+    await run('build');
+    await run('run');
+    args = builtBin();
+  });
+  assert.deepEqual(
+    fake.tasks.map((task) => [task.execution.args, task.problemMatchers]),
+    [
+      [['build'], '$rtly'],
+      [['run'], '$rtly'],
+    ],
+  );
+  assert.deepEqual(args, ['build', '--bin', 'app']);
+});
+
+test('a picked symbol replaces the selection, and fold asks the editor', async () => {
+  window.activeTextEditor = editor(Uri.file(path.join(project, 'lib.rt')));
+  fake.answers = [(items: unknown): unknown => (items as unknown[])[0]];
+  await run('insertSymbol');
+  assert.deepEqual(editors.replaced, ['∀']);
+  await run('foldContracts');
+  assert.deepEqual(fake.ran.at(-1), ['editor.foldAllMarkerRegions']);
+});
+
+test('stop check ends the check and leaves the tests running', async () => {
+  const ended: string[] = [];
+  tasks.taskExecutions = ['check', 'test'].map((command) => ({
+    task: { definition: { type: 'rtly', command } },
+    terminate: (): void => {
+      ended.push(command);
+    },
+  }));
+  await run('stopCheck');
+  assert.deepEqual(ended, ['check']);
 });

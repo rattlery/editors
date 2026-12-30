@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import * as vscode from 'vscode';
+import { goals } from './goals';
+import { views } from './views';
 
 const hoverOf = async (uri: vscode.Uri): Promise<vscode.Hover[]> =>
   vscode.commands.executeCommand<vscode.Hover[]>(
@@ -26,4 +28,6 @@ export const run = async (): Promise<void> => {
   assert.ok(commands.includes('rattlery.server.search'), 'the bundled rtly did not start');
   const source = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(folder.uri, 'lib.rt'));
   assert.equal(source.languageId, 'rattle');
+  await views();
+  await goals();
 };

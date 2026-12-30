@@ -19,6 +19,6 @@ Open your project folder, trust it and run **Rattlery: Add package**. Single fil
 
 ## Privacy and licence
 
-No telemetry of its own. `rtly` sends rattlery.dev your package lookups and searches, its version, your OS, CPU, CI service and command. The `rattlery.offline` setting stops this. [Privacy](https://rattlery.dev/privacy)
+No telemetry of its own. `rtly` sends rattlery.dev your package lookups and searches, its version, your OS, CPU, CI service and command. The `rattlery.offline` setting stops this. With VS Code's telemetry off, the `rtly` this extension starts sends its version only. With it on, `rtly` also names the editor and its version and the extension's version. [Privacy](https://rattlery.dev/privacy)
 
 Apache-2.0. Grammar by the Rattle Foundation. Not affiliated with Anthropic or the Rattle Foundation.

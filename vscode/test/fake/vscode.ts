@@ -1,25 +1,11 @@
-type Listener<T> = (event: T) => unknown;
+import { type Editor, editors } from './editor.js';
+import { Emitter } from './emitter.js';
+import type { Panel, View } from './ui.js';
 
-export class Emitter<T> {
-  private readonly listeners = new Set<Listener<T>>();
-
-  public readonly event = (listener: Listener<T>): { dispose: () => void } => {
-    this.listeners.add(listener);
-    return {
-      dispose: (): void => {
-        this.listeners.delete(listener);
-      },
-    };
-  };
-
-  public async fire(event: T): Promise<void> {
-    for (const listener of this.listeners) {
-      await listener(event);
-    }
-  }
-}
-
-export class EventEmitter<T> extends Emitter<T> {}
+export * from './editor.js';
+export * from './emitter.js';
+export * from './testing.js';
+export * from './ui.js';
 
 export class Uri {
   public readonly scheme: string;
@@ -55,6 +41,12 @@ interface Provider {
 }
 
 export const fake = {
+  views: new Map<string, View>(),
+  panels: [] as Panel[],
+  decorators: [] as { provideFileDecoration: (uri: Uri) => unknown }[],
+  diagnostics: new Map<string, unknown[]>(),
+  diagnosed: new Emitter<{ uris: Uri[] }>(),
+  flashed: [] as string[],
   settings: new Map<string, unknown>(),
   answers: [] as unknown[],
   asked: [] as unknown[][],
@@ -76,6 +68,7 @@ export const fake = {
   taskEnded: new Emitter<unknown>(),
   typedText: new Emitter<{ document: { uri: Uri }; contentChanges: unknown[] }>(),
   changed: new Emitter<Uri>(),
+  telemetry: new Emitter<boolean>(),
   configured: new Emitter<{ affectsConfiguration: (key: string) => boolean }>(),
 };
 
@@ -117,7 +110,16 @@ export const workspace = {
 };
 
 export const window = {
-  activeTextEditor: undefined as { document: { uri: Uri } } | undefined,
+  activeTextEditor: undefined as Editor | undefined,
+  get visibleTextEditors(): Editor[] {
+    return editors.visible;
+  },
+  createTextEditorDecorationType: ({ gutterIconPath }: { gutterIconPath: string }) => ({
+    ...nothing,
+    key: gutterIconPath.replace(/^.*[\\/]|\.svg$/gu, ''),
+  }),
+  onDidChangeTextEditorSelection: editors.moved.event,
+  onDidChangeVisibleTextEditors: editors.shown.event,
   createOutputChannel: () => ({
     ...nothing,
     append: () => undefined,
@@ -133,7 +135,29 @@ export const window = {
       sendText: (text: string, run: boolean) => fake.typed.push([text, run]),
     };
   },
-  onDidChangeActiveTextEditor: never,
+  onDidChangeActiveTextEditor: editors.activated.event,
+  createTreeView: (id: string, { treeDataProvider }: { treeDataProvider: unknown }) => {
+    const view = { ...nothing, provider: treeDataProvider };
+    fake.views.set(id, view);
+    return view;
+  },
+  createWebviewPanel: (_type: string, title: string, _column: number, options: unknown) => {
+    const panel = {
+      ...nothing,
+      title,
+      options,
+      webview: { html: '' },
+      reveal: () => undefined,
+      onDidDispose: never,
+    };
+    fake.panels.push(panel);
+    return panel;
+  },
+  registerFileDecorationProvider: (provider: (typeof fake.decorators)[number]) => {
+    fake.decorators.push(provider);
+    return nothing;
+  },
+  setStatusBarMessage: (text: string) => fake.flashed.push(text),
   showInputBox: ask,
   showQuickPick: ask,
   showWorkspaceFolderPick: ask,
@@ -157,13 +181,24 @@ export const commands = {
 };
 
 export const tasks = {
+  taskExecutions: [] as { task: { definition: object }; terminate: () => void }[],
   registerTaskProvider: never,
   onDidStartTaskProcess: fake.taskStarted.event,
   onDidEndTaskProcess: fake.taskEnded.event,
   executeTask: async (task: Task) => Promise.resolve(fake.tasks.push(task)),
 };
 
+export const languages = {
+  getDiagnostics: (uri: Uri): unknown[] => fake.diagnostics.get(uri.toString()) ?? [],
+  onDidChangeDiagnostics: fake.diagnosed.event,
+};
+
 export const env = {
+  clipboard: {
+    writeText: async (text: string) => Promise.resolve(editors.clipboard.push(text)),
+  },
+  isTelemetryEnabled: true,
+  onDidChangeTelemetryEnabled: fake.telemetry.event,
   openExternal: async (uri: Uri) => Promise.resolve(fake.opened.push(uri.toString())),
 };
 
@@ -190,6 +225,7 @@ export class Task {
     public readonly name: string,
     public readonly source: string,
     public readonly execution: ProcessExecution,
+    public readonly problemMatchers?: string,
   ) {}
 }
 

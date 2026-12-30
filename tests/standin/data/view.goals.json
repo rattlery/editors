@@ -1,0 +1,1 @@
+{"title":"Goals","nodes":[{"id":"goal","label":"0 + n = n","detail":"add_zero, open","icon":"circle-large-outline","acts":[{"title":"Copy","command":"rattlery.copyGoal","args":"0 + n = n"},{"title":"Pin","command":"rattlery.pinGoals"}]}]}

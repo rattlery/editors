@@ -5,6 +5,8 @@ import {
   type CommandArgs,
   type Reply,
   type ServerSettings,
+  type ViewChanged,
+  methods,
   serverCommand,
   settingsSection,
 } from './contract';
@@ -38,8 +40,13 @@ export const settings = (): Settings => ({
   ...serverSettings(),
 });
 
-export const environment = (): Record<string, string> =>
-  settings().offline ? { RTLY_OFFLINE: '1' } : {};
+export const quiet = (): Record<string, string> =>
+  vscode.env.isTelemetryEnabled ? {} : { RTLY_NO_STATS: '1' };
+
+export const environment = (): Record<string, string> => ({
+  ...quiet(),
+  ...(settings().offline ? { RTLY_OFFLINE: '1' } : {}),
+});
 
 const indent = 2;
 
@@ -91,17 +98,28 @@ const relay = async (
   }
 };
 
+// The server names the editor and this version in its request line, unless telemetry is off.
+const own = (version: string | undefined): { extension?: string } =>
+  vscode.env.isTelemetryEnabled && version !== undefined ? { extension: version } : {};
+
 interface Served {
+  readonly version: string | undefined;
   readonly rtly: Rtly;
   readonly output: vscode.LogOutputChannel;
   readonly others: readonly string[];
 }
 
-const languageClient = ({ rtly, output, others }: Served): LanguageClient =>
+const languageClient = ({ rtly, output, others, version }: Served): LanguageClient =>
   new LanguageClient(
     'rattlery',
     'Rattlery',
-    async () => Promise.resolve(spawn(rtly.path, [serverCommand], { windowsHide: true })),
+    async () =>
+      Promise.resolve(
+        spawn(rtly.path, [serverCommand], {
+          env: { ...process.env, ...quiet() },
+          windowsHide: true,
+        }),
+      ),
     {
       documentSelector: [
         { scheme: 'file', pattern: '**/rtly.toml' },
@@ -113,6 +131,7 @@ const languageClient = ({ rtly, output, others }: Served): LanguageClient =>
         ...serverSettings(),
         trusted: vscode.workspace.isTrusted,
         others,
+        ...own(version),
       },
       diagnosticCollectionName: 'rtly',
       outputChannel: output,
@@ -128,14 +147,17 @@ export class Session {
   public notice: string | undefined;
   public others: readonly string[] = [];
   private readonly started = new vscode.EventEmitter<LanguageClient>();
+  private readonly stale = new vscode.EventEmitter<string | undefined>();
   private client: LanguageClient | undefined;
   private queue: Promise<void> = Promise.resolve();
   private readonly extensionDir: string;
   private readonly output: vscode.LogOutputChannel;
+  private readonly version: string | undefined;
 
-  public constructor(extensionDir: string, output: vscode.LogOutputChannel) {
+  public constructor(extensionDir: string, output: vscode.LogOutputChannel, version?: string) {
     this.extensionDir = extensionDir;
     this.output = output;
+    this.version = version;
   }
 
   public get server(): LanguageClient | undefined {
@@ -144,6 +166,15 @@ export class Session {
 
   public get onClient(): vscode.Event<LanguageClient> {
     return this.started.event;
+  }
+
+  // Fires with the id of a view to draw again, or nothing for all of them.
+  public get onRedraw(): vscode.Event<string | undefined> {
+    return this.stale.event;
+  }
+
+  public redraw(id?: string): void {
+    this.stale.fire(id);
   }
 
   public async restart(): Promise<void> {
@@ -177,6 +208,7 @@ export class Session {
       searchPath: process.env['PATH'] ?? '',
       windows: process.platform === 'win32',
       extensionDir: this.extensionDir,
+      env: quiet(),
     });
     if ('reason' in search) {
       this.say(search.reason);
@@ -196,11 +228,20 @@ export class Session {
   }
 
   private async connect(rtly: Rtly): Promise<LanguageClient> {
-    const client = languageClient({ rtly, output: this.output, others: this.others });
+    const client = languageClient({
+      rtly,
+      output: this.output,
+      others: this.others,
+      version: this.version,
+    });
     this.client = client;
     try {
       await client.start();
+      client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
+        this.redraw(id);
+      });
       this.started.fire(client);
+      this.redraw();
     } catch (error) {
       this.client = undefined;
       throw error;
