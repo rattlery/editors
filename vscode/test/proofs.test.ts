@@ -90,7 +90,11 @@ test('proofs run on x86-64 Linux only', () => {
 });
 
 test('the test view lists a target with its tests and shows each result', async () => {
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: {},
+  } as unknown as ExtensionContext);
   await testing.resolve?.(undefined);
   const names: string[] = [];
   testing.items.forEach((target) => {

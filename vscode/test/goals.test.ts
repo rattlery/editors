@@ -77,7 +77,11 @@ test('a mark sits on the line of its function, then moves and turns grey', async
   marked('pass', 2);
   editors.visible = [open];
   window.activeTextEditor = open;
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: {},
+  } as unknown as ExtensionContext);
   await until(() => lines('checked').length === 1);
   assert.deepEqual(lines('checked'), [2]);
   marked('history', 4);

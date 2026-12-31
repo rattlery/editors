@@ -35,7 +35,7 @@ fn round_trip() {
 }
 
 #[test]
-fn accepts_letters() {
+fn letter_is_a_digit() {
     assert(is_digit(97));
 }
 

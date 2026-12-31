@@ -28,10 +28,8 @@ const answers = (manifest: Manifest): boolean =>
   manifest.main !== undefined &&
   (manifest.contributes?.languages ?? []).some((language) => ours.includes(language.id ?? ''));
 
-const othersThan = (extensionPath: string): vscode.Extension<unknown>[] =>
-  vscode.extensions.all.filter(
-    (one) => one.extensionPath !== extensionPath && answers(manifestOf(one)),
-  );
+const othersThan = (own: string): vscode.Extension<unknown>[] =>
+  vscode.extensions.all.filter((one) => one.id !== own && answers(manifestOf(one)));
 
 const useForAll = async (): Promise<void> => {
   const folders = vscode.workspace.workspaceFolders ?? [];
@@ -44,7 +42,7 @@ const tell = async (names: readonly string[]): Promise<void> => {
   const verb = names.length === 1 ? 'answers' : 'answer';
   const them = names.length === 1 ? 'it' : 'them';
   const picked = await vscode.window.showInformationMessage(
-    `${names.join(' and ')} also ${verb} for Rattle files. Rattlery leaves errors, hover and navigation to ${them}. Fine keeps it that way and changes nothing.`,
+    `${names.join(' and ')} also ${verb} for Rattle files. Rattlery leaves the code to ${them}: errors, proof marks, hover, completion, navigation and the Run and Test lines. Packages stay with Rattlery. Fine keeps it that way and changes nothing.`,
     useAll,
     'Fine',
   );
@@ -72,7 +70,7 @@ const watch = (context: vscode.ExtensionContext, names: readonly string[]): vsco
 };
 
 const start = (context: vscode.ExtensionContext, session: Session): void => {
-  const others = othersThan(context.extensionPath);
+  const others = othersThan(context.extension.id);
   session.others = others.map((one) => one.id);
   context.subscriptions.push(vscode.commands.registerCommand('rattlery.useForAll', useForAll));
   if (others.length > 0) {

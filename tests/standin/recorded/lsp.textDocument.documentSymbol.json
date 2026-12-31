@@ -21,7 +21,8 @@
         "line": 5,
         "character": 15
       }
-    }
+    },
+    "detail": "states ensures"
   },
   {
     "name": "triangle",
@@ -45,7 +46,8 @@
         "line": 12,
         "character": 15
       }
-    }
+    },
+    "detail": "states ensures"
   },
   {
     "name": "clamp",
@@ -69,7 +71,8 @@
         "line": 18,
         "character": 12
       }
-    }
+    },
+    "detail": "states requires, ensures"
   },
   {
     "name": "twice",
@@ -93,7 +96,8 @@
         "line": 25,
         "character": 12
       }
-    }
+    },
+    "detail": "states ensures"
   },
   {
     "name": "round_trip",
@@ -120,7 +124,7 @@
     }
   },
   {
-    "name": "accepts_letters",
+    "name": "letter_is_a_digit",
     "kind": 12,
     "range": {
       "start": {
@@ -139,7 +143,7 @@
       },
       "end": {
         "line": 37,
-        "character": 18
+        "character": 20
       }
     }
   },

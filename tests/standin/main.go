@@ -294,10 +294,12 @@ type server struct {
 	root string
 	held json.RawMessage
 	conf config
+	// silent says that another extension, or the user, has taken the code over.
+	silent bool
 }
 
 func serve(input *bufio.Reader, out io.Writer, conf config) {
-	serving := server{out: out, root: "", held: nil, conf: conf}
+	serving := server{out: out, root: "", held: nil, conf: conf, silent: false}
 
 	for {
 		got, err := read(input)
@@ -317,7 +319,7 @@ func serve(input *bufio.Reader, out io.Writer, conf config) {
 func (s *server) take(got *message) {
 	switch got.Method {
 	case "initialize":
-		s.root = opened(got.Params).RootURI
+		s.start(got.Params)
 	case "initialized":
 		s.notify("rattlery/viewChanged", "changed.json")
 	case "textDocument/didOpen":
@@ -338,17 +340,39 @@ func (s *server) take(got *message) {
 	}
 
 	if got.ID != nil {
-		send(s.out, response(got, s.conf, s.root))
+		s.reply(got)
 	}
+}
+
+func (s *server) start(params json.RawMessage) {
+	asked := opened(params)
+	s.root = asked.RootURI
+	s.silent = asked.Options.Language == "off" ||
+		asked.Options.Language != "on" && len(asked.Options.Others) > 0
+}
+
+func (s *server) reply(got *message) {
+	reply := response(got, s.conf, s.root)
+	if s.silent && strings.HasPrefix(got.Method, "textDocument/") {
+		reply["result"] = nil
+	}
+
+	send(s.out, reply)
 }
 
 type textDocument struct {
 	URI string `json:"uri"`
 }
 
+type options struct {
+	Language string   `json:"language"`
+	Others   []string `json:"others"`
+}
+
 type document struct {
 	RootURI      string       `json:"rootUri"`
 	TextDocument textDocument `json:"textDocument"`
+	Options      options      `json:"initializationOptions"`
 }
 
 type position struct {
@@ -385,7 +409,7 @@ func (s *server) diagnose(params json.RawMessage) {
 	uri := opened(params).TextDocument.URI
 
 	found, has := data("diagnostics.json", s.root)
-	if has && manifest(s.root) && strings.HasSuffix(uri, "/lib.rt") {
+	if has && !s.silent && manifest(s.root) && strings.HasSuffix(uri, "/lib.rt") {
 		send(s.out, map[string]any{
 			versionField: rpcVersion, "method": "textDocument/publishDiagnostics",
 			"params": map[string]any{"uri": uri, "diagnostics": found},

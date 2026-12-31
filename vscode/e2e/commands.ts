@@ -20,7 +20,7 @@ const update = async (): Promise<void> => {
   await sent('workspace/executeCommand', 'rattlery.server.update');
 };
 
-const check = async (): Promise<void> => {
+const check = async (uri: vscode.Uri): Promise<void> => {
   let exit: number | undefined;
   const ended = vscode.tasks.onDidEndTaskProcess((event) => {
     exit = event.exitCode;
@@ -29,6 +29,11 @@ const check = async (): Promise<void> => {
   await until('the check', () => exit !== undefined);
   ended.dispose();
   assert.equal(exit, 1);
+  const file = vscode.Uri.joinPath(uri, 'src', 'lib.rt');
+  const marked = (severity: vscode.DiagnosticSeverity): number =>
+    vscode.languages.getDiagnostics(file).filter((one) => one.severity === severity).length;
+  await until('the error of the task', () => marked(vscode.DiagnosticSeverity.Error) === 1);
+  assert.equal(marked(vscode.DiagnosticSeverity.Warning), 2, 'the task took the server errors');
 };
 
 const offline = async (): Promise<void> => {
@@ -57,7 +62,7 @@ export const commands = async (folder: vscode.WorkspaceFolder): Promise<void> =>
   await sent('rattlery/runTests');
   // Elsewhere the same command offers ways on and waits for a pick.
   if (process.platform === 'linux') {
-    await check();
+    await check(folder.uri);
   }
   await offline();
 };

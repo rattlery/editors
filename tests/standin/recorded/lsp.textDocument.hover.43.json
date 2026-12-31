@@ -1,6 +1,6 @@
 {
   "contents": {
     "kind": "markdown",
-    "value": "`encode` from `github.com/rattlery/hex` `1.2.0`\n\n```rattle\npub fn encode(bytes: &[u8]) -> (text: String)\n    requires { bytes.len() <= 1024 }\n    ensures { text.len() == bytes.len() * 2 }\n```\n\nProof: `1.2.0` as published: **proved by re-check** (Rattlery's checker proved the package's function again)"
+    "value": "`encode` from `github.com/rattlery/hex` `1.2.0`\n\n```rattle\npub fn encode(bytes: &[u8]) -> (text: String)\n    requires { bytes.len() <= 1024 }\n    ensures { text.len() == bytes.len() * 2 }\n```\n\nProof: `1.2.0` as published: **proved by publisher**, but disputed: decode accepts an odd length (the publisher's signed claims list the package's function as proved; no re-check by Rattlery counts for it)"
   }
 }

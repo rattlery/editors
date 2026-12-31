@@ -1,6 +1,6 @@
 {
   "title": "github.com/rattlery/hex",
-  "markdown": "# hex 1.2.0\n\nHex text: digits and the numbers they spell.\n\n[Open on rattlery.dev](https://rattlery.dev/github.com/rattlery/hex)\n\nLicence: Apache-2.0\n\nThe hub states that its checker proved 2 of 2 claimed proofs.\n\n## Receipt\n\nLog entry: 812\n\nThe signed, witnessed log holds this archive.\n\nInstalled files: they match the logged archive.\n\n### encode (proved)\n\n```rattle\npub fn encode(bytes: &[u8]) -> (text: String)\n  requires bytes.len() <= 1024\n  ensures text.len() == bytes.len() * 2\n```\n\nSpells each byte as two hex digits.\n\n### decode (proved)\n\n```rattle\npub fn decode(text: &str) -> (bytes: Vec<u8>)\n  requires text.len() % 2 == 0\n  ensures bytes.len() * 2 == text.len()\n```\n\nGives back what `encode` was given.\n\n## Readme\n\nSmall and total. No unsafe code.",
+  "markdown": "# github.com/rattlery/hex 1.2.0\n\nHex text: digits and the numbers they spell.\n\n[Open on rattlery.dev](https://rattlery.dev/github.com/rattlery/hex)\n\nLicence: Apache-2.0\n\n**This version is disputed: decode accepts an odd length.**\n\n## Receipt\n\nLog entry: 812\n\nThe signed, witnessed log holds this archive.\n\nInstalled files: they match the logged archive.\n\n### encode (proved)\n\n```rattle\npub fn encode(bytes: &[u8]) -> (text: String)\n  requires bytes.len() <= 1024\n  ensures text.len() == bytes.len() * 2\n```\n\nSpells each byte as two hex digits.\n\n### decode (proved)\n\n```rattle\npub fn decode(text: &str) -> (bytes: Vec<u8>)\n  requires text.len() % 2 == 0\n  ensures bytes.len() * 2 == text.len()\n```\n\nGives back what `encode` was given.\n\n## Readme\n\nSmall and total. No unsafe code.",
   "nodes": [
     {
       "id": "version 1.2.0",
@@ -11,12 +11,11 @@
           "command": "rattlery.server.add",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/hex@1.2.0"
-            ]
+            "packages": ["github.com/rattlery/hex@1.2.0"]
           }
         }
-      ]
+      ],
+      "detail": "disputed"
     },
     {
       "id": "version 1.1.0",
@@ -27,9 +26,7 @@
           "command": "rattlery.server.add",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/hex@1.1.0"
-            ]
+            "packages": ["github.com/rattlery/hex@1.1.0"]
           }
         }
       ]
@@ -44,9 +41,7 @@
           "command": "rattlery.server.add",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/hex@1.0.0"
-            ]
+            "packages": ["github.com/rattlery/hex@1.0.0"]
           }
         }
       ]

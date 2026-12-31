@@ -188,7 +188,9 @@ const goingOut = ({
   ...(error === undefined ? [claimsOf(claims, note)] : []),
   ...warnings.map((one) => `Warning: ${one}`),
   ...(error === undefined
-    ? ['No problem found that would stop a publish. Nothing was built or proved.']
+    ? [
+        'No problem found in the files going out. Nothing was built or proved, and a failed proof or build stops the publish.',
+      ]
     : []),
 ];
 

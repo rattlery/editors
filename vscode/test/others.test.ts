@@ -29,7 +29,8 @@ fake.others.push(
   other('some.go', 'go', './main.js'),
   {
     id: 'rattlery.rattlery',
-    extensionPath: extensionDir,
+    // VS Code on Windows spells this path unlike the context's.
+    extensionPath: extensionDir.toUpperCase(),
     packageJSON: { main: './x', contributes: { languages: [{ id: 'rattle' }] } },
   },
 );
@@ -75,7 +76,7 @@ test('the first Rattle file brings one notice, and one click takes the jobs back
   assert.equal(notices().length, 1);
   assert.equal(
     notices()[0]?.[0],
-    'Name of some.rattle also answers for Rattle files. Rattlery leaves errors, hover and navigation to it. Fine keeps it that way and changes nothing.',
+    'Name of some.rattle also answers for Rattle files. Rattlery leaves the code to it: errors, proof marks, hover, completion, navigation and the Run and Test lines. Packages stay with Rattlery. Fine keeps it that way and changes nothing.',
   );
   assert.deepEqual(fake.updated, [['rattlery.codeSupport', 'on', 2]]);
 });

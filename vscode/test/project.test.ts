@@ -33,7 +33,11 @@ const made = (): Seen[] =>
   seen(log).filter((one) => /executeCommand|WorkspaceFolders/u.test(one.method));
 
 test('a new project takes a template, a folder and a name, then opens', async () => {
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: {},
+  } as unknown as ExtensionContext);
   await until(() => seen(log).some((one) => one.method === 'initialized'));
   await run('newProject', first, undefined);
   assert.deepEqual(sent(), []);
