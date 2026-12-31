@@ -5,6 +5,8 @@ export type Shot = (page: Page) => Promise<void>;
 
 export interface Window {
   readonly folder: string;
+  // A project that is ready on disk, opened where it is.
+  readonly at?: string;
   readonly opens?: string;
   readonly beside?: boolean;
   readonly trust?: boolean;
@@ -116,6 +118,67 @@ const main: Window = {
   },
 };
 
+// Larger type in a tighter window, to stay readable as a small picture.
+const store = {
+  size: { width: 1150, height: 760 },
+  settings: { 'editor.fontSize': 17, 'editor.minimap.enabled': false },
+};
+
+// A check by the real compiler, which the goals view reports as it goes.
+const checkedOnSave = async (page: Page): Promise<void> => {
+  await press(page, 'End');
+  await page.keyboard.type(' ');
+  await press(page, 'Backspace');
+  await press(page, 'Control+s');
+  const checking = page.locator('.sidebar', { hasText: 'Checking.' });
+  // A warm check can end before it is seen.
+  await checking.waitFor().catch(() => undefined);
+  await checking.waitFor({ state: 'hidden', timeout: 900_000 });
+  await page.locator('.sidebar', { hasText: 'Last checked' }).waitFor();
+  await settle();
+};
+
+// The server reads a proof state after the first hover asks for it.
+const readHover = async (page: Page, tries = 10): Promise<void> => {
+  await command(page, 'Show or Focus Hover');
+  if (
+    tries > 0 &&
+    (await page.locator('.monaco-hover', { hasText: 'still being read' }).isVisible())
+  ) {
+    await press(page, 'Escape');
+    await readHover(page, tries - 1);
+  }
+};
+
+export const real = (at: string): Window => ({
+  ...store,
+  folder: 'colours',
+  at,
+  shots: {
+    realHover: async (page: Page): Promise<void> => {
+      await source(page, '29:8');
+      await readHover(page);
+    },
+    realGoals: async (page: Page): Promise<void> => {
+      await source(page);
+      await views(page, ['goals']);
+      await widen(page, 480);
+      // Typed on a focused view header, a space folds it.
+      await source(page);
+      await checkedOnSave(page);
+    },
+    realPackage: async (page: Page): Promise<void> => {
+      await source(page, '29:8');
+      await packagePage(page);
+      // The page waits for the hub.
+      await page.locator('.tab', { hasText: 'hex' }).waitFor();
+      await settle();
+      await command(page, 'View: Move Editor into Next Group');
+      await press(page, 'Control+b');
+    },
+  },
+});
+
 export const windows: readonly Window[] = [
   main,
   {
@@ -149,10 +212,8 @@ export const windows: readonly Window[] = [
     },
   },
   {
-    // Larger type in a tighter window, to stay readable as a small picture.
+    ...store,
     folder: 'hex',
-    size: { width: 1150, height: 760 },
-    settings: { 'editor.fontSize': 17, 'editor.minimap.enabled': false },
     shots: {
       storeHover: async (page: Page): Promise<void> => {
         await source(page, '44:18');
