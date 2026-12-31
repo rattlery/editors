@@ -152,7 +152,7 @@ export const windows: readonly Window[] = [
     // Larger type in a tighter window, to stay readable as a small picture.
     folder: 'hex',
     size: { width: 1150, height: 760 },
-    settings: { 'editor.fontSize': 17 },
+    settings: { 'editor.fontSize': 17, 'editor.minimap.enabled': false },
     shots: {
       storeHover: async (page: Page): Promise<void> => {
         await source(page, '44:18');

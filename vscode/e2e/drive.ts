@@ -60,6 +60,7 @@ export const widen = async (page: Page, to: number): Promise<void> => {
   await page.mouse.down();
   await page.mouse.move(to, middle);
   await page.mouse.up();
+  await page.mouse.move(0, 0);
   await settle();
 };
 
