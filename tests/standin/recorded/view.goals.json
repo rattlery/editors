@@ -1,23 +1,23 @@
 {
   "title": "Goals (2)",
-  "markdown": "Last run 14:07.",
+  "markdown": "Last checked 14:07.",
   "nodes": [
     {
-      "id": "0",
-      "label": "0 + n = n",
-      "detail": "add_zero, open",
-      "icon": "circle-large-outline",
-      "tip": "⊢ 0 + n = n",
+      "id": "${root} 0",
+      "label": "n + n ≤ 4294967295",
+      "detail": "twice, breaks with n = 2147483648",
+      "icon": "error",
+      "tip": "⊢ n + n ≤ 4294967295\nbreaks with n = 2147483648",
       "open": {
         "uri": "${root}/src/lib.rt",
         "range": {
           "start": {
-            "line": 12,
-            "character": 7
+            "line": 28,
+            "character": 4
           },
           "end": {
-            "line": 12,
-            "character": 15
+            "line": 28,
+            "character": 9
           }
         }
       },
@@ -25,7 +25,7 @@
         {
           "title": "Copy",
           "command": "rattlery.copyGoal",
-          "args": "0 + n = n"
+          "args": "n + n ≤ 4294967295"
         },
         {
           "title": "Pin",
@@ -34,21 +34,21 @@
       ]
     },
     {
-      "id": "1",
-      "label": "n + n = n * 2",
-      "detail": "twice, open",
+      "id": "${root} 1",
+      "label": "n * (n + 1) / 2 * 2 = n * (n + 1)",
+      "detail": "triangle",
       "icon": "circle-large-outline",
-      "tip": "⊢ n + n = n * 2",
+      "tip": "⊢ n * (n + 1) / 2 * 2 = n * (n + 1)",
       "open": {
         "uri": "${root}/src/lib.rt",
         "range": {
           "start": {
-            "line": 25,
-            "character": 7
+            "line": 15,
+            "character": 4
           },
           "end": {
-            "line": 25,
-            "character": 12
+            "line": 15,
+            "character": 35
           }
         }
       },
@@ -56,7 +56,7 @@
         {
           "title": "Copy",
           "command": "rattlery.copyGoal",
-          "args": "n + n = n * 2"
+          "args": "n * (n + 1) / 2 * 2 = n * (n + 1)"
         },
         {
           "title": "Pin",

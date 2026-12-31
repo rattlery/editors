@@ -2,80 +2,134 @@
   "title": "Contracts",
   "nodes": [
     {
-      "id": "is_digit",
-      "label": "is_digit",
-      "detail": "ensures result ≡ (48 ≤ b && b ≤ 57)",
-      "icon": "pass",
-      "open": {
-        "uri": "${root}/src/lib.rt",
-        "range": {
-          "start": {
-            "line": 5,
-            "character": 7
-          },
-          "end": {
-            "line": 5,
-            "character": 15
-          }
+      "id": "conditions",
+      "label": "Conditions beside calls",
+      "detail": "shown",
+      "acts": [
+        {
+          "title": "Show or hide",
+          "command": "rattlery.conditions"
         }
-      }
+      ]
     },
     {
-      "id": "add_zero",
-      "label": "add_zero",
-      "detail": "ensures result == n",
-      "icon": "circle-large-outline",
-      "open": {
-        "uri": "${root}/src/lib.rt",
-        "range": {
-          "start": {
-            "line": 12,
-            "character": 7
+      "id": "with",
+      "label": "With a contract",
+      "detail": "4",
+      "children": [
+        {
+          "id": "fn:src/lib.rt:5",
+          "label": "is_digit",
+          "detail": "src/lib.rt",
+          "icon": "symbol-function",
+          "tip": "ensures result == (48 <= b && b <= 57)",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 5,
+                "character": 7
+              },
+              "end": {
+                "line": 5,
+                "character": 15
+              }
+            }
           },
-          "end": {
-            "line": 12,
-            "character": 15
-          }
+          "more": true
+        },
+        {
+          "id": "fn:src/lib.rt:12",
+          "label": "triangle",
+          "detail": "src/lib.rt",
+          "icon": "symbol-function",
+          "tip": "ensures result * 2 == n * (n + 1)",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 7
+              },
+              "end": {
+                "line": 12,
+                "character": 15
+              }
+            }
+          },
+          "more": true
+        },
+        {
+          "id": "fn:src/lib.rt:18",
+          "label": "clamp",
+          "detail": "src/lib.rt",
+          "icon": "symbol-function",
+          "tip": "requires limit > 0\nensures result <= limit",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 7
+              },
+              "end": {
+                "line": 18,
+                "character": 12
+              }
+            }
+          },
+          "more": true
+        },
+        {
+          "id": "fn:src/lib.rt:25",
+          "label": "twice",
+          "detail": "src/lib.rt",
+          "icon": "symbol-function",
+          "tip": "ensures result == n * 2",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 25,
+                "character": 7
+              },
+              "end": {
+                "line": 25,
+                "character": 12
+              }
+            }
+          },
+          "more": true
         }
-      }
+      ]
     },
     {
-      "id": "clamp",
-      "label": "clamp",
-      "detail": "requires limit > 0, ensures result <= limit",
-      "icon": "history",
-      "open": {
-        "uri": "${root}/src/lib.rt",
-        "range": {
-          "start": {
-            "line": 18,
-            "character": 7
+      "id": "without",
+      "label": "Without a contract",
+      "detail": "1",
+      "children": [
+        {
+          "id": "fn:src/lib.rt:41",
+          "label": "main",
+          "detail": "src/lib.rt",
+          "icon": "symbol-function",
+          "tip": "",
+          "open": {
+            "uri": "${root}/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 41,
+                "character": 3
+              },
+              "end": {
+                "line": 41,
+                "character": 7
+              }
+            }
           },
-          "end": {
-            "line": 18,
-            "character": 12
-          }
+          "more": true
         }
-      }
-    },
-    {
-      "id": "twice",
-      "label": "twice",
-      "detail": "ensures result == n * 2",
-      "icon": "error",
-      "open": {
-        "uri": "${root}/src/lib.rt",
-        "range": {
-          "start": {
-            "line": 25,
-            "character": 7
-          },
-          "end": {
-            "line": 25,
-            "character": 12
-          }
-        }
-      }
+      ]
     }
   ]
 }

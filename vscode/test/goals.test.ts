@@ -38,6 +38,8 @@ const marked = (icon: string, line: number): void => {
 const lines = (mark: string): number[] =>
   (open.marks.get(mark) ?? []).map(({ range }) => range.start.line);
 
+const barSays = async (text: string): Promise<void> => until(() => fake.status.text === text);
+
 const run = async (name: string, ...args: unknown[]): Promise<void> => {
   await fake.commands.get(`rattlery.${name}`)?.(...args);
 };
@@ -84,6 +86,13 @@ test('a mark sits on the line of its function, then moves and turns grey', async
   assert.deepEqual([lines('checked'), lines('changed')], [[], [4]]);
 });
 
+test('the status bar says what the marks of the open file say', async () => {
+  await barSays('$(history) Rattlery: changed since the check');
+  marked('pass', 4);
+  await run('refreshView');
+  await barSays('$(check) Rattlery: this file checked');
+});
+
 test('the panel shows the goal at the cursor, with a label for a screen reader', async () => {
   await editors.activated.fire(open);
   await move(3);
@@ -111,10 +120,11 @@ test('a pinned panel stays, and copy takes the goal', async () => {
 });
 
 test('marks leave the file to another Rattle extension, until Rattlery is set on', async () => {
-  const marks = new Marks({ others: ['some.rattle'] } as unknown as Session, extensionDir);
+  const session = { others: ['some.rattle'], marks: new Map(), mark: (): void => undefined };
+  const marks = new Marks(session as unknown as Session, extensionDir);
   await marks.draw();
   assert.deepEqual(lines('changed'), []);
-  fake.settings.set('rattlery.language', 'off');
+  fake.settings.set('rattlery.codeSupport', 'off');
   await run('refreshView');
   await until(() => lines('changed').length === 0);
   marks.dispose();

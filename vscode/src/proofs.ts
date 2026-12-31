@@ -49,6 +49,32 @@ const digits = 2;
 const clock = (at: Date): string =>
   `${String(at.getHours()).padStart(digits, '0')}:${String(at.getMinutes()).padStart(digits, '0')}`;
 
+export interface FileWords {
+  readonly icon: string;
+  readonly text: string;
+}
+
+// Words for one file from the marks of its functions. A function without a mark is never checked.
+export const fileWords = (marks: readonly (string | undefined)[]): FileWords | undefined => {
+  const count = (mark: string): number => marks.filter((one) => one === mark).length;
+  const failed = count('error');
+  const open = count('circle-large-outline');
+  const goals = [
+    ...(failed > 0 ? [`${String(failed)} failed`] : []),
+    ...(open > 0 ? [`${String(open)} open`] : []),
+  ];
+  if (goals.length > 0) {
+    const icon = failed > 0 ? '$(error)' : '$(warning)';
+    return { icon, text: `${goals.join(', ')} in this file` };
+  }
+  if (count('history') > 0) {
+    return { icon: '$(history)', text: 'changed since the check' };
+  }
+  return count('pass') === marks.length
+    ? { icon: '$(check)', text: 'this file checked' }
+    : undefined;
+};
+
 export const words = (record: Record): string => {
   switch (record.state) {
     case 'checked': {

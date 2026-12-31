@@ -5,7 +5,7 @@ import { sent, until } from './wait';
 const server = async <T>(name: string, args: object): Promise<T> =>
   vscode.commands.executeCommand<T>(`rattlery.server.${name}`, args);
 
-// Update asks for names first: accepting the empty box means all of them.
+// Update lists the packages first, all ticked.
 const update = async (): Promise<void> => {
   const done = vscode.commands.executeCommand('rattlery.updatePackages');
   let settled = false;
@@ -28,7 +28,7 @@ const check = async (): Promise<void> => {
   await vscode.commands.executeCommand('rattlery.checkProofs');
   await until('the check', () => exit !== undefined);
   ended.dispose();
-  assert.equal(exit, 0);
+  assert.equal(exit, 1);
 };
 
 const offline = async (): Promise<void> => {

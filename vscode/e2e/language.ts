@@ -26,7 +26,7 @@ const completion = async (document: vscode.TextDocument): Promise<void> => {
     document.uri,
     at(document, 'clamp(12'),
   );
-  assert.ok(items.some((item) => item.label === 'add_zero'));
+  assert.ok(items.some((item) => item.label === 'triangle'));
 };
 
 const outline = async (document: vscode.TextDocument): Promise<void> => {

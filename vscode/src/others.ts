@@ -37,14 +37,14 @@ const useForAll = async (): Promise<void> => {
   const folders = vscode.workspace.workspaceFolders ?? [];
   const target =
     folders.length === 0 ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
-  await vscode.workspace.getConfiguration(settingsSection).update('language', 'on', target);
+  await vscode.workspace.getConfiguration(settingsSection).update('codeSupport', 'on', target);
 };
 
 const tell = async (names: readonly string[]): Promise<void> => {
   const verb = names.length === 1 ? 'answers' : 'answer';
   const them = names.length === 1 ? 'it' : 'them';
   const picked = await vscode.window.showInformationMessage(
-    `${names.join(' and ')} also ${verb} for Rattle files. Rattlery leaves errors, hover and navigation to ${them}.`,
+    `${names.join(' and ')} also ${verb} for Rattle files. Rattlery leaves errors, hover and navigation to ${them}. Fine keeps it that way and changes nothing.`,
     useAll,
     'Fine',
   );

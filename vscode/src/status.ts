@@ -7,8 +7,10 @@ import {
   afterRun,
   affectsProofs,
   fetchedByCheck,
+  fileWords,
   words,
 } from './proofs';
+import { languages } from './goals/marks';
 import type { Session } from './session';
 import { taskType } from './tasks';
 
@@ -42,6 +44,9 @@ export class Status implements vscode.Disposable {
   public constructor(session: Session) {
     this.session = session;
     this.item.command = 'rattlery.showMenu';
+    session.onMarks(() => {
+      this.draw();
+    });
     this.draw();
     this.item.show();
   }
@@ -51,8 +56,7 @@ export class Status implements vscode.Disposable {
     const folder =
       (open && vscode.workspace.getWorkspaceFolder(open)) ?? vscode.workspace.workspaceFolders?.[0];
     const record = folder && this.records.get(folder.uri.toString());
-    const said = record === undefined ? '' : words(record);
-    const icon = this.session.notice === undefined ? '$(package)' : '$(warning)';
+    const { icon, text: said } = this.say(record);
     this.item.text = said === '' ? `${icon} Rattlery` : `${icon} Rattlery: ${said}`;
     this.item.tooltip = this.session.notice ?? 'Rattle packages and proofs';
   }
@@ -106,5 +110,18 @@ export class Status implements vscode.Disposable {
 
   public dispose(): void {
     this.item.dispose();
+  }
+
+  // An open Rattle file is spoken for by its marks, and only they may say checked.
+  private say(record: Record | undefined): { readonly icon: string; readonly text: string } {
+    const icon = this.session.notice === undefined ? '$(package)' : '$(warning)';
+    const open = vscode.window.activeTextEditor?.document;
+    const file = open !== undefined && languages.includes(open.languageId);
+    const marks = file ? (this.session.marks.get(open.uri.toString()) ?? []) : [];
+    if (marks.length > 0) {
+      return fileWords(marks) ?? { icon, text: '' };
+    }
+    const text = record === undefined || (file && record.state === 'checked') ? '' : words(record);
+    return { icon, text };
   }
 }

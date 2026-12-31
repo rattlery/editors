@@ -202,7 +202,7 @@ const watchEditor = ({ running, restart }: Parts, status: Status): vscode.Dispos
   vscode.workspace.onDidChangeConfiguration(async (event) => {
     const affects = (key: string): boolean =>
       event.affectsConfiguration(`${settingsSection}.${key}`);
-    if (affects('path') || affects('language')) {
+    if (affects('path') || affects('codeSupport')) {
       await restart();
     } else if (event.affectsConfiguration(settingsSection)) {
       await running.sendSettings();

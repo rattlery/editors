@@ -12,7 +12,7 @@ const decorate = (uri: vscode.Uri): vscode.FileDecoration | undefined => {
   return found === 0
     ? undefined
     : new vscode.FileDecoration(
-        '?',
+        '○',
         `Open or unproved code: ${String(found)}`,
         new vscode.ThemeColor('list.warningForeground'),
       );

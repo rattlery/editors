@@ -1,0 +1,14 @@
+{
+  "packages": [
+    {
+      "name": "github.com/rattlery/hex",
+      "version": "1.2.0",
+      "kind": "direct"
+    },
+    {
+      "name": "github.com/rattlery/json",
+      "version": "0.2.0",
+      "kind": "direct"
+    }
+  ]
+}

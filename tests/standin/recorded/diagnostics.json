@@ -7,13 +7,12 @@
       },
       "end": {
         "line": 15,
-        "character": 9
+        "character": 35
       }
     },
     "severity": 2,
-    "code": "open",
     "source": "rtly",
-    "message": "open goal: 0 + n = n"
+    "message": "open goal triangle: n * (n + 1) / 2 * 2 = n * (n + 1)"
   },
   {
     "range": {
@@ -26,9 +25,8 @@
         "character": 9
       }
     },
-    "severity": 1,
-    "code": "E0412",
+    "severity": 2,
     "source": "rtly",
-    "message": "cannot prove result == n * 2"
+    "message": "open goal twice: n + n ≤ 4294967295\nbreaks with n = 2147483648"
   }
 ]

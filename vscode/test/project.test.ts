@@ -66,6 +66,7 @@ test('a dry run lists what would go out and sends nothing else', async () => {
   const before = sent().length;
   await run('dryRun');
   assert.ok(fake.written.includes('  src/lib.rt (3 bytes)'));
+  assert.ok(fake.written.includes('Claims: none, this version claims no proofs.'));
   assert.deepEqual(sent().slice(before), ['dryRun']);
 });
 

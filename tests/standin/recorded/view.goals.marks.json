@@ -20,8 +20,8 @@
       }
     },
     {
-      "id": "add_zero",
-      "label": "add_zero",
+      "id": "triangle",
+      "label": "triangle",
       "icon": "circle-large-outline",
       "open": {
         "uri": "${root}/src/lib.rt",
@@ -53,7 +53,8 @@
             "character": 12
           }
         }
-      }
+      },
+      "tip": "Checked before the latest change."
     },
     {
       "id": "twice",

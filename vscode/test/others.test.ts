@@ -75,15 +75,15 @@ test('the first Rattle file brings one notice, and one click takes the jobs back
   assert.equal(notices().length, 1);
   assert.equal(
     notices()[0]?.[0],
-    'Name of some.rattle also answers for Rattle files. Rattlery leaves errors, hover and navigation to it.',
+    'Name of some.rattle also answers for Rattle files. Rattlery leaves errors, hover and navigation to it. Fine keeps it that way and changes nothing.',
   );
-  assert.deepEqual(fake.updated, [['rattlery.language', 'on', 2]]);
+  assert.deepEqual(fake.updated, [['rattlery.codeSupport', 'on', 2]]);
 });
 
 test('the running server is started again with the jobs taken back', async () => {
   const before = LanguageClient.latest;
   await fake.configured.fire({
-    affectsConfiguration: (key) => 'rattlery.language'.startsWith(key),
+    affectsConfiguration: (key) => 'rattlery.codeSupport'.startsWith(key),
   });
   await until(() => LanguageClient.latest !== before);
   assert.equal(options().language, 'on');

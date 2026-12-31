@@ -1,6 +1,3 @@
-import { execFile } from 'node:child_process';
-import { statSync } from 'node:fs';
-import path from 'node:path';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import {
@@ -11,8 +8,9 @@ import {
   type SearchReply,
   serverCommands,
 } from './contract';
+import { list } from './list';
 import { sayDone } from './said';
-import { environment, type Session } from './session';
+import type { Session } from './session';
 
 export const projectFolder = async (): Promise<string | undefined> => {
   const open = vscode.window.activeTextEditor?.document.uri;
@@ -27,41 +25,6 @@ export const projectFolder = async (): Promise<string | undefined> => {
 };
 
 const indent = 2;
-
-const listTimeout = 30_000;
-
-const isListReply = (value: unknown): value is ListReply =>
-  typeof value === 'object' && value !== null;
-
-// The server has no command that lists, so rtly runs as a program in the project folder.
-const list = async (program: string, folder: string): Promise<ListReply> => {
-  const chosen = vscode.Uri.parse(folder).fsPath;
-  const directory = statSync(chosen).isDirectory() ? chosen : path.dirname(chosen);
-  return new Promise((resolve, reject) => {
-    execFile(
-      program,
-      ['list', '--json'],
-      {
-        cwd: directory,
-        env: { ...process.env, ...environment() },
-        windowsHide: true,
-        timeout: listTimeout,
-      },
-      (error, stdout) => {
-        try {
-          const reply: unknown = JSON.parse(stdout);
-          if (isListReply(reply)) {
-            resolve(reply);
-          } else {
-            reject(error ?? new Error('rtly list gave no answer'));
-          }
-        } catch {
-          reject(error ?? new Error('rtly list gave no answer'));
-        }
-      },
-    );
-  });
-};
 
 const prompt = async (
   options: vscode.InputBoxOptions,
@@ -90,6 +53,31 @@ const settle = async <T>(outcome: Outcome<T>): Promise<T | undefined> => {
     return undefined;
   }
   return outcome.reply;
+};
+
+// With all ticked no name is sent, so that what they pull in is updated too.
+const pickUpdates = async (
+  own: NonNullable<ListReply['packages']>,
+): Promise<{ readonly packages?: string[] } | undefined> => {
+  if (own.length === 0) {
+    await vscode.window.showInformationMessage('This project has no packages to update.');
+    return undefined;
+  }
+  const picked = await vscode.window.showQuickPick(
+    own.map((one) => ({ label: one.name, description: one.version, picked: true })),
+    { title: 'Update packages', placeHolder: 'Pick packages to update', canPickMany: true },
+  );
+  if (picked === undefined || picked.length === 0) {
+    return undefined;
+  }
+  return picked.length < own.length ? { packages: picked.map(({ label }) => label) } : {};
+};
+
+const alsoAdded = ({ added = [] }: Reply, { owner, name }: Found): string[] => {
+  const others = added
+    .filter((one) => one.name !== name && one.name !== `${owner}/${name}`)
+    .map((one) => `${one.name} ${one.version}`);
+  return others.length === 0 ? [] : [`Also adds: ${others.join(', ')}`];
 };
 
 export class Packages {
@@ -134,14 +122,17 @@ export class Packages {
   }
 
   public async update(): Promise<void> {
-    const asked = await prompt({
-      title: 'Update packages',
-      placeHolder: 'Names separated by spaces, empty for all',
-    });
-    if (asked !== undefined) {
-      const { folder, text } = asked;
-      const packages = text.split(/\s+/u).filter((name) => name !== '');
-      await this.show('update', { folder, ...(packages.length > 0 ? { packages } : {}) });
+    const folder = await projectFolder();
+    if (folder === undefined) {
+      return;
+    }
+    const own = await this.own(folder);
+    if (own === undefined) {
+      return;
+    }
+    const chosen = await pickUpdates(own);
+    if (chosen !== undefined) {
+      await this.show('update', { folder, ...chosen });
     }
   }
 
@@ -218,7 +209,7 @@ export class Packages {
       })),
       {
         title,
-        placeHolder: (reply.packages ?? []).length > 0 ? 'Pick a package' : 'Nothing found',
+        placeHolder: (reply.packages ?? []).length > 0 ? 'Pick a package to add' : 'Nothing found',
       },
     );
     return picked === undefined ? undefined : { folder, package: picked.package };
@@ -233,7 +224,7 @@ export class Packages {
     const yes = 'Add';
     const answer = await vscode.window.showInformationMessage(
       `Add ${packages.join()} ${found.latest}?`,
-      { modal: true, detail: (trial.warnings ?? []).join('\n') },
+      { modal: true, detail: [...alsoAdded(trial, found), ...(trial.warnings ?? [])].join('\n') },
       yes,
     );
     if (answer === yes) {

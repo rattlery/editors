@@ -110,6 +110,47 @@ test('a page is drawn without scripts and refused loads', async () => {
   });
 });
 
+const writePage = (): void => {
+  const act = (title: string, command: string): object => ({ title, command });
+  const use = act('Use this version and pin it', 'rattlery.server.add');
+  file('view.page.hex@1.2.0.json', {
+    title: 'github.com/rattlery/hex',
+    markdown: '# hex\n\n<pre><code>fn f(a: u8)\n  requires a > 0</code></pre>',
+    nodes: [
+      { id: 'version 1.2.0', label: '1.2.0', acts: [use] },
+      { id: 'version 1.0.0', label: '1.0.0', detail: 'yanked', acts: [use] },
+      { id: 'prove', label: 'Prove it again', acts: [act('Prove', 'rattlery.openPage')] },
+      { id: 'why hex', label: 'this project > hex', detail: 'why it is here' },
+    ],
+  });
+};
+
+const openPackage = async (): Promise<string> => {
+  writePage();
+  await commands.executeCommand('rattlery.openPage', { id: 'page', node: 'hex@1.2.0' });
+  return fake.panels[0]?.webview.html ?? '';
+};
+
+test('a package page names its versions and colours its contracts', async () => {
+  const html = await openPackage();
+  assert.match(html, /1\.2\.0 \(in use\), 1\.0\.0 \(yanked\)/u);
+  assert.match(html, /press Package actions/u);
+  assert.match(html, /## Why it is here\n\n- this project/u);
+  assert.match(html, /<span class="c">requires<\/span>/u);
+  assert.doesNotMatch(html, /Prove it again/u);
+});
+
+test('what a page offers is behind one button', async () => {
+  await openPackage();
+  fake.answers = [undefined];
+  await commands.executeCommand('rattlery.packageActions');
+  const offered = fake.asked.at(-1)?.[0] as { label: string }[];
+  assert.deepEqual(
+    offered.map(({ label }) => label),
+    ['Use 1.0.0 and pin it', 'Prove 1.2.0 again on this machine'],
+  );
+});
+
 test('a hostile page runs nothing and loads nothing', async () => {
   file('view.page.hostile.json', { title: 'hostile', markdown: hostile });
   await commands.executeCommand('rattlery.openPage', { id: 'page', node: 'hostile' });
@@ -156,8 +197,6 @@ test('a view says why it is empty', async () => {
   file('view.contracts.json', { title: 'Contracts', markdown: 'No project here.' });
   assert.deepEqual(await tree('contracts').getChildren(), []);
   assert.equal(fake.views.get('rattlery.contracts')?.message, 'No project here.');
-  assert.deepEqual(await tree('record').getChildren(), []);
-  assert.equal(fake.views.get('rattlery.record')?.message, 'No such view.');
 });
 
 test('a file with open or unproved code gets a badge', () => {
@@ -166,7 +205,7 @@ test('a file with open or unproved code gets a badge', () => {
   fake.diagnostics.set(source.toString(), [{ source: 'rattlery syntax', code: 'slip' }]);
   assert.equal(badge(), undefined);
   fake.diagnostics.set(source.toString(), [{ source: 'rtly', code: 'open' }]);
-  assert.equal((badge() as { badge: string }).badge, '?');
+  assert.equal((badge() as { badge: string }).badge, '○');
 });
 
 test('the next and previous hole wrap round the file', () => {
@@ -185,5 +224,8 @@ test('the next and previous hole wrap round the file', () => {
 test('a hole the server cannot answer for moves nothing', async () => {
   window.activeTextEditor = editor(Uri.file(path.join(project, 'lib.rt')));
   await commands.executeCommand('rattlery.nextHole');
-  assert.equal(fake.flashed.at(-1), 'No holes in this file.');
+  assert.equal(
+    fake.flashed.at(-1),
+    'No todo!() or unimplemented!() in this file. For open goals, press F8.',
+  );
 });

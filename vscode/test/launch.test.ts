@@ -32,7 +32,7 @@ test('every start of rtly takes its variables from the session', () => {
     .flatMap(callsIn);
   assert.deepEqual(
     calls.map(({ file }) => file).sort(),
-    ['agents.ts', 'find.ts', 'packages.ts', 'session.ts', 'session.ts', 'tasks.ts', 'tasks.ts'],
+    ['agents.ts', 'find.ts', 'list.ts', 'session.ts', 'session.ts', 'tasks.ts', 'tasks.ts'],
     'the starts are no longer found, or a new one is not listed here',
   );
   const bare = calls.filter(

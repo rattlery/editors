@@ -237,12 +237,12 @@
       },
       {
         "command": "rattlery.nextHole",
-        "title": "Jump to the next hole",
+        "title": "Jump to the next todo!()",
         "category": "Rattlery"
       },
       {
         "command": "rattlery.previousHole",
-        "title": "Jump to the previous hole",
+        "title": "Jump to the previous todo!()",
         "category": "Rattlery"
       },
       {
@@ -319,6 +319,11 @@
         "command": "rattlery.openGuide",
         "title": "First steps",
         "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.packageActions",
+        "title": "Package actions",
+        "category": "Rattlery"
       }
     ],
     "configuration": {
@@ -335,7 +340,7 @@
           "default": false,
           "markdownDescription": "Ask the registry nothing. Answers come from what rtly saved, with their date."
         },
-        "rattlery.language": {
+        "rattlery.codeSupport": {
           "type": "string",
           "enum": [
             "auto",
@@ -373,7 +378,7 @@
             "type": "string"
           },
           "default": [],
-          "markdownDescription": "Extra arguments for a check."
+          "markdownDescription": "Extra arguments for a check, one per item, such as --jobs=4."
         },
         "rattlery.hints": {
           "type": "boolean",
@@ -418,6 +423,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "rattlery.packageActions",
+          "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted"
+        },
         {
           "command": "rattlery.run",
           "when": "isWorkspaceTrusted"
@@ -488,6 +497,11 @@
         }
       ],
       "editor/title": [
+        {
+          "command": "rattlery.packageActions",
+          "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
         {
           "command": "rattlery.run",
           "when": "resourceLangId == rattle && isWorkspaceTrusted",
@@ -665,19 +679,13 @@
           "name": "Publish",
           "visibility": "collapsed",
           "when": "isWorkspaceTrusted"
-        },
-        {
-          "id": "rattlery.record",
-          "name": "Record",
-          "visibility": "collapsed",
-          "when": "isWorkspaceTrusted"
         }
       ]
     },
     "viewsWelcome": [
       {
         "view": "rattlery.project",
-        "contents": "Trust this folder to use Rattlery. Until then you get colours only.",
+        "contents": "Trust this folder to use Rattlery. Until then you get colours only.\n[Trust this folder](command:workbench.trust.manage)",
         "when": "!isWorkspaceTrusted"
       }
     ],
