@@ -2,13 +2,13 @@
 
 Write Rattle, use packages, and see what each package function promises and whether that is proved.
 
-![Hover on a call to a hex function: its contract, and that it is proved](https://github.com/rattlery/editors/raw/HEAD/vscode/media/proof-hover.png)
+![Hover on a call to a hex function: its contract, and that it is proved, also said beside the call](https://github.com/rattlery/editors/raw/HEAD/vscode/media/proof-hover.png)
 
 In Rattle, `requires` says what a function needs and `ensures` says what it gives back. Proved means the compiler checked it.
 
 - **Write** with completion, snippets, quick fixes and lint.
 - **Find your way** with definitions, references, callers and rename.
-- **Trust a call** by its contract and proof state, on the line.
+- **Trust a call** by the proof state beside it and the contract on hover.
 - **Prove** with open goals and the values that break them.
 - **Run and test** from the code.
 - **Use packages**: search, add, update and audit.
@@ -27,7 +27,7 @@ New to proofs? **Rattlery: First steps** takes you to a small one.
 ## Contracts and proof state
 
 - **Hover:** the contract of your functions and of packages, and if the package version you use is proved.
-- **Beside a package call:** proved, stated or no contract, then the conditions.
+- **Beside a call:** proved (by re-check, by the publisher or at import) or not for a package, stated for your own, or no contract. Then the conditions. Hover that text to read a cut line in full.
 - **As you type a call:** its parameters, `requires` and `ensures`.
 - **What your function rests on:** axioms, unsafe code, open proofs and unproved packages.
 - **Before you update a package:** which of your calls lose a promise or must meet a new condition.
@@ -55,9 +55,11 @@ These need the compiler. The extension can install it and pin its version.
 ![The Rattlery side bar with project, packages, contracts and goals, next to code with one function that fails on a named value and one open goal](https://github.com/rattlery/editors/raw/HEAD/vscode/media/goals.png)
 
 - Check on save or on demand, with errors on their lines.
-- The Goals view follows your cursor and shows the known facts. Pin a goal, or copy a proof template.
-- Marks in the margin: checked, open, failed, changed since.
-- **Run**, **Build** and **Test** above your code, a test view with times, and tasks.
+- The Goals view lists open goals, the function at your cursor first. Hover one for the known facts.
+- Pin the view to stay on one function. Copy a goal, or a proof template where the compiler offers one.
+- Marks in the margin: checked, open, failed, changed since, not checked.
+- **Run** and **Build** above `main` and **Test** above each test, where your `BUILD` file has a target for them.
+- A test view with times, and tasks.
 
 ## Packages
 
