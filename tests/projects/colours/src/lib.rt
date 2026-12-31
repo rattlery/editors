@@ -17,14 +17,14 @@ pub fn lighten(channel: u8, by: u8) -> u8
 
 pub fn sum_up_to(n: u64) -> u64
     requires { n ≤ 1000000 }
-    ensures { result * 2 = n * (n + 1) }
+    ensures { result * 2 ≡ n * (n + 1) }
 {
     n * (n + 1) / 2
 }
 
 pub fn channel_from_digits(high: u8, low: u8) -> u8
-    requires { high < 16 }
-    requires { low < 16 }
+    requires { high ≤ 15 }
+    requires { low ≤ 15 }
 {
     join_nibbles(high, low)
 }
