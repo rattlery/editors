@@ -16,6 +16,8 @@ jobs:
     name: pictures of the real server
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      RATTLE_HOME: ${{ github.workspace }}/rattle-src
     permissions:
       contents: read
     steps:
@@ -25,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: rattlery/rtly
-          ref: feat/editor-join
+          ref: main
           path: rtly-src
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,6 +74,7 @@ jobs:
           cd colours
           "$RUNNER_TEMP/bin/rtly" add github.com/rattlery/hex@0.3.4
           "$RUNNER_TEMP/bin/rtly" check || true
+          git -C "$GITHUB_WORKSPACE/rtly-src" log -1 --oneline
       - name: Picture it
         run: |
           RATTLERY_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_PROJECT="$HOME/code/colours" \
