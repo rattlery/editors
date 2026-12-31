@@ -150,7 +150,10 @@ export const window = {
       title,
       options,
       webview: { html: '' },
-      reveal: () => undefined,
+      revealed: 0,
+      reveal: () => {
+        panel.revealed += 1;
+      },
       onDidDispose: never,
     };
     fake.panels.push(panel);
