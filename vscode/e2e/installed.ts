@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { resolveCliArgsFromVSCodeExecutablePath } from '@vscode/test-electron';
 import { bundle, neighbour, temporary } from './standin';
@@ -28,14 +29,23 @@ export interface Beside {
 }
 
 export const installed = (executablePath: string, vsix: string, { beside }: Beside): string => {
-  const dir = temporary('extensions');
+  // Where an install puts them, since a window may show the path of rtly.
+  const dir = path.join(os.homedir(), beside ? '.vscode-beside' : '.vscode', 'extensions');
   if (beside) {
     cpSync(neighbour(), path.join(dir, 'example.other-rattle-1.0.0'), { recursive: true });
   }
   const [cli = ''] = resolveCliArgsFromVSCodeExecutablePath(executablePath);
   execFileSync(
     cli,
-    ['--install-extension', vsix, '--extensions-dir', dir, '--user-data-dir', temporary('install')],
+    [
+      '--install-extension',
+      vsix,
+      '--force',
+      '--extensions-dir',
+      dir,
+      '--user-data-dir',
+      temporary('install'),
+    ],
     { stdio: 'inherit' },
   );
   return dir;

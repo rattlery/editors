@@ -8,7 +8,7 @@
     {
       "name": "github.com/rattlery/json",
       "version": "0.2.0",
-      "kind": "transitive"
+      "kind": "direct"
     }
   ]
 }

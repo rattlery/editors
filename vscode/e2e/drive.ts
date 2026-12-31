@@ -49,6 +49,20 @@ export const views = async (page: Page, open: readonly string[]): Promise<void> 
   await settle();
 };
 
+// Drags the sidebar's edge, so that a row shows to its end.
+export const widen = async (page: Page, to: number): Promise<void> => {
+  const box = await page.locator('.part.sidebar').boundingBox();
+  if (box === null) {
+    return;
+  }
+  const middle = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width + 1, middle);
+  await page.mouse.down();
+  await page.mouse.move(to, middle);
+  await page.mouse.up();
+  await settle();
+};
+
 export const source = async (page: Page, place = '1:1'): Promise<void> => {
   await file(page, 'lib.rt');
   await line(page, place);

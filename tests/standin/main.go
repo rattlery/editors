@@ -385,7 +385,7 @@ func (s *server) diagnose(params json.RawMessage) {
 	uri := opened(params).TextDocument.URI
 
 	found, has := data("diagnostics.json", s.root)
-	if has && strings.HasSuffix(uri, "/lib.rt") {
+	if has && manifest(s.root) && strings.HasSuffix(uri, "/lib.rt") {
 		send(s.out, map[string]any{
 			versionField: rpcVersion, "method": "textDocument/publishDiagnostics",
 			"params": map[string]any{"uri": uri, "diagnostics": found},

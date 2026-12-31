@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core';
-import { command, press, settle, source, type, views } from './drive';
+import { command, press, settle, source, type, views, widen } from './drive';
 
 export type Shot = (page: Page) => Promise<void>;
 
@@ -17,6 +17,8 @@ const packagePage = async (page: Page): Promise<void> => {
   await views(page, ['packages']);
   await page.locator('.sidebar .monaco-list-row', { hasText: 'rattlery/hex' }).first().click();
   await settle();
+  // The row offers its acts in a list, and the page is the first.
+  await press(page, 'Enter');
 };
 
 const main: Window = {
@@ -160,6 +162,7 @@ export const windows: readonly Window[] = [
         await source(page, '29:5');
         await views(page, ['goals']);
         await command(page, 'Rattlery: Show goals');
+        await widen(page, 480);
       },
       storePackages: async (page: Page): Promise<void> => {
         await packagePage(page);
