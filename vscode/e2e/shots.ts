@@ -7,12 +7,14 @@ import { type ElectronApplication, type Page, _electron } from 'playwright-core'
 import { file, settle } from './drive';
 import { installed, packed } from './installed';
 import { project, userData } from './standin';
-import { type Window, windows } from './states';
+import { type Window, real, windows } from './states';
 
 const root = path.resolve(__dirname, '..', '..');
 const out = path.join(root, 'out', 'shots');
 const usual = { width: 1600, height: 1000 };
 const patience = 20_000;
+// Set to picture a real rtly in a real project in place of the stand-in.
+const { RATTLERY_RTLY: rtly, RATTLERY_PROJECT: ready = '' } = process.env;
 // Folders whose path says nothing of a test, since a window may show it.
 const projects = path.join(os.homedir(), 'code');
 const names: Readonly<Record<string, string>> = { hex: 'example' };
@@ -54,7 +56,7 @@ const start = async (
       '--no-sandbox',
       '--disable-gpu-sandbox',
       ...(trust ? [] : ['--disable-workspace-trust']),
-      project(folder, path.join(projects, names[folder] ?? folder)),
+      window.at ?? project(folder, path.join(projects, names[folder] ?? folder)),
     ],
   });
 };
@@ -105,14 +107,14 @@ const take = async (
 const main = async (): Promise<void> => {
   mkdirSync(out, { recursive: true });
   const executablePath = await downloadAndUnzipVSCode();
-  const vsix = packed();
+  const vsix = packed(rtly);
   const installs = {
     executablePath,
     plain: installed(executablePath, vsix, { beside: false }),
     beside: installed(executablePath, vsix, { beside: true }),
   };
   for (const theme of ['light', 'dark'] as const) {
-    for (const window of windows) {
+    for (const window of rtly === undefined ? windows : [real(ready)]) {
       for (const [name, shot] of Object.entries(window.shots)) {
         await take(installs, window, { name, shot, theme });
       }

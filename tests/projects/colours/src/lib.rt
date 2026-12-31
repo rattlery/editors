@@ -1,0 +1,27 @@
+#![dialect(Rust)]
+// Colour channels, as in the text "ff8800".
+use hex::join_nibbles;
+
+pub fn brighter(a: u8, b: u8) -> (result: u8)
+    ensures { result ≥ a ∧ result ≥ b }
+{
+    if a ≥ b { a } else { b }
+}
+
+pub fn lighten(channel: u8, by: u8) -> (result: u8)
+    ensures { result ≥ channel }
+{
+    channel.wrapping_add(by)
+}
+
+pub fn sum_up_to(n: u32) -> (sum: u64)
+    ensures { sum * 2 = n * (n + 1) }
+{
+    (n as u64) * (n as u64 + 1) / 2
+}
+
+pub fn channel_from_digits(high: u8, low: u8) -> u8
+    requires { high < 16 ∧ low < 16 }
+{
+    join_nibbles(high, low)
+}

@@ -5,6 +5,8 @@ export type Shot = (page: Page) => Promise<void>;
 
 export interface Window {
   readonly folder: string;
+  // A project that is ready on disk, opened where it is.
+  readonly at?: string;
   readonly opens?: string;
   readonly beside?: boolean;
   readonly trust?: boolean;
@@ -116,6 +118,46 @@ const main: Window = {
   },
 };
 
+// Larger type in a tighter window, to stay readable as a small picture.
+const store = {
+  size: { width: 1150, height: 760 },
+  settings: { 'editor.fontSize': 17, 'editor.minimap.enabled': false },
+};
+
+// A check by the real compiler, which the goals view reports as it goes.
+const checkedOnSave = async (page: Page): Promise<void> => {
+  await press(page, 'End');
+  await page.keyboard.type(' ');
+  await press(page, 'Backspace');
+  await press(page, 'Control+s');
+  const checking = page.locator('.sidebar', { hasText: 'Checking.' });
+  await checking.waitFor();
+  await checking.waitFor({ state: 'hidden', timeout: 900_000 });
+  await settle();
+};
+
+export const real = (at: string): Window => ({
+  ...store,
+  folder: 'colours',
+  at,
+  shots: {
+    realHover: async (page: Page): Promise<void> => {
+      await source(page, '26:8');
+      await command(page, 'Show or Focus Hover');
+    },
+    realGoals: async (page: Page): Promise<void> => {
+      await source(page);
+      await views(page, ['goals']);
+      await widen(page, 480);
+      await checkedOnSave(page);
+    },
+    realPackage: async (page: Page): Promise<void> => {
+      await source(page, '26:8');
+      await packagePage(page);
+    },
+  },
+});
+
 export const windows: readonly Window[] = [
   main,
   {
@@ -149,10 +191,8 @@ export const windows: readonly Window[] = [
     },
   },
   {
-    // Larger type in a tighter window, to stay readable as a small picture.
+    ...store,
     folder: 'hex',
-    size: { width: 1150, height: 760 },
-    settings: { 'editor.fontSize': 17, 'editor.minimap.enabled': false },
     shots: {
       storeHover: async (page: Page): Promise<void> => {
         await source(page, '44:18');
