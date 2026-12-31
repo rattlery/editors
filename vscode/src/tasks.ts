@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { canProve } from './proofs';
-import { environment, quiet, type Session } from './session';
+import { environment, type Session } from './session';
 
 export const taskType = 'rtly';
 
@@ -112,7 +112,7 @@ export const waysOn = async (): Promise<void> => {
     { title: 'Proofs run on x86-64 Linux only. Ways on:' },
   );
   if (picked?.label === ci) {
-    const terminal = vscode.window.createTerminal({ name: 'rtly', env: quiet() });
+    const terminal = vscode.window.createTerminal({ name: 'rtly', env: environment() });
     terminal.show();
     terminal.sendText('rtly init --ci', false);
   } else if (picked?.url !== undefined) {
