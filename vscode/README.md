@@ -36,23 +36,23 @@ New to proofs? **Rattlery: First steps** takes you to a small one.
 
 ## Write and read
 
-| To | You get |
-| --- | --- |
-| Complete | Names, fields, modules, contracts, snippets. Adds the `use` line |
-| Symbols | Type `\to` and a space for `→`, or pick one by name |
-| Go to | Definition, type, implementations, any symbol, next `todo!()` |
-| Find | References, callers and calls |
-| Rename | Preview, with doubtful places unticked. `mod` lines follow moved files |
-| Fix | Missing `use`, misspelt names |
-| Lint | Promises that say nothing, contradicting `requires`, `unsafe`, axioms, open proofs |
-| Read | Colours for Rattle and AnTT, parameter names, outline, keywords explained on hover |
-| Fold | Any block, or all contracts and proofs at once |
+| To       | You get                                                                            |
+| -------- | ---------------------------------------------------------------------------------- |
+| Complete | Names, fields, modules, contracts, snippets. Adds the `use` line                   |
+| Symbols  | Type `\to` and a space for `→`, or pick one by name                                |
+| Go to    | Definition, type, implementations, any symbol, next `todo!()`                      |
+| Find     | References, callers and calls                                                      |
+| Rename   | Preview, with doubtful places unticked. `mod` lines follow moved files             |
+| Fix      | Missing `use`, misspelt names                                                      |
+| Lint     | Promises that say nothing, contradicting `requires`, `unsafe`, axioms, open proofs |
+| Read     | Colours for Rattle and AnTT, parameter names, outline, keywords explained on hover |
+| Fold     | Any block, or all contracts and proofs at once                                     |
 
 ## Prove, run and test
 
 These need the compiler. The extension can install it and pin its version.
 
-![Goals beside the code: one that fails with the value that breaks it, one open](https://github.com/rattlery/editors/raw/HEAD/vscode/media/goals.png)
+![The Rattlery side bar with project, packages, contracts and goals, next to code with one function that fails on a named value and one open goal](https://github.com/rattlery/editors/raw/HEAD/vscode/media/goals.png)
 
 - Check on save or on demand, with errors on their lines.
 - The Goals view follows your cursor and shows the known facts. Pin a goal, or copy a proof template.
@@ -61,7 +61,7 @@ These need the compiler. The extension can install it and pin its version.
 
 ## Packages
 
-![The package page of hex 0.3.4 beside the code that uses it](https://github.com/rattlery/editors/raw/HEAD/vscode/media/package-page.png)
+![The package page of hex 0.3.4 beside the code that uses it: its licence, the proofs the hub states, its log receipt and a contract](https://github.com/rattlery/editors/raw/HEAD/vscode/media/package-page.png)
 
 - Search by name, or by what a contract says.
 - See the proof state, and what else comes along, before you add.
