@@ -155,6 +155,19 @@ test('what a page offers is behind one button', async () => {
   );
 });
 
+test('a redraw changes the page without bringing it to the front', async () => {
+  await openPackage();
+  const [panel] = fake.panels;
+  assert.ok(panel);
+  const before = panel.revealed;
+  file('view.page.hex@1.2.0.json', { title: 'github.com/rattlery/hex', markdown: 'Read now.' });
+  await commands.executeCommand('rattlery.refreshView');
+  await until(() => panel.webview.html.includes('Read now.'));
+  assert.equal(panel.revealed, before);
+  await openPackage();
+  assert.equal(panel.revealed, before + 1);
+});
+
 test('a hostile page runs nothing and loads nothing', async () => {
   file('view.page.hostile.json', { title: 'hostile', markdown: hostile });
   await commands.executeCommand('rattlery.openPage', { id: 'page', node: 'hostile' });

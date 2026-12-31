@@ -61,6 +61,7 @@ export const ViewColumn = { Active: -1 };
 export const TextEditorRevealType = { InCenterIfOutsideViewport: 2 };
 
 export interface Panel {
+  revealed: number;
   title: string;
   readonly options: unknown;
   readonly webview: { html: string };

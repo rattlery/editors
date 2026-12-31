@@ -152,13 +152,17 @@ export class Pages implements vscode.Disposable {
     this.session = session;
   }
 
-  public async open(ask: ViewAsk): Promise<void> {
+  public async open(ask: ViewAsk, front = true): Promise<void> {
     try {
       const page = await askView(this.session, ask);
       const html = await render(page, ask);
+      // A page closed during its redraw stays closed.
+      if (!front && this.panel === undefined) {
+        return;
+      }
       this.shown = ask;
       this.page = page;
-      this.show(page.title, html);
+      this.show(page.title, html, front);
     } catch (error) {
       await vscode.window.showErrorMessage(said(error));
     }
@@ -182,7 +186,7 @@ export class Pages implements vscode.Disposable {
 
   public async refresh(): Promise<void> {
     if (this.shown !== undefined) {
-      await this.open(this.shown);
+      await this.open(this.shown, false);
     }
   }
 
@@ -190,7 +194,7 @@ export class Pages implements vscode.Disposable {
     this.panel?.dispose();
   }
 
-  private show(title: string, html: string): void {
+  private show(title: string, html: string, front: boolean): void {
     if (this.panel === undefined) {
       this.panel = vscode.window.createWebviewPanel(
         'rattlery.page',
@@ -206,6 +210,8 @@ export class Pages implements vscode.Disposable {
     }
     this.panel.title = title;
     this.panel.webview.html = html;
-    this.panel.reveal();
+    if (front) {
+      this.panel.reveal();
+    }
   }
 }
