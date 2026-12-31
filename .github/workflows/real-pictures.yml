@@ -1,8 +1,6 @@
 name: real pictures
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/real-pictures]
 permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
