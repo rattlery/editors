@@ -67,10 +67,16 @@ export const language = async (document: vscode.TextDocument): Promise<void> => 
   await until(
     'the diagnostics',
     () => vscode.languages.getDiagnostics(document.uri).length === 2,
-  ).catch((error: unknown) => {
-    process.stdout.write(`${JSON.stringify(vscode.languages.getDiagnostics(document.uri))}\n`);
-    process.stdout.write(logged(process.env['E2E_EXTENSION'] ?? '').slice(0, 6000));
-    throw error;
+  ).catch(() => {
+    const seen = logged(process.env['E2E_EXTENSION'] ?? '')
+      .split('\n')
+      .map(
+        (line) =>
+          `${line.slice(0, 60)} ${/"rootUri":"[^"]*"|"others":\[[^\]]*\]|"uri":"[^"]*"/gu[Symbol.match](line)?.join(' ') ?? ''}`,
+      );
+    assert.fail(
+      `${JSON.stringify(vscode.languages.getDiagnostics(document.uri))} ${seen.join(' | ')}`,
+    );
   });
   await hover(document);
   await completion(document);
