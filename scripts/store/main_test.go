@@ -17,7 +17,10 @@ import (
 	"github.com/rattlery/editors/scripts/internal/release"
 )
 
-const npx = "npx"
+const (
+	npx    = "npx"
+	pinned = "v0.24.0"
+)
 
 var errDown = errors.New("down")
 
@@ -28,7 +31,7 @@ func world(t *testing.T, key hybrid.Signer, published *[]string) release.Runner 
 
 	var sums strings.Builder
 
-	for _, name := range append(release.Packages("0.1.0"), release.SPDXName) {
+	for _, name := range append(release.Packages("0.1.0", pinned), release.SPDXName) {
 		assets[name] = []byte(name)
 		sum := sha256.Sum256(assets[name])
 		fmt.Fprintf(&sums, "%s  %s\n", hex.EncodeToString(sum[:]), name)
@@ -88,12 +91,19 @@ func TestStorePublishesOnlyTheSignedFiles(t *testing.T) {
 
 	var published []string
 
-	err = publish(t.Context(), world(t, key, &published), other.Public(), t.TempDir(), "v0.1.0")
+	err = publish(
+		t.Context(),
+		world(t, key, &published),
+		other.Public(),
+		t.TempDir(),
+		pinned,
+		"v0.1.0",
+	)
 	if !errors.Is(err, release.ErrRefused) || len(published) != 0 {
 		t.Fatalf("another key: %v, published %v", err, published)
 	}
 
-	err = publish(t.Context(), world(t, key, &published), key.Public(), tools(t), "v0.1.0")
+	err = publish(t.Context(), world(t, key, &published), key.Public(), tools(t), pinned, "v0.1.0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,9 +131,9 @@ func tools(t *testing.T) string {
 	return dir
 }
 
-// uploads are the five packages as a store gets them, the plain one last.
+// uploads are the packages as a store gets them, the plain one last.
 func uploads(store string) []string {
-	packages := release.Packages("0.1.0")
+	packages := release.Packages("0.1.0", pinned)
 	out := make([]string, 0, len(packages))
 
 	for _, name := range append(packages[1:], packages[0]) {
@@ -174,7 +184,7 @@ func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
 				return inner(ctx, dir, program, args...)
 			}
 
-			err := publish(t.Context(), run, key.Public(), tools(t), "v0.1.0")
+			err := publish(t.Context(), run, key.Public(), tools(t), pinned, "v0.1.0")
 			if !errors.Is(err, errDown) || !slices.Equal(published, one.want) {
 				t.Fatalf("%v, published %v", err, published)
 			}

@@ -3,6 +3,7 @@ import { projectFolder } from '../packages';
 import { ask } from './ask';
 import { newProject } from './create';
 import { canProve } from '../proofs';
+import { sayError } from '../compiler';
 import type { Session } from '../session';
 import { reopenElsewhere } from './reopen';
 
@@ -60,15 +61,16 @@ const failed = async ({ error }: Failed): Promise<boolean> => {
   if (error === undefined) {
     return false;
   }
-  await vscode.window.showErrorMessage([error.message, error.fix].filter(Boolean).join(' '));
+  await sayError([error.message, error.fix].filter(Boolean).join(' '));
   return true;
 };
 
-const report = async (session: Session, reply: Said | undefined): Promise<void> => {
-  if (reply !== undefined) {
-    session.show(reply.lines ?? []);
-    await failed(reply);
+const report = async (session: Session, reply: Said | undefined): Promise<boolean> => {
+  if (reply === undefined) {
+    return false;
   }
+  session.show(reply.lines ?? []);
+  return !(await failed(reply));
 };
 
 const runDoctor = async (session: Session): Promise<void> => {
@@ -87,8 +89,24 @@ const afterYes = async (
   }
 };
 
-const installToolchain = async (session: Session): Promise<void> => {
+// The button on an error is the yes, so it is not asked for again.
+const installNow = async (session: Session): Promise<void> => {
+  const folder = await openProject();
+  if (folder === undefined) {
+    return;
+  }
+  const reply = await ask<Said>(session, 'toolchainInstall', { folder });
+  if (await report(session, reply)) {
+    await vscode.window.showInformationMessage('The compiler is installed. Run that again.');
+  }
+};
+
+const installToolchain = async (session: Session, agreed?: unknown): Promise<void> => {
   if (canProve(process.platform, process.arch)) {
+    if (agreed === true) {
+      await installNow(session);
+      return;
+    }
     await afterYes(session, {
       name: 'toolchainInstall',
       question: 'Download and install the Rattle toolchain for this folder?',
@@ -222,7 +240,9 @@ const setUpCi = async (session: Session): Promise<void> => {
   }
 };
 
-export const projectCommands: Readonly<Record<string, (session: Session) => Promise<void>>> = {
+export const projectCommands: Readonly<
+  Record<string, (session: Session, argument?: unknown) => Promise<void>>
+> = {
   newProject,
   runDoctor,
   installToolchain,

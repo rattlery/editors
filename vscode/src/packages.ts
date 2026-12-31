@@ -8,6 +8,7 @@ import {
   type SearchReply,
   serverCommands,
 } from './contract';
+import { sayError } from './compiler';
 import { list } from './list';
 import { sayDone } from './said';
 import type { Session } from './session';
@@ -49,7 +50,7 @@ const settle = async <T>(outcome: Outcome<T>): Promise<T | undefined> => {
     return undefined;
   }
   if ('failure' in outcome) {
-    await vscode.window.showErrorMessage(outcome.failure);
+    await sayError(outcome.failure);
     return undefined;
   }
   return outcome.reply;

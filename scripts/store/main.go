@@ -43,14 +43,19 @@ func start(ctx context.Context, args []string) error {
 		return fmt.Errorf("store: %w", err)
 	}
 
-	return publish(ctx, release.Run, key, filepath.Join(root, "vscode"), args[0])
+	pinned, err := release.Pin(root)
+	if err != nil {
+		return fmt.Errorf("store: %w", err)
+	}
+
+	return publish(ctx, release.Run, key, filepath.Join(root, "vscode"), pinned, args[0])
 }
 
 func publish(
 	ctx context.Context,
 	run release.Runner,
 	key hybrid.PublicKey,
-	tools, tag string,
+	tools, pinned, tag string,
 ) error {
 	err := release.CheckTag(tag)
 	if err != nil {
@@ -64,7 +69,7 @@ func publish(
 
 	defer func() { _ = os.RemoveAll(dir) }() //nolint:errcheck // only downloads are in it
 
-	packages := release.Packages(tag[1:])
+	packages := release.Packages(tag[1:], pinned)
 	// The plain package carries no rtly, so it goes last: a stop half way leaves no user with it alone.
 	ordered := append(slices.Clone(packages[1:]), packages[0])
 	files := append([]string{release.SPDXName}, packages...)

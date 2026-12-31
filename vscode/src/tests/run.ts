@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
+import { needsCompiler, sayError } from '../compiler';
 import { type RunTestsAsk, type Test, methods } from '../contract';
 
 export type Listener = (test: Test) => void;
@@ -91,7 +92,11 @@ export class Run {
     if (this.token.isCancellationRequested) {
       return;
     }
-    const message = new vscode.TestMessage(error instanceof Error ? error.message : String(error));
+    const text = error instanceof Error ? error.message : String(error);
+    if (needsCompiler(text)) {
+      sayError(text).catch(() => undefined);
+    }
+    const message = new vscode.TestMessage(text);
     for (const item of waiting.values()) {
       this.run.errored(item, message);
     }

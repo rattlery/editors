@@ -5,7 +5,7 @@ import { projectCommands } from './project';
 import { reopenElsewhere } from './reopen';
 
 const start = (context: vscode.ExtensionContext, session: Session): void => {
-  const commands: Readonly<Record<string, () => unknown>> = {
+  const commands: Readonly<Record<string, (argument?: unknown) => unknown>> = {
     openGuide: async () =>
       vscode.commands.executeCommand(
         'workbench.action.openWalkthrough',
@@ -15,7 +15,7 @@ const start = (context: vscode.ExtensionContext, session: Session): void => {
     ...Object.fromEntries(
       Object.entries(projectCommands).map(([name, run]) => [
         name,
-        async (): Promise<void> => run(session),
+        async (argument?: unknown): Promise<void> => run(session, argument),
       ]),
     ),
   };

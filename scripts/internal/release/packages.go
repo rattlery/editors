@@ -1,5 +1,11 @@
 package release
 
+import (
+	"strings"
+
+	"golang.org/x/mod/semver"
+)
+
 // Target is one of the packages that carry rtly.
 type Target struct {
 	// Name is the store's name for the platform.
@@ -10,16 +16,38 @@ type Target struct {
 	Binary string
 }
 
-func Targets() []Target {
-	return []Target{
+// Targets are the packages of an editors release that carries this rtly.
+func Targets(rtly string) []Target {
+	targets := []Target{
 		{Name: "linux-x64", Archive: "rtly_linux_amd64.tar.gz", Binary: rtlyName},
 		{Name: "linux-arm64", Archive: "rtly_linux_arm64.tar.gz", Binary: rtlyName},
 		{Name: "darwin-arm64", Archive: "rtly_darwin_arm64.tar.gz", Binary: rtlyName},
 		{Name: "win32-x64", Archive: "rtly_windows_amd64.zip", Binary: "rtly.exe"},
 	}
+
+	if semver.Compare(rtly, firstWindowsARM) >= 0 {
+		targets = append(targets,
+			Target{Name: "win32-arm64", Archive: "rtly_windows_arm64.zip", Binary: "rtly.exe"})
+	}
+
+	return targets
 }
 
-const rtlyName = "rtly"
+// Pin is the tag of the rtly that the repository in root bundles.
+func Pin(root string) (string, error) {
+	pinned, err := Read(root, "rtly.version")
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(string(pinned)), nil
+}
+
+const (
+	rtlyName = "rtly"
+	// The first rtly release with a program for Windows on ARM64.
+	firstWindowsARM = "v0.24.0"
+)
 
 const SPDXName = "editors.spdx.json"
 
@@ -32,13 +60,14 @@ func VSIXName(version, target string) string {
 	return "rattlery-" + target + "-" + version + ".vsix"
 }
 
-// Packages are the five packages of one version.
-func Packages(version string) []string {
-	names := make([]string, 0, len(Targets())+1)
+// Packages are the packages of one version with this rtly inside, the plain one first.
+func Packages(version, rtly string) []string {
+	targets := Targets(rtly)
+	names := make([]string, 0, len(targets)+1)
 
 	names = append(names, VSIXName(version, ""))
 
-	for _, target := range Targets() {
+	for _, target := range targets {
 		names = append(names, VSIXName(version, target.Name))
 	}
 
