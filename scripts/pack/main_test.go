@@ -121,7 +121,7 @@ func windowsBinary(dir string) []byte {
 	return data
 }
 
-func setup(t *testing.T) (*world, packer) {
+func setup(t *testing.T, pinned string) (*world, packer) {
 	t.Helper()
 
 	_, key, err := hybrid.Generate()
@@ -133,14 +133,14 @@ func setup(t *testing.T) (*world, packer) {
 
 	var sums strings.Builder
 
-	for _, target := range release.Targets() {
+	for _, target := range release.Targets(pinned) {
 		data := archive(t, target)
 		env.assets[target.Archive] = data
 		sum := sha256.Sum256(data)
 		fmt.Fprintf(&sums, "%s  %s\n", hex.EncodeToString(sum[:]), target.Archive)
 	}
 
-	envelope, err := core.Sign(key, "v0.19.0", []byte(sums.String()))
+	envelope, err := core.Sign(key, pinned, []byte(sums.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func setup(t *testing.T) (*world, packer) {
 	root := t.TempDir()
 
 	for name, text := range map[string]string{
-		"rtly.version": "v0.19.0\n", filepath.Join("vscode", "package.json"): `{"version":"0.1.0"}`,
+		"rtly.version": pinned + "\n", filepath.Join("vscode", "package.json"): `{"version":"0.1.0"}`,
 	} {
 		path := filepath.Join(root, name)
 
@@ -167,42 +167,60 @@ func setup(t *testing.T) (*world, packer) {
 	return env, packer{run: env.run, key: key.Public(), root: root, host: "linux/amd64"}
 }
 
-func TestPackBuildsFivePackagesEachWithItsOwnRtly(t *testing.T) {
+func TestPackBuildsEveryPackageWithItsOwnRtly(t *testing.T) {
 	t.Parallel()
 
-	env, job := setup(t)
+	for pinned, extra := range map[string][]string{"v0.23.0": nil, "v0.24.0": {"win32-arm64"}} {
+		t.Run(pinned, func(t *testing.T) {
+			t.Parallel()
+			packsEveryTarget(t, pinned, extra)
+		})
+	}
+}
+
+func packsEveryTarget(t *testing.T, pinned string, extra []string) {
+	t.Helper()
+
+	env, job := setup(t, pinned)
 
 	err := job.vsix(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := []string{
-		"rattlery-linux-x64-0.1.0.vsix",
-		"rattlery-linux-arm64-0.1.0.vsix",
-		"rattlery-darwin-arm64-0.1.0.vsix",
-		"rattlery-win32-x64-0.1.0.vsix",
-		"rattlery-0.1.0.vsix",
+	targets := slices.Concat(
+		[]string{"linux-x64", "linux-arm64", "darwin-arm64", "win32-x64"}, extra)
+	want := make([]string, 0, len(targets)+1)
+
+	for _, target := range targets {
+		want = append(want, "rattlery-"+target+"-0.1.0.vsix")
 	}
+
+	want = append(want, "rattlery-0.1.0.vsix")
+	staged := slices.Concat(targets, []string{""})
+
 	if !slices.Equal(env.packed, want) {
 		t.Fatalf("packed %v", env.packed)
 	}
 
-	if !slices.Equal(
-		env.staged,
-		[]string{"linux-x64", "linux-arm64", "darwin-arm64", "win32-x64", ""},
-	) {
+	if !slices.Equal(env.staged, staged) {
 		t.Fatalf("staged %q", env.staged)
 	}
 
-	for _, name := range append(want, release.SPDXName) {
-		err = os.WriteFile(filepath.Join(job.root, "dist", name), []byte(name), 0o600)
+	sumsEveryFile(t, job, append(want, release.SPDXName))
+}
+
+func sumsEveryFile(t *testing.T, job packer, names []string) {
+	t.Helper()
+
+	for _, name := range names {
+		err := os.WriteFile(filepath.Join(job.root, "dist", name), []byte(name), 0o600)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	err = job.sums()
+	err := job.sums()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +231,7 @@ func TestPackBuildsFivePackagesEachWithItsOwnRtly(t *testing.T) {
 	}
 
 	listed, err := core.ParseSums(sums)
-	if err != nil || len(listed) != 6 {
+	if err != nil || len(listed) != len(names) {
 		t.Fatalf("sums %v %v", listed, err)
 	}
 }
@@ -239,7 +257,7 @@ func TestPackStopsBeforeAnyPackage(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			env, job := setup(t)
+			env, job := setup(t, "v0.19.0")
 			spoil(env, &job)
 
 			err := job.vsix(t.Context())

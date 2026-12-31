@@ -1,6 +1,6 @@
 // Command pack builds the VS Code packages with a verified rtly inside, and the checksums of a release.
 //
-//	pack vsix            build the five packages into dist/
+//	pack vsix            build the packages into dist/
 //	pack sums            write dist/checksums.txt
 package main
 
@@ -93,15 +93,15 @@ func (p packer) version() (string, error) {
 
 // rtly downloads and verifies the pinned release and returns its tag and the folder with the archives.
 func (p packer) rtly(ctx context.Context, dir string) (string, error) {
-	pinned, err := os.ReadFile(filepath.Join(p.root, "rtly.version"))
+	tag, err := release.Pin(p.root)
 	if err != nil {
-		return "", fmt.Errorf("rtly.version: %w", err)
+		return "", fmt.Errorf("pack: %w", err)
 	}
 
-	tag := strings.TrimSpace(string(pinned))
-	archives := make([]string, 0, len(release.Targets()))
+	targets := release.Targets(tag)
+	archives := make([]string, 0, len(targets))
 
-	for _, target := range release.Targets() {
+	for _, target := range targets {
 		archives = append(archives, target.Archive)
 	}
 
@@ -147,7 +147,7 @@ func (p packer) vsix(ctx context.Context) error {
 
 	bin := filepath.Join(p.root, "vscode", "bin")
 
-	for _, target := range release.Targets() {
+	for _, target := range release.Targets(tag) {
 		err = p.target(
 			ctx,
 			downloads,
@@ -262,9 +262,14 @@ func (p packer) sums() error {
 
 	dist := filepath.Join(p.root, "dist")
 
+	tag, err := release.Pin(p.root)
+	if err != nil {
+		return fmt.Errorf("sums: %w", err)
+	}
+
 	var lines strings.Builder
 
-	for _, name := range append(release.Packages(version), release.SPDXName) {
+	for _, name := range append(release.Packages(version, tag), release.SPDXName) {
 		data, readErr := release.Read(dist, name)
 		if readErr != nil {
 			return fmt.Errorf("sums: %w", readErr)

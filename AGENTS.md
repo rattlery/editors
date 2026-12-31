@@ -10,7 +10,7 @@ Editor packages for `rtly lsp`.
 | zed/ | The Zed extension, Rust built to wasm. It only starts `rtly lsp`. |
 | grammar/ | Rattle and AnTT grammars, copied. NOTICE names the source commit. Never edit them here. |
 | rtly.version | The one pin of the bundled rtly. |
-| scripts/ | pack (five packages from a verified rtly) and store (publish a signed release). |
+| scripts/ | pack (the packages from a verified rtly) and store (publish a signed release). |
 | tests/ | standin, a fake rtly for the tests, and sample projects. |
 
 ## Commands

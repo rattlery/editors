@@ -15,7 +15,7 @@ For goals and errors in your own code, keep your Rattle language extension.
 
 Open your project folder, trust it and run **Rattlery: Add package**. Single files get highlighting only.
 
-[rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, install rtly 0.23.0 or newer.
+[rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64, arm64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, install rtly 0.23.0 or newer.
 
 ## Privacy and licence
 
