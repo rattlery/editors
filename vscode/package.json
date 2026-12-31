@@ -2,13 +2,13 @@
   "name": "rattlery",
   "displayName": "Rattle Packages and Proofs (Rattlery)",
   "publisher": "rattlery",
-  "description": "See what a Rattle package call promises and if it is proved. Completion, rename, goals, tests and packages.",
+  "description": "See what each Rattle call promises and whether it is proved. In Rattle, functions state what they need and give back, and the compiler proves it.",
   "version": "0.1.0",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rattlery/editors.git"
+    "url": "https://github.com/rattlery/editors"
   },
   "homepage": "https://rattlery.dev",
   "bugs": {
@@ -24,34 +24,15 @@
   "keywords": [
     "rattle",
     "rattle-lang",
-    "rattle language",
-    "rattle syntax",
     "antt",
-    "rt",
-    "proof",
     "proofs",
     "contracts",
     "formal verification",
-    "verification",
-    "language server",
-    "completion",
-    "syntax highlighting",
-    "rename",
-    "go to definition",
-    "linter",
-    "goals",
     "theorem prover",
-    "testing",
-    "packages",
     "package manager",
-    "dependencies",
-    "registry",
     "rtly",
     "rattlery",
-    "mcp",
-    "ai agents",
-    "sbom",
-    "snippets"
+    "mcp"
   ],
   "galleryBanner": {
     "color": "#15231d",
