@@ -10,6 +10,7 @@ import {
   serverCommand,
   settingsSection,
 } from './contract';
+import { sayError } from './compiler';
 import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
 import { commandName, sayDone } from './said';
@@ -66,7 +67,7 @@ const answered = async (
   }
   output.appendLine(`rtly ${command}: ${JSON.stringify(reply, undefined, indent)}`);
   if (reply.error !== undefined) {
-    await vscode.window.showErrorMessage(reply.error.message);
+    await sayError(reply.error.message, reply.error.compiler);
   } else if (args.dryRun !== true) {
     await sayDone(output, { command, args, reply });
   }
@@ -93,7 +94,7 @@ const relay = async (
   } catch (error) {
     log(error);
     const message = error instanceof Error ? error.message : String(error);
-    Promise.resolve(vscode.window.showErrorMessage(message)).catch(log);
+    sayError(message).catch(log);
     return undefined;
   }
 };

@@ -82,6 +82,57 @@ test('the workflow is shown before it is written', async () => {
   assert.deepEqual(sent().slice(before), ['ciPreview', 'ciPreview', 'ciWrite']);
 });
 
+const noCompiler = (message: string, compiler?: unknown): void => {
+  writeFileSync(
+    path.join(extensionDir, 'bin', 'reply.vendor.json'),
+    JSON.stringify({ error: { message, compiler } }),
+  );
+};
+
+const onPlatform = async (platform: string, step: () => Promise<void>): Promise<void> => {
+  const real = { platform: process.platform, arch: process.arch };
+  Object.defineProperties(process, { platform: { value: platform }, arch: { value: 'x64' } });
+  try {
+    await step();
+  } finally {
+    Object.defineProperties(process, {
+      platform: { value: real.platform },
+      arch: { value: real.arch },
+    });
+  }
+};
+
+const shown = (message: string): unknown[] | undefined =>
+  fake.asked.find(([said]) => said === message);
+
+test('where rtly has no compiler, one button installs it without asking again', async () => {
+  noCompiler('nothing to build with', {});
+  const before = sent().length;
+  await onPlatform('linux', async () => {
+    await run('vendor', 'Copy', 'Install compiler');
+    await until(() =>
+      fake.asked.some(([said]) => said === 'The compiler is installed. Run that again.'),
+    );
+  });
+  assert.deepEqual(shown('nothing to build with'), ['nothing to build with', 'Install compiler']);
+  assert.deepEqual(sent().slice(before), ['vendor', 'toolchainInstall']);
+});
+
+test('no button where the machine or the folder cannot take the compiler', async () => {
+  const line = 'No Rattle toolchain yet: run `rtly toolchain install`.';
+  noCompiler(line);
+  const offered = async (platform: string): Promise<unknown[] | undefined> => {
+    fake.asked.length = 0;
+    await onPlatform(platform, async () => run('vendor', 'Copy'));
+    return shown(line);
+  };
+  assert.deepEqual(await offered('linux'), [line, 'Install compiler']);
+  assert.deepEqual(await offered('win32'), [line]);
+  workspace.isTrusted = false;
+  assert.deepEqual(await offered('linux'), [line]);
+  workspace.isTrusted = true;
+});
+
 test('an rtly without these commands gets one plain sentence', async () => {
   writeFileSync(
     path.join(extensionDir, 'bin', 'standin.json'),

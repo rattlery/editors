@@ -8,6 +8,7 @@ import {
   type SearchReply,
   serverCommands,
 } from './contract';
+import { sayError } from './compiler';
 import { list } from './list';
 import { sayDone } from './said';
 import type { Session } from './session';
@@ -42,14 +43,15 @@ interface Call {
   readonly args: CommandArgs;
 }
 
-type Outcome<T> = { readonly reply: T } | { readonly failure: string } | undefined;
+type Outcome<T> =
+  { readonly reply: T } | { readonly failure: string; readonly compiler?: unknown } | undefined;
 
 const settle = async <T>(outcome: Outcome<T>): Promise<T | undefined> => {
   if (outcome === undefined) {
     return undefined;
   }
   if ('failure' in outcome) {
-    await vscode.window.showErrorMessage(outcome.failure);
+    await sayError(outcome.failure, outcome.compiler);
     return undefined;
   }
   return outcome.reply;
@@ -244,7 +246,10 @@ export class Packages {
         token,
       );
       this.output.appendLine(`rtly ${command}: ${JSON.stringify(reply, undefined, indent)}`);
-      return reply.error === undefined ? { reply } : { failure: reply.error.message };
+      if (reply.error === undefined) {
+        return { reply };
+      }
+      return { failure: reply.error.message, compiler: reply.error.compiler };
     } catch (error) {
       return token.isCancellationRequested
         ? undefined
