@@ -119,7 +119,6 @@ export interface Failure {
   readonly code: string;
   readonly message: string;
   readonly exit: number;
-  readonly compiler?: unknown;
 }
 
 export interface Updated {

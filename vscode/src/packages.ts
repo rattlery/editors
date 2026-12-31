@@ -43,15 +43,14 @@ interface Call {
   readonly args: CommandArgs;
 }
 
-type Outcome<T> =
-  { readonly reply: T } | { readonly failure: string; readonly compiler?: unknown } | undefined;
+type Outcome<T> = { readonly reply: T } | { readonly failure: string } | undefined;
 
 const settle = async <T>(outcome: Outcome<T>): Promise<T | undefined> => {
   if (outcome === undefined) {
     return undefined;
   }
   if ('failure' in outcome) {
-    await sayError(outcome.failure, outcome.compiler);
+    await sayError(outcome.failure);
     return undefined;
   }
   return outcome.reply;
@@ -246,10 +245,7 @@ export class Packages {
         token,
       );
       this.output.appendLine(`rtly ${command}: ${JSON.stringify(reply, undefined, indent)}`);
-      if (reply.error === undefined) {
-        return { reply };
-      }
-      return { failure: reply.error.message, compiler: reply.error.compiler };
+      return reply.error === undefined ? { reply } : { failure: reply.error.message };
     } catch (error) {
       return token.isCancellationRequested
         ? undefined

@@ -67,7 +67,7 @@ const answered = async (
   }
   output.appendLine(`rtly ${command}: ${JSON.stringify(reply, undefined, indent)}`);
   if (reply.error !== undefined) {
-    await sayError(reply.error.message, reply.error.compiler);
+    await sayError(reply.error.message);
   } else if (args.dryRun !== true) {
     await sayDone(output, { command, args, reply });
   }

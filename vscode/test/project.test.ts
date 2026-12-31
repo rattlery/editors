@@ -82,10 +82,10 @@ test('the workflow is shown before it is written', async () => {
   assert.deepEqual(sent().slice(before), ['ciPreview', 'ciPreview', 'ciWrite']);
 });
 
-const noCompiler = (message: string, compiler?: unknown): void => {
+const noCompiler = (message: string): void => {
   writeFileSync(
     path.join(extensionDir, 'bin', 'reply.vendor.json'),
-    JSON.stringify({ error: { message, compiler } }),
+    JSON.stringify({ error: { message } }),
   );
 };
 
@@ -106,7 +106,8 @@ const shown = (message: string): unknown[] | undefined =>
   fake.asked.find(([said]) => said === message);
 
 test('where rtly has no compiler, one button installs it without asking again', async () => {
-  noCompiler('nothing to build with', {});
+  const missing = 'No Rattle compiler was found. Run rtly toolchain install.';
+  noCompiler(missing);
   const before = sent().length;
   await onPlatform('linux', async () => {
     await run('vendor', 'Copy', 'Install compiler');
@@ -114,7 +115,7 @@ test('where rtly has no compiler, one button installs it without asking again', 
       fake.asked.some(([said]) => said === 'The compiler is installed. Run that again.'),
     );
   });
-  assert.deepEqual(shown('nothing to build with'), ['nothing to build with', 'Install compiler']);
+  assert.deepEqual(shown(missing), [missing, 'Install compiler']);
   assert.deepEqual(sent().slice(before), ['vendor', 'toolchainInstall']);
 });
 
@@ -131,6 +132,32 @@ test('no button where the machine or the folder cannot take the compiler', async
   workspace.isTrusted = false;
   assert.deepEqual(await offered('linux'), [line]);
   workspace.isTrusted = true;
+});
+
+test('a button for a script and an agent, none for one who uses only their own compiler', async () => {
+  const texts: readonly (readonly [string, boolean])[] = [
+    [
+      "no Rattle compiler was found. Run rtly toolchain install to get Rattlery's build, or set RATTLE_HOME to your own build.\nOn throwaway machines such as CI, set RTLY_DOWNLOAD_COMPILER=1 instead.",
+      true,
+    ],
+    [
+      "no Rattle compiler was found. Ask your user which they want, then do it:\n1. (recommended) Rattlery's prebuilt compiler: rtly toolchain install.",
+      true,
+    ],
+    ['no compiler of your own was found: set RATTLE_HOME to your Rattle build', false],
+    [
+      'rtly is set to use only your own compiler, so it downloads none: set RATTLE_HOME to your build',
+      false,
+    ],
+  ];
+  await onPlatform('linux', async () => {
+    for (const [text, offered] of texts) {
+      noCompiler(text);
+      fake.asked.length = 0;
+      await run('vendor', 'Copy');
+      assert.deepEqual(shown(text), offered ? [text, 'Install compiler'] : [text]);
+    }
+  });
 });
 
 test('an rtly without these commands gets one plain sentence', async () => {

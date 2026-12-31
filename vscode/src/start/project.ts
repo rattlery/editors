@@ -8,11 +8,7 @@ import type { Session } from '../session';
 import { reopenElsewhere } from './reopen';
 
 interface Failed {
-  readonly error?: {
-    readonly message: string;
-    readonly fix?: string;
-    readonly compiler?: unknown;
-  };
+  readonly error?: { readonly message: string; readonly fix?: string };
 }
 
 interface Said extends Failed {
@@ -65,7 +61,7 @@ const failed = async ({ error }: Failed): Promise<boolean> => {
   if (error === undefined) {
     return false;
   }
-  await sayError([error.message, error.fix].filter(Boolean).join(' '), error.compiler);
+  await sayError([error.message, error.fix].filter(Boolean).join(' '));
   return true;
 };
 
