@@ -47,7 +47,11 @@ const uri = Uri.file(project).toString();
 after(deactivate);
 
 test('nothing is asked until a view is shown', async () => {
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: {},
+  } as unknown as ExtensionContext);
   await until(() => seen(log).some((one) => one.method === 'initialized'));
   assert.deepEqual(asked(), []);
   assert.ok(fake.views.has('rattlery.packages'));

@@ -15,7 +15,11 @@ workspace.workspaceFolders = [{ uri: Uri.file(temp()), name: 'basic' }];
 after(deactivate);
 
 test('update with nothing ticked does nothing', async () => {
-  await activate({ extensionPath: extensionDir, subscriptions: [] } as unknown as ExtensionContext);
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: {},
+  } as unknown as ExtensionContext);
   await until(() => seen(log).some((one) => one.method === 'initialized'));
   fake.answers = [[]];
   await fake.commands.get('rattlery.updatePackages')?.();
