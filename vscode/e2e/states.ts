@@ -131,8 +131,10 @@ const checkedOnSave = async (page: Page): Promise<void> => {
   await press(page, 'Backspace');
   await press(page, 'Control+s');
   const checking = page.locator('.sidebar', { hasText: 'Checking.' });
-  await checking.waitFor();
+  // A warm check can end before it is seen.
+  await checking.waitFor().catch(() => undefined);
   await checking.waitFor({ state: 'hidden', timeout: 900_000 });
+  await page.locator('.sidebar', { hasText: 'Last checked' }).waitFor();
   await settle();
 };
 
