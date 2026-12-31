@@ -29,7 +29,8 @@ fake.others.push(
   other('some.go', 'go', './main.js'),
   {
     id: 'rattlery.rattlery',
-    extensionPath: extensionDir,
+    // VS Code on Windows spells this path unlike the context's.
+    extensionPath: extensionDir.toUpperCase(),
     packageJSON: { main: './x', contributes: { languages: [{ id: 'rattle' }] } },
   },
 );

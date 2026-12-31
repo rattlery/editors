@@ -28,10 +28,8 @@ const answers = (manifest: Manifest): boolean =>
   manifest.main !== undefined &&
   (manifest.contributes?.languages ?? []).some((language) => ours.includes(language.id ?? ''));
 
-const othersThan = (extensionPath: string): vscode.Extension<unknown>[] =>
-  vscode.extensions.all.filter(
-    (one) => one.extensionPath !== extensionPath && answers(manifestOf(one)),
-  );
+const othersThan = (own: string): vscode.Extension<unknown>[] =>
+  vscode.extensions.all.filter((one) => one.id !== own && answers(manifestOf(one)));
 
 const useForAll = async (): Promise<void> => {
   const folders = vscode.workspace.workspaceFolders ?? [];
@@ -72,7 +70,7 @@ const watch = (context: vscode.ExtensionContext, names: readonly string[]): vsco
 };
 
 const start = (context: vscode.ExtensionContext, session: Session): void => {
-  const others = othersThan(context.extensionPath);
+  const others = othersThan(context.extension.id);
   session.others = others.map((one) => one.id);
   context.subscriptions.push(vscode.commands.registerCommand('rattlery.useForAll', useForAll));
   if (others.length > 0) {
