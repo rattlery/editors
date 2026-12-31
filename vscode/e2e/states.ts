@@ -138,6 +138,18 @@ const checkedOnSave = async (page: Page): Promise<void> => {
   await settle();
 };
 
+// The server reads a proof state after the first hover asks for it.
+const readHover = async (page: Page, tries = 10): Promise<void> => {
+  await command(page, 'Show or Focus Hover');
+  if (
+    tries > 0 &&
+    (await page.locator('.monaco-hover', { hasText: 'still being read' }).isVisible())
+  ) {
+    await press(page, 'Escape');
+    await readHover(page, tries - 1);
+  }
+};
+
 export const real = (at: string): Window => ({
   ...store,
   folder: 'colours',
@@ -145,7 +157,7 @@ export const real = (at: string): Window => ({
   shots: {
     realHover: async (page: Page): Promise<void> => {
       await source(page, '29:8');
-      await command(page, 'Show or Focus Hover');
+      await readHover(page);
     },
     realGoals: async (page: Page): Promise<void> => {
       await source(page);
@@ -156,6 +168,11 @@ export const real = (at: string): Window => ({
     realPackage: async (page: Page): Promise<void> => {
       await source(page, '29:8');
       await packagePage(page);
+      // The page waits for the hub.
+      await page.locator('.tab', { hasText: 'hex' }).waitFor();
+      await settle();
+      await command(page, 'View: Move Editor into Next Group');
+      await press(page, 'Control+b');
     },
   },
 });

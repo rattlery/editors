@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 90
     env:
       RATTLE_HOME: ${{ github.workspace }}/rattle-src
+      # The server looks for a toolchain that rtly installed, unless told there is a local one.
+      RTLY_LOCAL_COMPILER: "1"
     permissions:
       contents: read
     steps:
