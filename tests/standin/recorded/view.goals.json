@@ -4,8 +4,7 @@
   "nodes": [
     {
       "id": "${root} 0",
-      "label": "n + n ≤ 4294967295",
-      "detail": "twice, breaks with n = 2147483648",
+      "label": "twice fails: n + n ≤ 4294967295 (n = 2147483648)",
       "icon": "error",
       "tip": "⊢ n + n ≤ 4294967295\nbreaks with n = 2147483648",
       "open": {
@@ -25,7 +24,7 @@
         {
           "title": "Copy",
           "command": "rattlery.copyGoal",
-          "args": "n + n ≤ 4294967295"
+          "args": "⊢ n + n ≤ 4294967295"
         },
         {
           "title": "Pin",
@@ -35,8 +34,7 @@
     },
     {
       "id": "${root} 1",
-      "label": "n * (n + 1) / 2 * 2 = n * (n + 1)",
-      "detail": "triangle",
+      "label": "triangle open: n * (n + 1) / 2 * 2 = n * (n + 1)",
       "icon": "circle-large-outline",
       "tip": "⊢ n * (n + 1) / 2 * 2 = n * (n + 1)",
       "open": {
@@ -56,7 +54,7 @@
         {
           "title": "Copy",
           "command": "rattlery.copyGoal",
-          "args": "n * (n + 1) / 2 * 2 = n * (n + 1)"
+          "args": "⊢ n * (n + 1) / 2 * 2 = n * (n + 1)"
         },
         {
           "title": "Pin",

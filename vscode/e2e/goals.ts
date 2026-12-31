@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 
 const attempts = 300;
 const pause = 100;
-const goal = 'n + n ≤ 4294967295';
+const goal = '⊢ n + n ≤ 4294967295';
 
 export const goals = async (): Promise<void> => {
   await vscode.env.clipboard.writeText('');

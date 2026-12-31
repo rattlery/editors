@@ -21,12 +21,13 @@ workspace.workspaceFolders = [{ uri: Uri.file(project), name: 'basic' }];
 const uri = Uri.file(path.join(project, 'lib.rt'));
 const open = editor(uri, 3);
 
-const marked = (icon: string, line: number): void => {
+const marked = (icon: string | undefined, line: number, tip?: string): void => {
   const at = { line, character: 0 };
   const node = {
     id: 'add_zero',
     label: 'add_zero',
     icon,
+    tip,
     open: { uri: uri.toString(), range: { start: at, end: at } },
   };
   writeFileSync(
@@ -67,7 +68,7 @@ const redrawnAfter = async (line: number): Promise<void> => {
 
 const labelled = (goal: Node): void => {
   const item = tree().getTreeItem(goal);
-  assert.equal(item.accessibilityInformation?.label, '0 + n = n, add_zero, open');
+  assert.equal(item.accessibilityInformation?.label, 'add_zero open: 0 + n = n');
   assert.equal(item.contextValue, 'rattlery.copyGoal rattlery.pinGoals');
 };
 
@@ -97,6 +98,17 @@ test('the status bar says what the marks of the open file say', async () => {
   await barSays('$(check) Rattlery: this file checked');
 });
 
+test('a function nothing is known about gets a neutral mark with its tip', async () => {
+  marked(undefined, 6, 'Not known while another promise fails.');
+  await run('refreshView');
+  await until(() => lines('unknown').length === 1);
+  assert.deepEqual([lines('unknown'), lines('checked')], [[6], []]);
+  assert.equal(
+    open.marks.get('unknown')?.[0]?.hoverMessage,
+    'Not known while another promise fails.',
+  );
+});
+
 test('the panel shows the goal at the cursor, with a label for a screen reader', async () => {
   await editors.activated.fire(open);
   await move(3);
@@ -120,7 +132,7 @@ test('a pinned panel stays, and copy takes the goal', async () => {
   await run('pinGoals');
   await run('copyGoal');
   await run('copyGoal', tree().shown.at(0));
-  assert.deepEqual(editors.clipboard, ['0 + n = n', '0 + n = n']);
+  assert.deepEqual(editors.clipboard, ['⊢ 0 + n = n', '⊢ 0 + n = n']);
 });
 
 test('marks leave the file to another Rattle extension, until Rattlery is set on', async () => {

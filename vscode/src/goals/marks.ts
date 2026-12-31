@@ -11,6 +11,7 @@ const states = [
   { state: 'open', icon: 'circle-large-outline', says: 'Open goal' },
   { state: 'failed', icon: 'error', says: 'Failed' },
   { state: 'changed', icon: 'history', says: 'Changed since the check' },
+  { state: 'unknown', icon: '', says: 'Not checked' },
 ] as const;
 
 // Another Rattle extension has the errors job until the user takes it back.
@@ -94,13 +95,13 @@ export class Marks implements vscode.Disposable {
         type,
         nodes.flatMap((node) => {
           const line = node.open?.range.start.line;
-          return node.icon !== icon || line === undefined
+          return (node.icon ?? '') !== icon || line === undefined
             ? []
             : [
                 // The whole line, so that pointing at it reads the mark's words.
                 {
                   range: new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER),
-                  hoverMessage: says,
+                  hoverMessage: icon === '' ? (node.tip ?? says) : says,
                 },
               ];
         }),
