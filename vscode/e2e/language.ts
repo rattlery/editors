@@ -49,8 +49,7 @@ const lenses = async (document: vscode.TextDocument): Promise<void> => {
     document.uri,
     Number.MAX_SAFE_INTEGER,
   );
-  assert.ok(found.some((lens) => lens.command?.title === '1 open goal'));
-  assert.ok(found.some((lens) => lens.command?.title === 'Test'));
+  assert.equal(found.filter((lens) => lens.command?.title === 'Test').length, 2);
 };
 
 const hints = async (document: vscode.TextDocument): Promise<void> => {

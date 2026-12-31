@@ -17,7 +17,7 @@
     },
     {
       "id": "ci",
-      "label": "Publish from CI",
+      "label": "Set up publishing from CI",
       "acts": [
         {
           "title": "Show the workflow",

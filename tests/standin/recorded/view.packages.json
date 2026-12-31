@@ -4,9 +4,9 @@
     {
       "id": "github.com/rattlery/hex",
       "label": "github.com/rattlery/hex",
-      "detail": "1.2.0",
-      "icon": "pass",
-      "tip": "Proof: re-checked\nLicence: Apache-2.0\nWhy it is here:\nthis project > github.com/rattlery/hex",
+      "detail": "1.2.0, disputed",
+      "icon": "circle-large-outline",
+      "tip": "Proof: proved by publisher, not re-checked (signed)\nLicence: Apache-2.0\nWhy it is here:\nthis project > github.com/rattlery/hex",
       "acts": [
         {
           "title": "Open the package page",
@@ -22,9 +22,7 @@
           "command": "rattlery.server.update",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/hex"
-            ]
+            "packages": ["github.com/rattlery/hex"]
           }
         },
         {
@@ -32,9 +30,7 @@
           "command": "rattlery.server.remove",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/hex"
-            ]
+            "packages": ["github.com/rattlery/hex"]
           }
         }
       ]
@@ -43,8 +39,8 @@
       "id": "github.com/rattlery/json",
       "label": "github.com/rattlery/json",
       "detail": "0.2.0",
-      "icon": "pass",
-      "tip": "Proof: proved by publisher\nLicence: Apache-2.0\nWhy it is here:\nthis project > github.com/rattlery/json",
+      "icon": "pass-filled",
+      "tip": "Proof: re-checked\nLicence: Apache-2.0\nWhy it is here:\nthis project > github.com/rattlery/json",
       "acts": [
         {
           "title": "Open the package page",
@@ -60,9 +56,7 @@
           "command": "rattlery.server.update",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/json"
-            ]
+            "packages": ["github.com/rattlery/json"]
           }
         },
         {
@@ -70,9 +64,7 @@
           "command": "rattlery.server.remove",
           "args": {
             "folder": "${root}",
-            "packages": [
-              "github.com/rattlery/json"
-            ]
+            "packages": ["github.com/rattlery/json"]
           }
         }
       ]
@@ -122,7 +114,7 @@
       "more": true
     },
     {
-      "id": "flagged",
+      "id": "report",
       "label": "Yanked, deprecated and vulnerable",
       "more": true
     }

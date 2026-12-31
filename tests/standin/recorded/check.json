@@ -1,1 +1,1 @@
-"open goal twice: n + n ≤ 4294967295\nbreaks with n = 2147483648\nopen goal triangle: n * (n + 1) / 2 * 2 = n * (n + 1)\nError: not every proof was checked: 2 goals are open"
+"error: `triangle` has goals that its tactic doesn't prove\n --> src/lib.rt:13:1\n  |\n13 | pub fn triangle(n: u32) -> (result: u64)\n  | ^\n    goal returns, line 16 : ⟦n * (n + 1) / 2 * 2 = n * (n + 1)⟧\n\nfound 1 error"

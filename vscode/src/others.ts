@@ -44,7 +44,7 @@ const tell = async (names: readonly string[]): Promise<void> => {
   const verb = names.length === 1 ? 'answers' : 'answer';
   const them = names.length === 1 ? 'it' : 'them';
   const picked = await vscode.window.showInformationMessage(
-    `${names.join(' and ')} also ${verb} for Rattle files. Rattlery leaves errors, hover and navigation to ${them}. Fine keeps it that way and changes nothing.`,
+    `${names.join(' and ')} also ${verb} for Rattle files. Rattlery leaves the code to ${them}: errors, proof marks, hover, completion, navigation and the Run and Test lines. Packages stay with Rattlery. Fine keeps it that way and changes nothing.`,
     useAll,
     'Fine',
   );

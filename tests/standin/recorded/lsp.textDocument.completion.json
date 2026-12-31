@@ -2,25 +2,21 @@
   {
     "label": "clamp",
     "kind": 3,
-    "detail": "(value: u64, limit: u64) -> u64",
-    "documentation": "Proved contract: see hover."
+    "detail": "pub fn clamp(value: u64, limit: u64) -> (result: u64)"
   },
   {
     "label": "triangle",
     "kind": 3,
-    "detail": "(n: u32) -> u64",
-    "documentation": "Proved contract: see hover."
+    "detail": "pub fn triangle(n: u32) -> (result: u64)"
   },
   {
     "label": "is_digit",
     "kind": 3,
-    "detail": "(b: u8) -> bool",
-    "documentation": "Proved contract: see hover."
+    "detail": "pub fn is_digit(b: u8) -> bool"
   },
   {
     "label": "twice",
     "kind": 3,
-    "detail": "(n: u32) -> u32",
-    "documentation": "Proved contract: see hover."
+    "detail": "pub fn twice(n: u32) -> (result: u32)"
   }
 ]

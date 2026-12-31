@@ -734,7 +734,7 @@
       {
         "name": "rtly",
         "label": "rtly",
-        "owner": "rtly",
+        "owner": "rtly-task",
         "source": "rtly",
         "applyTo": "allDocuments",
         "fileLocation": [
