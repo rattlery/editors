@@ -163,6 +163,8 @@ export const real = (at: string): Window => ({
       await source(page);
       await views(page, ['goals']);
       await widen(page, 480);
+      // Typed on a focused view header, a space folds it.
+      await source(page);
       await checkedOnSave(page);
     },
     realPackage: async (page: Page): Promise<void> => {
