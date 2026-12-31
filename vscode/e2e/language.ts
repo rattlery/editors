@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as vscode from 'vscode';
+import { logged } from './standin';
 import { until } from './wait';
 
 const at = (document: vscode.TextDocument, text: string): vscode.Position =>
@@ -63,7 +64,14 @@ const hints = async (document: vscode.TextDocument): Promise<void> => {
 
 export const language = async (document: vscode.TextDocument): Promise<void> => {
   assert.equal(document.languageId, 'rattle');
-  await until('the diagnostics', () => vscode.languages.getDiagnostics(document.uri).length === 2);
+  await until(
+    'the diagnostics',
+    () => vscode.languages.getDiagnostics(document.uri).length === 2,
+  ).catch((error: unknown) => {
+    process.stdout.write(`${JSON.stringify(vscode.languages.getDiagnostics(document.uri))}\n`);
+    process.stdout.write(logged(process.env['E2E_EXTENSION'] ?? '').slice(0, 6000));
+    throw error;
+  });
   await hover(document);
   await completion(document);
   await outline(document);
