@@ -82,3 +82,10 @@ test('the extension names its version only with telemetry on', async () => {
   await switchTelemetry(true);
   assert.equal(sent(), '9.8.7');
 });
+
+test('the offline setting reaches tasks and the terminal', async () => {
+  fake.settings.set('rattlery.offline', true);
+  const offline = { RTLY_OFFLINE: '1' };
+  assert.deepEqual((await startedWith()).slice(1), [offline, offline]);
+  fake.settings.delete('rattlery.offline');
+});
