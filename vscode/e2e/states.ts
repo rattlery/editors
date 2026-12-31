@@ -143,7 +143,7 @@ const readHover = async (page: Page, tries = 10): Promise<void> => {
   await command(page, 'Show or Focus Hover');
   if (
     tries > 0 &&
-    (await page.locator('.monaco-hover', { hasText: 'still being read' }).isVisible())
+    (await page.locator('.monaco-hover', { hasText: 'Reading the proof' }).isVisible())
   ) {
     await press(page, 'Escape');
     await readHover(page, tries - 1);
@@ -161,7 +161,7 @@ export const real = (at: string): Window => ({
     },
     realGoals: async (page: Page): Promise<void> => {
       await source(page);
-      await views(page, ['goals']);
+      await views(page, ['project', 'packages', 'contracts', 'goals']);
       await widen(page, 480);
       // Typed on a focused view header, a space folds it.
       await source(page);
