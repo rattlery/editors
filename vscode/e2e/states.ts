@@ -144,7 +144,7 @@ export const real = (at: string): Window => ({
   at,
   shots: {
     realHover: async (page: Page): Promise<void> => {
-      await source(page, '27:8');
+      await source(page, '29:8');
       await command(page, 'Show or Focus Hover');
     },
     realGoals: async (page: Page): Promise<void> => {
@@ -154,7 +154,7 @@ export const real = (at: string): Window => ({
       await checkedOnSave(page);
     },
     realPackage: async (page: Page): Promise<void> => {
-      await source(page, '27:8');
+      await source(page, '29:8');
       await packagePage(page);
     },
   },

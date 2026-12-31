@@ -3,7 +3,8 @@
 use hex::join_nibbles;
 
 pub fn brighter(a: u8, b: u8) -> u8
-    ensures { result ≥ a ∧ result ≥ b }
+    ensures { result ≥ a }
+    ensures { result ≥ b }
 {
     if a >= b { a } else { b }
 }
@@ -22,7 +23,8 @@ pub fn sum_up_to(n: u64) -> u64
 }
 
 pub fn channel_from_digits(high: u8, low: u8) -> u8
-    requires { high < 16 ∧ low < 16 }
+    requires { high < 16 }
+    requires { low < 16 }
 {
     join_nibbles(high, low)
 }
