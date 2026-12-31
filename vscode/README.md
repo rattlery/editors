@@ -58,7 +58,7 @@ VS Code can offer your agent the rtly MCP server. The agent can then find packag
 
 With another Rattle extension on, Rattlery leaves the code to it: errors, proof marks, hover, contracts beside calls, completion, navigation and the Run and Test lines. Packages stay with Rattlery. **Rattlery: Use Rattlery for all** takes the rest back.
 
-[rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, install rtly RTLY_VERSION or newer.
+[rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64, arm64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, install rtly 0.24.0 or newer.
 
 The extension sends nothing of its own. The rtly it runs sends the Rattlery registry your searches and lookups, the names and versions of the packages you use, and your own package's name when you compare with your last version. Each request also says the rtly version, your system and its version, the CPU type, the CI service and the command. Editor features also name the editor, its version and the extension's version. With VS Code's telemetry off, requests from the extension say the rtly version but not your system, CI service, command or editor. Searches and package names are still sent. Your code is sent only when you publish. The `rattlery.offline` setting stops these requests. [Privacy](https://rattlery.dev/privacy)
 
