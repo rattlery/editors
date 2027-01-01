@@ -30,7 +30,7 @@ dependencies {
             useInstaller = false
         }
         bundledPlugin("org.jetbrains.plugins.textmate")
-        bundledPlugin("com.intellij.sh")
+        bundledPlugin("com.jetbrains.sh")
         plugin("com.redhat.devtools.lsp4ij:0.31.2")
         pluginVerifier()
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
