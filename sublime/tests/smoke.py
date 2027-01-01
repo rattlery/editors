@@ -48,6 +48,14 @@ def shows(plugin, name, want):
     return want in plugin.sheets[name].get("html", "")
 
 
+def hover(session, view, point, answers):
+    if "join_nibbles" in str(answers):
+        return True
+    asked = text_document_position_params(view, point)
+    session.send_request_async(Request("textDocument/hover", asked), answers.append)
+    return False
+
+
 def run():
     project = os.environ["RATTLE_PROJECT"]
     window = sublime.active_window()
@@ -62,10 +70,10 @@ def run():
 
     point = put(view, "join_nibbles(high, low)", 13)
     hovers = []
-    session.send_request_async(
-        Request("textDocument/hover", text_document_position_params(view, point - 13)), hovers.append
-    )
-    wait(lambda: hovers and "join_nibbles" in str(hovers[0]), "hover on a seed name")
+    try:
+        wait(partial(hover, session, view, point - 13, hovers), "hover on a seed name")
+    finally:
+        note("hover said " + str(hovers[-1:])[:400])
     view.run_command("lsp_symbol_definition")
     wait(lambda: row_of(window.active_view()) == 25, "go to definition")
 
