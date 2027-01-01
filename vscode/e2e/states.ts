@@ -173,6 +173,8 @@ export const real = (at: string): Window => ({
       await widen(page, 480);
       // Typed on a focused view header, a space folds it.
       await source(page);
+      // The first check warms the caches, so the time shown is the usual one.
+      await checkedOnSave(page);
       await checkedOnSave(page);
     },
     realPackage: async (page: Page): Promise<void> => {
