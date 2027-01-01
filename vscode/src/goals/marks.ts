@@ -28,15 +28,20 @@ const here = (nodes: readonly Node[], uri: string): Node[] =>
     ...here(node.children ?? [], uri),
   ]);
 
-const marksOf = async (session: Session, uri: string): Promise<Node[]> => {
+interface Answer {
+  readonly nodes: Node[];
+  readonly took?: string | undefined;
+}
+
+const marksOf = async (session: Session, uri: string): Promise<Answer> => {
   if (off(session)) {
-    return [];
+    return { nodes: [] };
   }
   try {
     const page = await askView(session, { id: 'goals', node: 'marks', uri });
-    return here(page.nodes ?? [], uri);
+    return { nodes: here(page.nodes ?? [], uri), took: page.took };
   } catch {
-    return [];
+    return { nodes: [] };
   }
 };
 
@@ -70,12 +75,13 @@ export class Marks implements vscode.Disposable {
     await Promise.all(
       editors.map(async (editor) => {
         const uri = editor.document.uri.toString();
-        const nodes = await marksOf(this.session, uri);
+        const { nodes, took } = await marksOf(this.session, uri);
         if (round === this.round) {
           this.put(editor, nodes);
           this.session.mark(
             uri,
             nodes.map((node) => node.icon),
+            took,
           );
         }
       }),

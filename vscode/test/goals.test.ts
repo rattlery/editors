@@ -21,7 +21,11 @@ workspace.workspaceFolders = [{ uri: Uri.file(project), name: 'basic' }];
 const uri = Uri.file(path.join(project, 'lib.rt'));
 const open = editor(uri, 3);
 
-const marked = (icon: string | undefined, line: number, tip?: string): void => {
+const marked = (
+  icon: string | undefined,
+  line: number,
+  { tip, took }: { tip?: string; took?: string } = {},
+): void => {
   const at = { line, character: 0 };
   const node = {
     id: 'add_zero',
@@ -32,7 +36,7 @@ const marked = (icon: string | undefined, line: number, tip?: string): void => {
   };
   writeFileSync(
     path.join(extensionDir, 'bin', 'view.goals.marks.json'),
-    JSON.stringify({ title: 'Marks', nodes: [node] }),
+    JSON.stringify({ title: 'Marks', took, nodes: [node] }),
   );
 };
 
@@ -98,8 +102,14 @@ test('the status bar says what the marks of the open file say', async () => {
   await barSays('$(check) Rattlery: this file checked');
 });
 
+test('the time of the last check by the server ends the status bar', async () => {
+  marked('pass', 4, { took: '3 min 5 s' });
+  await run('refreshView');
+  await barSays('$(check) Rattlery: this file checked, took 3 min 5 s');
+});
+
 test('a function nothing is known about gets a neutral mark with its tip', async () => {
-  marked(undefined, 6, 'Not known while another promise fails.');
+  marked(undefined, 6, { tip: 'Not known while another promise fails.' });
   await run('refreshView');
   await until(() => lines('unknown').length === 1);
   assert.deepEqual([lines('unknown'), lines('checked')], [[6], []]);

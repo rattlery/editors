@@ -99,6 +99,7 @@ export class Session {
   public others: readonly string[] = [];
   // The marks of each file in view, as the gutter last drew them.
   public readonly marks = new Map<string, readonly (string | undefined)[]>();
+  public readonly took = new Map<string, string>();
   private readonly drawn = new vscode.EventEmitter<undefined>();
   private readonly started = new vscode.EventEmitter<LanguageClient>();
   private readonly stale = new vscode.EventEmitter<string | undefined>();
@@ -131,8 +132,11 @@ export class Session {
     return this.drawn.event;
   }
 
-  public mark(uri: string, icons: readonly (string | undefined)[]): void {
+  public mark(uri: string, icons: readonly (string | undefined)[], took?: string): void {
     this.marks.set(uri, icons);
+    if (took !== undefined) {
+      this.took.set(uri, took);
+    }
     this.drawn.fire(undefined);
   }
 

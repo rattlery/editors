@@ -33,6 +33,9 @@ const tree = (): Tree => fake.views.get('rattlery.goals')?.provider as Tree;
 const context = (key: string): unknown =>
   fake.ran.filter(([id, name]) => id === 'setContext' && name === `rattlery.${key}`).at(-1)?.[2];
 
+const answered = (): number =>
+  fake.ran.filter(([, name]) => name === 'rattlery.canShowUnfinished').length;
+
 const asked = (node: string | undefined): number =>
   seen(log).filter((one) => {
     const ask = one.params as { id?: string; node?: string } | undefined;
@@ -69,10 +72,10 @@ test('the same page under another count is no filter', async () => {
   answers('view.goals.json', { title: 'Goals (3)', nodes: [] });
   answers('view.goals.unfinished.json', { title: 'Goals (4)', nodes: [] });
   await commands.executeCommand('rattlery.restartServer');
-  const count = asked('unfinished');
+  const count = answered();
   await labels();
-  await until(() => asked('unfinished') > count);
-  await until(() => context('canShowUnfinished') === false);
+  await until(() => answered() > count);
+  assert.equal(context('canShowUnfinished'), false);
 });
 
 test('a server with the filter offers it, asked once', async () => {

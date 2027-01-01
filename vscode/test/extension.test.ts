@@ -221,8 +221,8 @@ test('an edit made while a check runs never ends as checked', async () => {
   const uri = Uri.file(path.join(project, 'lib.rt'));
   const typed = async (): Promise<void> =>
     fake.typedText.fire({ document: { uri }, contentChanges: [{}] });
-  assert.match(await during(async () => fake.changed.fire(uri)), /changed since$/u);
-  assert.match(await during(typed), /changed since$/u);
+  assert.match(await during(async () => fake.changed.fire(uri)), /changed since, took \d\.\d s$/u);
+  assert.match(await during(typed), /changed since, took \d\.\d s$/u);
   assert.match(await during(async () => Promise.resolve()), /all proofs checked/u);
 });
 

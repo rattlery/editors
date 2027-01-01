@@ -63,6 +63,7 @@ export interface Page {
   readonly title: string;
   readonly markdown?: string;
   readonly asOf?: string;
+  readonly took?: string;
   readonly nodes?: readonly Node[];
 }
 
