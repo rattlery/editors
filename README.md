@@ -33,6 +33,9 @@ From a clone, Neovim 0.11.2 or newer takes [`nvim/`](nvim/doc/rattlery.txt) on i
 `:Rattlery grammar` builds the colours. Vim takes [`vim/`](vim/doc/rattlery.txt), whose help file has the settings for
 vim-lsp and coc.nvim.
 
+Also for [Helix](helix/README.md), [Emacs](emacs/README.md), [Sublime Text](sublime/README.md) and, not yet tried,
+[other editors](more/README.md).
+
 [Docs](https://rattlery.dev) · [rtly](https://github.com/rattlery/rtly) · [Security](.github/SECURITY.md) ·
 [Grammar notice](grammar/NOTICE)
 
