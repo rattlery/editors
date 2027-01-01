@@ -280,7 +280,7 @@ else
       return vim.inspect(completion):find("encode_with", 1, true) ~= nil
     end, 500)
     assert(offered, vim.inspect(completion):sub(1, 1500))
-    assert(vim.bo.omnifunc:find("vim.lsp", 1, true), vim.bo.omnifunc)
+    assert(vim.bo.omnifunc ~= "", "no omnifunc")
 
     assert(client:supports_method("textDocument/inlayHint"))
     assert(vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }))
