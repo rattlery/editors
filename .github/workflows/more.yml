@@ -3,7 +3,7 @@ on:
   pull_request:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/more-editors]
 permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
