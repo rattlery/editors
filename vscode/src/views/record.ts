@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { Act, Node, Page, ViewAsk } from '../contract';
+import { plain } from '../plain';
 import type { Session } from '../session';
 import { Tree, askView, runAct, said } from './tree';
 
@@ -37,7 +38,9 @@ const choose = async (session: Session, acts: readonly Act[]): Promise<void> => 
     await runAct(session, first);
     return;
   }
-  const picked = await vscode.window.showQuickPick(acts.map((act) => ({ label: act.title, act })));
+  const picked = await vscode.window.showQuickPick(
+    acts.map((act) => ({ label: plain(act.title), act })),
+  );
   if (picked !== undefined) {
     await runAct(session, picked.act);
   }
@@ -53,7 +56,7 @@ const press =
         ? { title: node.label, nodes: [node] }
         : await askView(session, { id: record, ...where() });
     } catch (error) {
-      await vscode.window.showErrorMessage(said(error));
+      await vscode.window.showErrorMessage(plain(said(error)));
       return;
     }
     const acts = (page.nodes ?? [])
@@ -61,7 +64,7 @@ const press =
       .filter((act) => act.command === command);
     if (acts.length === 0) {
       await vscode.window.showInformationMessage(
-        page.markdown ?? 'The record offers this for no open file.',
+        plain(page.markdown ?? 'The record offers this for no open file.'),
       );
       return;
     }

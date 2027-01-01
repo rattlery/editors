@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { Act, Node, Page, ViewAsk } from '../contract';
+import { plain } from '../plain';
 import type { Session } from '../session';
 import { askView, runAct, said } from './tree';
 
@@ -136,10 +137,16 @@ const offer = (node: Node, act: Act, used: string): Offer[] => {
   if (isVersion(node)) {
     return node.label === used
       ? []
-      : [{ label: `Use ${node.label} and pin it`, description: node.detail ?? '', act }];
+      : [
+          {
+            label: plain(`Use ${node.label} and pin it`),
+            description: plain(node.detail ?? ''),
+            act,
+          },
+        ];
   }
   const label = node.id === 'prove' ? `Prove ${used} again on this machine` : act.title;
-  return [{ label, act }];
+  return [{ label: plain(label), act }];
 };
 
 export class Pages implements vscode.Disposable {
@@ -164,7 +171,7 @@ export class Pages implements vscode.Disposable {
       this.page = page;
       this.show(page.title, html, front);
     } catch (error) {
-      await vscode.window.showErrorMessage(said(error));
+      await vscode.window.showErrorMessage(plain(said(error)));
     }
   }
 
@@ -178,7 +185,7 @@ export class Pages implements vscode.Disposable {
       await vscode.window.showInformationMessage('This page offers nothing to do.');
       return;
     }
-    const picked = await vscode.window.showQuickPick(offers, { title: page.title });
+    const picked = await vscode.window.showQuickPick(offers, { title: plain(page.title) });
     if (picked !== undefined) {
       await runAct(this.session, picked.act);
     }

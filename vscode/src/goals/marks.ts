@@ -1,6 +1,7 @@
 import path from 'node:path';
 import * as vscode from 'vscode';
 import type { Node } from '../contract';
+import { unlinked } from '../plain';
 import { type Session, serverSettings } from '../session';
 import { askView } from '../views/tree';
 
@@ -19,6 +20,10 @@ const off = ({ others }: Session): boolean => {
   const { language } = serverSettings();
   return language === 'off' || (language === 'auto' && others.length > 0);
 };
+
+// The tip is the server's words, and VS Code draws a hover as Markdown.
+const hover = (tip: string): vscode.MarkdownString =>
+  new vscode.MarkdownString().appendText(unlinked(tip));
 
 const here = (nodes: readonly Node[], uri: string): Node[] =>
   nodes.flatMap((node) => [
@@ -101,7 +106,7 @@ export class Marks implements vscode.Disposable {
                 // The whole line, so that pointing at it reads the mark's words.
                 {
                   range: new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER),
-                  hoverMessage: icon === '' ? (node.tip ?? says) : says,
+                  hoverMessage: icon === '' && node.tip !== undefined ? hover(node.tip) : says,
                 },
               ];
         }),

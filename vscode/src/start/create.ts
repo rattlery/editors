@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import type { Session } from '../session';
+import { plain } from '../plain';
 import { ask } from './ask';
 
 interface Template {
@@ -72,7 +73,7 @@ const wanted = async ({ label, args }: Template): Promise<Wanted | undefined> =>
     return undefined;
   }
   const name = await vscode.window.showInputBox({
-    title: `New ${label.toLowerCase()} in ${place.fsPath}`,
+    title: plain(`New ${label.toLowerCase()} in ${place.fsPath}`),
     prompt: 'Name of the project, empty for hello',
   });
   if (name === undefined) {

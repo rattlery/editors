@@ -98,15 +98,24 @@ test('the status bar says what the marks of the open file say', async () => {
   await barSays('$(check) Rattlery: this file checked');
 });
 
+const hovered = (): string | undefined => {
+  const hover = open.marks.get('unknown')?.[0]?.hoverMessage;
+  return typeof hover === 'string' ? hover : hover?.value;
+};
+
 test('a function nothing is known about gets a neutral mark with its tip', async () => {
   marked(undefined, 6, 'Not known while another promise fails.');
   await run('refreshView');
   await until(() => lines('unknown').length === 1);
   assert.deepEqual([lines('unknown'), lines('checked')], [[6], []]);
-  assert.equal(
-    open.marks.get('unknown')?.[0]?.hoverMessage,
-    'Not known while another promise fails.',
-  );
+  assert.equal(hovered(), 'Not known while another promise fails.\u{200B}');
+});
+
+test('a tip forms no link in its hover, neither written out nor as a bare address', async () => {
+  marked(undefined, 6, '[a](command:b) https://c.example www.d.example e@f.example <g:h>');
+  await run('refreshView');
+  await until(() => hovered()?.startsWith('[a]') === true);
+  assert.doesNotMatch(hovered() ?? '', /:[^\u{200B}]|www\.[^\u{200B}]|@[^\u{200B}]|<[^\u{200B}]/u);
 });
 
 test('the panel shows the goal at the cursor, with a label for a screen reader', async () => {

@@ -360,6 +360,8 @@ func (s *server) take(got *message) {
 		s.start(got.Params)
 	case "initialized":
 		s.notify("rattlery/viewChanged", "changed.json")
+		s.notify("window/showMessage", "shown.json")
+		s.ask("window/showMessageRequest", "ask.json")
 	case "textDocument/didOpen":
 		s.diagnose(got.Params)
 	case runTests, "workspace/executeCommand":
@@ -471,6 +473,21 @@ func (s *server) notify(method, file string) {
 
 	for _, params := range all {
 		send(s.out, map[string]any{versionField: rpcVersion, "method": method, "params": params})
+	}
+}
+
+func (s *server) ask(method, file string) {
+	params, found := data(file, s.root)
+	if found {
+		send(
+			s.out,
+			map[string]any{
+				versionField: rpcVersion,
+				"id":         file,
+				"method":     method,
+				"params":     params,
+			},
+		)
 	}
 }
 

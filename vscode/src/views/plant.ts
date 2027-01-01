@@ -1,10 +1,8 @@
 import * as vscode from 'vscode';
 import { sayError } from '../compiler';
 import type { Act } from '../contract';
+import { plain } from '../plain';
 import type { Session } from '../session';
-
-// A notification draws [text](command:id) as a link, and a title may name code of strangers.
-const plain = (text: string): string => text.replaceAll('](', '] (');
 
 // The command the language client registers by itself cannot be stopped, so this one asks itself.
 export const plant = async (session: Session, { title, command, args }: Act): Promise<void> => {

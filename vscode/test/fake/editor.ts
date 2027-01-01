@@ -1,14 +1,16 @@
 import { Emitter } from './emitter';
 import type { Range, Selection } from './ui';
 
+export interface Mark {
+  readonly range: Range;
+  readonly hoverMessage: string | { readonly value: string };
+}
+
 export interface Editor {
   readonly document: { readonly uri: { toString: () => string }; readonly languageId: string };
   selection: Pick<Selection, 'active'> | { readonly active: { line: number; character: number } };
-  readonly marks: Map<string, { range: Range; hoverMessage: string }[]>;
-  setDecorations: (
-    type: { readonly key: string },
-    ranges: { range: Range; hoverMessage: string }[],
-  ) => void;
+  readonly marks: Map<string, Mark[]>;
+  setDecorations: (type: { readonly key: string }, ranges: Mark[]) => void;
   edit: (
     change: (builder: { replace: (at: unknown, text: string) => void }) => void,
   ) => Promise<boolean>;
