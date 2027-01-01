@@ -7,9 +7,11 @@ ignore = [
     "D101", "D102", "D103", "D104", "D105", "D106", "D107", # the code takes no docstrings
     "D203", "D213", # each clashes with its twin rule
     "COM812", # clashes with the formatter
-    "CPY001", # the licence file covers every file
     "UP", # Sublime Text runs plugins on Python 3.8
 ]
+
+[lint.flake8-copyright]
+notice-rgx = "" # the licence file covers every file
 
 [lint.isort]
 force-single-line = true
