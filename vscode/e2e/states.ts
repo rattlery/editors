@@ -158,6 +158,15 @@ const readHover = async (page: Page, tries = 10): Promise<void> => {
   }
 };
 
+// The goals of a check live in the window, so a picture that shows them runs its own.
+const checked = async (page: Page): Promise<void> => {
+  await source(page);
+  await views(page, ['goals']);
+  // Typed on a focused view header, a space folds it.
+  await source(page);
+  await checkedOnSave(page);
+};
+
 // A hover stops at a quarter of the editor's height until its edge is dragged.
 const wholeHover = async (page: Page): Promise<void> => {
   const hover = page.locator('.monaco-resizable-hover').first();
@@ -181,6 +190,7 @@ export const real = (at: string): Window => ({
   shots: {
     realHover: async (page: Page): Promise<void> => {
       await page.setViewportSize({ width: 1500, height: 1100 });
+      await checked(page);
       await press(page, 'Control+b');
       await source(page, '29:8');
       await readHover(page);
@@ -198,6 +208,7 @@ export const real = (at: string): Window => ({
     },
     realPackage: async (page: Page): Promise<void> => {
       await page.setViewportSize({ width: 1900, height: 900 });
+      await checked(page);
       await source(page, '29:8');
       await packagePage(page);
       // The page waits for the hub.
