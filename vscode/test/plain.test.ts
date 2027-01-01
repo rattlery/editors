@@ -5,6 +5,7 @@ import {
   StreamMessageReader,
   StreamMessageWriter,
   type MessageConnection,
+  ProgressType,
   ResponseError,
   createMessageConnection,
 } from 'vscode-jsonrpc/node';
@@ -69,6 +70,17 @@ test('a message the client library shows by itself arrives plain', async () => {
   await server.sendNotification('window/showMessage', { type: 1, message: run });
   await server.sendRequest('window/showMessageRequest', { type: 1, message: run });
   assert.deepEqual(shown.map(links), [[], []]);
+});
+
+test('the words of work under way arrive plain', async () => {
+  const [server, client] = pair();
+  const heard = new Promise<{ title: string; message: string }>((resolve) => {
+    client.onProgress(new ProgressType<{ title: string; message: string }>(), 'work', resolve);
+  });
+  const value = { kind: 'begin', title: run, message: run };
+  await server.sendProgress(new ProgressType(), 'work', value);
+  const { title, message } = await heard;
+  assert.deepEqual([links(title), links(message)], [[], []]);
 });
 
 const refuse = (): never => {

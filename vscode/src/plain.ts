@@ -10,9 +10,10 @@ const worded = (part: unknown): unknown => {
   if (!isRecord(part)) {
     return part;
   }
-  const { message, data } = part;
+  const { message, data, title } = part;
   return {
     ...part,
+    ...(typeof title === 'string' && { title: plain(title) }),
     ...(typeof message === 'string' && { message: plain(message) }),
     ...((typeof data === 'string' || Array.isArray(data)) && { data: plain(String(data)) }),
   };
@@ -20,11 +21,20 @@ const worded = (part: unknown): unknown => {
 
 const shows: readonly unknown[] = ['window/showMessage', 'window/showMessageRequest'];
 
+// Work under way ends up in the notification list. Other progress is part of a result.
+const progressed = (params: unknown): unknown =>
+  isRecord(params) && isRecord(params['value']) && typeof params['value']['kind'] === 'string'
+    ? { ...params, value: worded(params['value']) }
+    : params;
+
 // Results stay as sent, since they carry edits of the user's files.
 const cleaned = (message: Message): Message => {
   const parts: Message & { method?: unknown; params?: unknown; error?: unknown } = message;
   if (shows.includes(parts.method)) {
     return { ...parts, params: worded(parts.params) } as Message;
+  }
+  if (parts.method === '$/progress') {
+    return { ...parts, params: progressed(parts.params) } as Message;
   }
   return parts.error === undefined
     ? message
