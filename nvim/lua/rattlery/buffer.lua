@@ -2,7 +2,7 @@ local M = {}
 
 local comments = { rattle = "// %s", antt = "-- %s" }
 
-local function select(lang, capture)
+local function pick(lang, capture)
   local tree = vim.treesitter.get_parser(0, lang):parse()[1]
   local query = assert(vim.treesitter.query.get(lang, "textobjects"))
   local row = vim.api.nvim_win_get_cursor(0)[1] - 1
@@ -54,7 +54,7 @@ function M.setup(lang)
     ic = "contract.inner",
   }) do
     vim.keymap.set({ "x", "o" }, keys, function()
-      select(lang, capture)
+      pick(lang, capture)
     end, { buffer = true, desc = capture })
   end
 end

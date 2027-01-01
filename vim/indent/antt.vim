@@ -15,6 +15,9 @@ function! RattleryAnttIndent(lnum) abort
   if before == 0
     return 0
   endif
+  if before != a:lnum - 1
+    return -1
+  endif
   let text = substitute(getline(before), '\s*--.*$', '', '')
   let opens = text =~# '\%(\<where\|\<do\|=\|↦\|→\)\s*$'
   return indent(before) + (opens ? shiftwidth() : 0)

@@ -1,5 +1,5 @@
 local repo = vim.g.rattlery_repo
-local phase = assert(vim.env.PHASE)
+local phase = assert(vim.env.PHASE, "PHASE is not set")
 local work = vim.fn.tempname()
 local failed = 0
 local client
@@ -93,14 +93,14 @@ if phase == "standin" then
     open(source)
     assert(vim.g.asked == 1, "asked " .. vim.g.asked .. " times")
     assert(vim.g.question:find("trusting lets rtly build and run", 1, true), vim.g.question)
-    assert(client.config.init_options.trusted == true)
+    assert(client.config.init_options.trusted == true, "not trusted")
     vim.cmd("edit " .. project .. "/rtly.toml")
     vim.cmd("edit " .. source)
     assert(vim.g.asked == 1, "asked " .. vim.g.asked .. " times")
   end)
 
   check("colours from the grammar, also inside a contract", function()
-    assert(vim.bo.filetype == "rattle")
+    assert(vim.bo.filetype == "rattle", vim.bo.filetype)
     vim.treesitter.get_parser():parse(true)
     local row = at("pub fn triangle", 4) - 1
     local names = vim.tbl_map(function(one)
@@ -120,7 +120,7 @@ if phase == "standin" then
     wait("a fold in triangle", function()
       return vim.fn.foldlevel(row) > 0
     end)
-    assert(vim.fn.foldlevel(1) == 0)
+    assert(vim.fn.foldlevel(1) == 0, "the first line folds")
   end)
 
   check("text objects for functions and contracts", function()
@@ -151,7 +151,7 @@ if phase == "standin" then
       return #vim.lsp.inlay_hint.get({ bufnr = 0 }) > 0
     end)
     local lenses = request("textDocument/codeLens", { textDocument = { uri = vim.uri_from_bufnr(0) } })
-    assert(#lenses > 0)
+    assert(#lenses > 0, "no lenses")
     wait("lenses kept by Neovim", function()
       local ok, got = pcall(vim.lsp.codelens.get, vim.lsp.codelens.enable and { bufnr = 0 } or 0)
       return ok and #got > 0
@@ -162,7 +162,7 @@ if phase == "standin" then
     local window = vim.api.nvim_get_current_win()
     at("pub fn twice", 7)
     vim.cmd("Rattlery goals")
-    assert(vim.api.nvim_get_current_win() == window)
+    assert(vim.api.nvim_get_current_win() == window, "the cursor left the source")
     shows("goals", "twice fails: n + n")
     local function asked()
       return vim.api.nvim_win_get_cursor(0)[1]
@@ -203,6 +203,174 @@ if phase == "standin" then
     vim.cmd([[execute "normal \<CR>"]])
     wait("the source", function()
       return vim.api.nvim_buf_get_name(0):match("lib%.rt$") and vim.api.nvim_win_get_cursor(0)[1] > 1
+    end)
+  end)
+
+  local function watched(body)
+    local said, sent = {}, {}
+    local notify, input, choose, request_of = vim.notify, vim.ui.input, vim.ui.select, client.request
+    local answers = { input = {}, select = {} }
+    vim.notify = function(message)
+      table.insert(said, message)
+    end
+    vim.ui.input = function(_, done)
+      done(table.remove(answers.input, 1))
+    end
+    vim.ui.select = function(items, opts, done)
+      local wanted = table.remove(answers.select, 1)
+      for _, item in ipairs(items) do
+        local label = (opts.format_item or tostring)(item)
+        if wanted and label:find(wanted, 1, true) then
+          return done(item)
+        end
+      end
+      error("nothing to choose is called " .. tostring(wanted) .. ": " .. vim.inspect(items))
+    end
+    client.request = function(self, method, params, ...)
+      table.insert(sent, { method = method, params = params })
+      return request_of(self, method, params, ...)
+    end
+    local ok, err = xpcall(body, debug.traceback, answers, said, sent)
+    vim.notify, vim.ui.input, vim.ui.select, client.request = notify, input, choose, request_of
+    vim.g.trust_answer = nil
+    assert(ok, err)
+  end
+
+  local function heard(said, needle)
+    wait(needle, function()
+      return table.concat(said, "\n"):find(needle, 1, true)
+    end)
+  end
+
+  local function press(id, row, key)
+    shows(id, row)
+    vim.api.nvim_set_current_win(vim.fn.bufwinid(view(id)))
+    at(row)
+    vim.cmd("normal " .. vim.api.nvim_replace_termcodes(key, true, false, true))
+  end
+
+  local function from_source(command)
+    vim.cmd("only")
+    vim.cmd("edit " .. source)
+    vim.cmd(command)
+  end
+
+  local function scratch(needle)
+    wait(needle, function()
+      return vim.iter(vim.api.nvim_list_bufs()):any(function(bufnr)
+        return vim.bo[bufnr].buftype == "nofile" and text(bufnr):find(needle, 1, true) ~= nil
+      end)
+    end)
+  end
+
+  local function sent_command(sent, command)
+    return vim.iter(sent):find(function(one)
+      return one.params and one.params.command == command
+    end)
+  end
+
+  check("the project view asks before it acts", function()
+    watched(function(answers, said, sent)
+      from_source("Rattlery project")
+      shows("project", "Rattle toolchain")
+      shows("project", "1.0.3")
+      press("project", "This machine", "<CR>")
+      heard(said, "done rattlery.server.doctor")
+      press("project", "Rattle toolchain", "<CR>")
+      vim.wait(300)
+      assert(not sent_command(sent, "rattlery.server.toolchainInstall"), "ran without a yes")
+      vim.g.trust_answer = 1
+      press("project", "Rattle toolchain", "<CR>")
+      heard(said, "done rattlery.server.toolchainInstall")
+      answers.select, answers.input = { "New library" }, { "hello" }
+      press("project", "New project", "a")
+      wait("the new file", function()
+        return vim.api.nvim_buf_get_name(0):match("hello/src/lib%.rt$")
+      end)
+    end)
+  end)
+
+  check("the promises and modules views", function()
+    watched(function(_, said)
+      from_source("Rattlery promises")
+      shows("promises", "Would be claims when published")
+      shows("promises", "is_digit")
+      press("promises", "Compare with my last version", "<CR>")
+      heard(said, "done rattlery.server.comparePromises")
+      from_source("Rattlery modules")
+      press("modules", "src/lib.rt", "<CR>")
+      wait("the module", function()
+        return vim.api.nvim_buf_get_name(0) == source
+      end)
+    end)
+  end)
+
+  check("the publish view shows a dry run and the workflow", function()
+    watched(function()
+      from_source("Rattlery publish")
+      press("publish", "Dry run", "<CR>")
+      scratch("Dry run of github.com/rattlery/example 0.1.0")
+      scratch("src/lib.rt (1701 bytes)")
+      from_source("Rattlery publish")
+      press("publish", "Set up publishing from CI", "<CR>")
+      scratch("rtly publish --yes")
+    end)
+  end)
+
+  check("a package page, by name and from the packages view", function()
+    watched(function(answers)
+      from_source("Rattlery page hex")
+      shows("page", "Hex text.")
+      vim.cmd("only")
+      vim.cmd("edit " .. source)
+      vim.cmd("Rattlery packages")
+      shows("packages", "hex")
+      answers.select = { "Open the package page" }
+      press("packages", "hex", "a")
+      shows("page", "Hex text.")
+    end)
+  end)
+
+  check("add and update a package from the packages view", function()
+    watched(function(answers, said, sent)
+      from_source("Rattlery packages")
+      vim.g.trust_answer = 1
+      answers.select, answers.input = { "Add a package", "github.com/rattlery/hex" }, { "hex" }
+      press("packages", "All packages", "a")
+      heard(said, "Added github.com/rattlery/hex")
+      heard(said, "this folder has no MODULE.bazel.")
+      assert(vim.g.question:find("Add github.com/rattlery/hex", 1, true), vim.g.question)
+      local add = assert(sent_command(sent, "rattlery.server.add"), "nothing was added")
+      assert(add.params.arguments[1].packages[1] == "github.com/rattlery/hex", vim.inspect(add.params))
+      answers.select = { "Update all within their ranges" }
+      press("packages", "All packages", "a")
+      heard(said, "Updated github.com/rattlery/hex 0.1.0 to 0.1.1")
+    end)
+  end)
+
+  check("running a lens and :Rattlery run start rtly in a terminal", function()
+    watched(function(answers)
+      local runs = vim.fs.dirname(require("rattlery.client").program()) .. "/runs"
+      local function started(line)
+        wait("rtly " .. line, function()
+          return vim.bo.buftype == "terminal"
+            and table.concat(vim.fn.readfile(runs), "\n"):find('"method":"' .. line .. '"', 1, true)
+        end)
+      end
+      from_source("Rattlery run")
+      started("run")
+      from_source("Rattlery run //:hex")
+      started("run --bin hex")
+      vim.cmd("only")
+      vim.cmd("edit " .. source)
+      vim.fn.writefile({}, runs)
+      vim.api.nvim_win_set_cursor(0, { 42, 0 })
+      wait("the lenses", function()
+        answers.select = { "Run" }
+        pcall(vim.lsp.codelens.run)
+        return vim.bo.buftype == "terminal"
+      end)
+      started("run --bin hex")
     end)
   end)
 
@@ -257,10 +425,10 @@ if phase == "standin" then
     local other = copy(repo .. "/tests/projects/hex", "untrusted")
     vim.fn.setqflist({}, "f")
     open(other .. "/src/lib.rt")
-    assert(client.config.init_options.trusted == false)
+    assert(client.config.init_options.trusted == false, "trusted")
     vim.cmd("Rattlery check")
     vim.wait(1000)
-    assert(#vim.fn.getqflist() == 0)
+    assert(#vim.fn.getqflist() == 0, "something ran")
     vim.g.trust_answer = nil
   end)
 
@@ -275,7 +443,7 @@ if phase == "standin" then
     assert(not report:find("ERROR"), report)
   end)
 else
-  local seeds = copy(assert(vim.env.SEEDS), "seeds")
+  local seeds = copy(assert(vim.env.SEEDS, "SEEDS is not set"), "seeds")
 
   check("definition, hover, uses, rename, completion and hints on a seed", function()
     open(seeds .. "/hex/src/all.rt")
@@ -312,11 +480,20 @@ else
     vim.cmd("edit!")
   end)
 
-  check("the packages view of a real project", function()
-    local project = copy(repo .. "/tests/projects/hex", "hex")
-    open(project .. "/src/lib.rt")
+  check("the packages view lists what rtly add locked", function()
+    local project = work .. "/added"
+    vim.fn.mkdir(project .. "/src", "p")
+    vim.fn.writefile({ 'name = "github.com/example/added"', 'version = "0.1.0"' }, project .. "/rtly.toml")
+    vim.fn.writefile({ "pub fn one() -> u64 {", "  1", "}" }, project .. "/src/lib.rt")
+    local done = vim.system({ vim.env.RTLY, "add", "github.com/rattlery/hex" }, { cwd = project, text = true }):wait()
+    assert(done.code == 0, done.stdout .. done.stderr)
+    local lock = table.concat(vim.fn.readfile(project .. "/rtly.lock"), "\n")
+    local version = assert(lock:match("github%.com/rattlery/hex.-(%d+%.%d+%.%d+)"), lock)
+    open(vim.uv.fs_realpath(project .. "/src/lib.rt"))
     vim.cmd("Rattlery packages")
-    shows("packages", "All packages")
+    shows("packages", "github.com/rattlery/hex")
+    shows("packages", version)
+    print(text(view("packages")))
   end)
 end
 

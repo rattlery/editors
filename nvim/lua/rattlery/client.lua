@@ -95,8 +95,7 @@ end
 
 function M.get()
   local bufnr = vim.api.nvim_get_current_buf()
-  local found = vim.lsp.get_clients({ name = M.name, bufnr = bufnr })[1]
-    or vim.lsp.get_clients({ name = M.name })[1]
+  local found = vim.lsp.get_clients({ name = M.name, bufnr = bufnr })[1] or vim.lsp.get_clients({ name = M.name })[1]
   if found then
     return found
   end

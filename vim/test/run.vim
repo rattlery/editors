@@ -66,6 +66,13 @@ function! s:run() abort
   call s:check('antt keyword', s:group(2, 'data'), s:like('Statement'))
   call s:check('antt name', s:group(3, 'zero'), s:like('Function'))
 
+  set expandtab shiftwidth=2
+  %delete _
+  call setline(1, ['module M where', '', 'data Nat : Type where', 'zero : Nat', '', 'abbrev f : Nat', 'f =', 'zero', '', 'abbrev g : Nat'])
+  normal! gg=G
+  call s:check('antt indent', getline(1, '$'), ['module M where', '', 'data Nat : Type where', '  zero : Nat', '', 'abbrev f : Nat', 'f =', '  zero', '', 'abbrev g : Nat'])
+  set nomodified
+
   let l:coc = matchstr(join(readfile(s:repo . '/vim/doc/rattlery.txt'), "\n"), '>json\n\zs\_.\{-}\ze\n<')
   call s:check('coc settings are JSON', json_decode(l:coc).languageserver.rtly.args, ['lsp'])
 endfunction

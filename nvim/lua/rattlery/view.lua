@@ -108,6 +108,14 @@ function M.changed(id)
   end
 end
 
+local function edit_place(place)
+  vim.cmd("wincmd p")
+  if vim.bo.buftype ~= "" then
+    vim.cmd("aboveleft vsplit")
+  end
+  vim.lsp.util.show_document(place, "utf-16", { focus = true, reuse_win = true })
+end
+
 local function show_text(title, text)
   vim.cmd("botright new")
   local bufnr = vim.api.nvim_get_current_buf()
@@ -115,6 +123,37 @@ local function show_text(title, text)
   vim.bo[bufnr].bufhidden = "wipe"
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, vim.list_extend({ title, "" }, lines_of(text)))
   vim.bo[bufnr].modifiable = false
+end
+
+local function warn(warnings)
+  for _, one in ipairs(warnings or {}) do
+    vim.notify(one, vim.log.levels.WARN)
+  end
+end
+
+local function changes(result)
+  local said = {}
+  for _, one in ipairs(result.added or {}) do
+    table.insert(said, "Added " .. one.name .. " " .. one.version)
+  end
+  for _, one in ipairs(result.updated or {}) do
+    table.insert(said, "Updated " .. one.name .. " " .. one.from .. " to " .. one.to)
+  end
+  for _, one in ipairs(result.removed or {}) do
+    table.insert(said, "Removed " .. one)
+  end
+  return said
+end
+
+local function dry_run(result)
+  local lines = { "Nothing was sent.", "", #result.files .. " files, " .. (result.bytes or 0) .. " bytes" }
+  for _, one in ipairs(result.files) do
+    table.insert(lines, "  " .. one.path .. " (" .. one.size .. " bytes)")
+  end
+  for _, one in ipairs(result.warnings or {}) do
+    table.insert(lines, "Warning: " .. one)
+  end
+  show_text("Dry run of " .. result.name .. " " .. result.version, table.concat(lines, "\n"))
 end
 
 function M.reply(err, result)
@@ -127,6 +166,14 @@ function M.reply(err, result)
     vim.notify(table.concat(result.lines, "\n"))
   elseif result.text then
     show_text(result.file or "rtly", result.text)
+  elseif result.dry_run and result.files then
+    dry_run(result)
+  elseif result.folder and result.file then
+    local start = { line = 0, character = 0 }
+    edit_place({ uri = result.file, range = { start = start, ["end"] = start } })
+  elseif result.added or result.updated or result.removed then
+    vim.notify(table.concat(changes(result), "\n"))
+    warn(result.warnings)
   elseif result.code and result.uri then
     vim.notify("Enter " .. result.code .. " at " .. result.uri)
   else
@@ -162,14 +209,6 @@ function M.run(client, act)
   else
     request(client, act.command, act.args)
   end
-end
-
-local function goto_place(place)
-  vim.cmd("wincmd p")
-  if vim.bo.buftype ~= "" then
-    vim.cmd("aboveleft vsplit")
-  end
-  vim.lsp.util.show_document(place, "utf-16", { focus = true, reuse_win = true })
 end
 
 local function node_here(bufnr)
@@ -209,30 +248,46 @@ local function keys(bufnr)
       end
     end
   end
-  map("<CR>", on_node(function(node)
-    if node.open then
-      goto_place(node.open)
-    elseif node.more then
-      expand(bufnr, node)
-    elseif node.acts and #node.acts == 1 then
-      M.run(open[bufnr].client, node.acts[1])
-    else
+  map(
+    "<CR>",
+    on_node(function(node)
+      if node.open then
+        edit_place(node.open)
+      elseif node.more then
+        expand(bufnr, node)
+      elseif node.acts and #node.acts == 1 then
+        M.run(open[bufnr].client, node.acts[1])
+      else
+        choose(bufnr, node)
+      end
+    end),
+    "Open"
+  )
+  map(
+    "<Tab>",
+    on_node(function(node)
+      if node.more then
+        expand(bufnr, node)
+      end
+    end),
+    "Show more"
+  )
+  map(
+    "a",
+    on_node(function(node)
       choose(bufnr, node)
-    end
-  end), "Open")
-  map("<Tab>", on_node(function(node)
-    if node.more then
-      expand(bufnr, node)
-    end
-  end), "Show more")
-  map("a", on_node(function(node)
-    choose(bufnr, node)
-  end), "Actions")
-  map("K", on_node(function(node)
-    if node.tip and node.tip ~= "" then
-      vim.lsp.util.open_floating_preview(lines_of(node.tip), "", {})
-    end
-  end), "Details")
+    end),
+    "Actions"
+  )
+  map(
+    "K",
+    on_node(function(node)
+      if node.tip and node.tip ~= "" then
+        vim.lsp.util.open_floating_preview(lines_of(node.tip), "", {})
+      end
+    end),
+    "Details"
+  )
   map("p", M.pin, "Pin the goals")
   map("R", function()
     refresh(bufnr)

@@ -4,29 +4,55 @@ local view = require("rattlery.view")
 
 local M = {}
 
+local function named(one)
+  return one.owner .. "/" .. one.name
+end
+
 local function add(ctx)
-  local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
-  local folder = vim.uri_from_fname(client.config.root_dir or assert(vim.uv.cwd()))
+  local client = assert(vim.lsp.get_client_by_id(ctx.client_id), "rtly has stopped")
+  local folder = vim.uri_from_fname(client.config.root_dir or assert(vim.uv.cwd(), "no folder"))
   local function ask(command, args, done)
-    client:request("workspace/executeCommand", { command = command, arguments = { args } }, done)
+    client:request("workspace/executeCommand", { command = command, arguments = { args } }, function(err, result)
+      if err or not result or result.error then
+        view.reply(err, result)
+        return
+      end
+      done(result)
+    end)
+  end
+  local function confirm(picked)
+    local args = { folder = folder, packages = { named(picked) } }
+    ask("rattlery.server.add", vim.tbl_extend("force", args, { dryRun = true }), function(trial)
+      local question = { "Add " .. named(picked) .. " " .. (picked.latest or "") .. "?" }
+      for _, one in ipairs(trial.added or {}) do
+        if one.name ~= named(picked) and one.name ~= picked.name then
+          table.insert(question, "Also adds " .. one.name .. " " .. one.version)
+        end
+      end
+      vim.list_extend(question, trial.warnings or {})
+      if vim.fn.confirm(table.concat(question, "\n"), "&Add\n&Cancel", 2) == 1 then
+        ask("rattlery.server.add", args, function(result)
+          view.reply(nil, result)
+        end)
+      end
+    end)
   end
   vim.ui.input({ prompt = "Search packages: " }, function(query)
     if not query or query == "" then
       return
     end
-    ask("rattlery.server.search", { folder = folder, query = query }, function(err, result)
-      if err or not result or result.error then
-        view.reply(err, result)
-        return
-      end
-      vim.ui.select(result.packages, {
+    ask("rattlery.server.search", { folder = folder, query = query }, function(result)
+      vim.ui.select(result.packages or {}, {
         prompt = "Add",
         format_item = function(one)
-          return one.name .. " " .. (one.latest or "") .. "  " .. (one.description or "")
+          local facts = vim.tbl_filter(function(fact)
+            return fact ~= nil and fact ~= ""
+          end, { one.description, one.proof, one.trust, one.recheck })
+          return named(one) .. " " .. (one.latest or "") .. "  " .. table.concat(facts, " · ")
         end,
       }, function(picked)
         if picked then
-          ask("rattlery.server.add", { folder = folder, packages = { picked.name } }, view.reply)
+          confirm(picked)
         end
       end)
     end)
