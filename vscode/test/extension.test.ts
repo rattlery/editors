@@ -103,7 +103,7 @@ test('trusting the folder starts the server for our files only', async () => {
     prereleases: false,
     trusted: true,
     others: [],
-    extension: '0.1.1',
+    extension: '0.1.2',
   });
 });
 

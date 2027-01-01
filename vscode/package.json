@@ -3,7 +3,7 @@
   "displayName": "Rattle Language Support",
   "publisher": "rattlery",
   "description": "Rattle highlighting, completion, hover, lint, rename, goals, proof state, tests, builds and packages. See what each call promises and whether it is proved.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "repository": {
