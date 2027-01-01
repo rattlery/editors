@@ -98,7 +98,9 @@ private fun dryRun(
                 ", ${reply.text("bytes").orEmpty()} bytes",
             files,
             listOfNotNull(reply.text("claims"), reply.text("claims_note")).joinToString(" "),
-        ) + strings(reply, "warnings") + listOf("Nothing was sent", "Nothing was built or proved")
+        ) +
+            strings(reply, "warnings") +
+            listOf("Nothing was sent", "Nothing was built or proved")
     showText(project, "Publish dry run", said.filter { it.isNotBlank() }.joinToString("\n"))
 }
 

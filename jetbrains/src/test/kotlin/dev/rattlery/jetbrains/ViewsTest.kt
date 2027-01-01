@@ -4,7 +4,10 @@ import javax.swing.tree.DefaultMutableTreeNode
 
 class ViewsTest : StandinTestCase() {
     private fun labels(view: View): List<String> =
-        view.root.children().toList().map { (it as DefaultMutableTreeNode).userObject.toString() }
+        view.root
+            .children()
+            .toList()
+            .map { (it as DefaultMutableTreeNode).userObject.toString() }
 
     fun testThePackagesView() {
         open("lib.rt", SOURCE)

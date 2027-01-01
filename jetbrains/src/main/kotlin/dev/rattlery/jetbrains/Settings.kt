@@ -82,7 +82,10 @@ internal fun serverSettings(project: Project): JsonObject {
             addProperty("timeout", options.checkTimeout)
             addProperty("threads", options.checkThreads)
             val arguments = JsonArray()
-            options.checkArguments.lines().filter { it.isNotBlank() }.forEach { arguments.add(it.trim()) }
+            options.checkArguments
+                .lines()
+                .filter { it.isNotBlank() }
+                .forEach { arguments.add(it.trim()) }
             add("arguments", arguments)
         }
     return JsonObject().apply {

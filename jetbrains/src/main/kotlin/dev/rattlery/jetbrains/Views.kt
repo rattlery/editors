@@ -238,11 +238,18 @@ internal class View(
 
     private fun blocked(): String? =
         when {
-            !trusted(project) -> "Trust this project to use Rattlery. Until then you get colours only."
-            candidates().isEmpty() ->
+            !trusted(project) -> {
+                "Trust this project to use Rattlery. Until then you get colours only."
+            }
+
+            candidates().isEmpty() -> {
                 "rtly was not found. Get it at https://rattlery.dev/getting-started, " +
                     "or set its path under Settings, Tools, Rattlery."
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
 
     fun refresh() {
@@ -296,7 +303,11 @@ internal fun redraw(
 ) {
     ApplicationManager.getApplication().invokeLater {
         if (!project.isDisposed) {
-            project.service<Panels>().views.filter { id == null || it.id == id }.forEach { it.refresh() }
+            project
+                .service<Panels>()
+                .views
+                .filter { id == null || it.id == id }
+                .forEach { it.refresh() }
         }
     }
 }

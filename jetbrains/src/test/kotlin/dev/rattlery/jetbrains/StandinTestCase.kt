@@ -73,7 +73,12 @@ abstract class StandinTestCase : UsefulTestCase() {
         return made
     }
 
-    protected fun logged(): String = standin.resolve("log").takeIf { it.exists() }?.readText().orEmpty()
+    protected fun logged(): String =
+        standin
+            .resolve("log")
+            .takeIf { it.exists() }
+            ?.readText()
+            .orEmpty()
 
     protected fun ran(): Boolean = standin.resolve("runs").exists()
 

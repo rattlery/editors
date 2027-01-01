@@ -19,8 +19,7 @@ internal fun JsonElement?.text(name: String): String? =
 private fun folderOf(
     project: Project,
     args: JsonElement?,
-): Path? =
-    args.text(FOLDER)?.let { Path.of(URI(it)) } ?: project.basePath?.let { Path.of(it) }
+): Path? = args.text(FOLDER)?.let { Path.of(URI(it)) } ?: project.basePath?.let { Path.of(it) }
 
 private fun job(
     project: Project,
@@ -58,15 +57,34 @@ internal fun act(
         return
     }
     when (act.command) {
-        "rattlery.addPackage" -> addPackage(project, act.args)
-        in jobs -> job(project, act.command, act.args)
-        "rattlery.showGoals" -> showGoals(project)
-        "rattlery.pinGoals" -> pinGoals(project)
-        "rattlery.copyGoal" -> copy(act.args)
-        "rattlery.openPage" -> openPage(project, act.args)
-        else ->
+        "rattlery.addPackage" -> {
+            addPackage(project, act.args)
+        }
+
+        in jobs -> {
+            job(project, act.command, act.args)
+        }
+
+        "rattlery.showGoals" -> {
+            showGoals(project)
+        }
+
+        "rattlery.pinGoals" -> {
+            pinGoals(project)
+        }
+
+        "rattlery.copyGoal" -> {
+            copy(act.args)
+        }
+
+        "rattlery.openPage" -> {
+            openPage(project, act.args)
+        }
+
+        else -> {
             if (act.command.startsWith("rattlery.server.")) {
                 server(project, act.command, act.args as? JsonObject ?: JsonObject())
             }
+        }
     }
 }

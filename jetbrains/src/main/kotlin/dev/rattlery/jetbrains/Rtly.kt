@@ -33,10 +33,14 @@ internal fun candidates(): List<Path> {
             .filter { it.isNotEmpty() }
             .map { Path.of(it, executable()) }
             .filter { it.isAbsolute }
+            .toList()
     return (onPath + listOfNotNull(installed())).filter { Files.isRegularFile(it) }.distinct()
 }
 
-private fun answer(program: Path, vararg arguments: String): String? {
+private fun answer(
+    program: Path,
+    vararg arguments: String,
+): String? {
     val command =
         GeneralCommandLine(program.toString())
             .withParameters(*arguments)

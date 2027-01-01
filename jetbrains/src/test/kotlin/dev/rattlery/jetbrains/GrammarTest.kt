@@ -30,10 +30,19 @@ class GrammarTest : StandinTestCase() {
         fixture.checkResult("fn a() {}")
         fixture.configureByText("b.rt", "<caret>fn b() {}\n")
         fixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
-        assertTrue(fixture.editor.document.text, fixture.editor.document.text.startsWith("//"))
+        assertTrue(
+            fixture.editor.document.text,
+            fixture.editor.document.text
+                .startsWith("//"),
+        )
         fixture.configureByText("c.rt", "fn c() {\n    let x = 1;\n    x\n}\n")
-        com.intellij.testFramework.EditorTestUtil.buildInitialFoldingsInBackground(fixture.editor)
-        assertTrue("no fold region", fixture.editor.foldingModel.allFoldRegions.isNotEmpty())
+        com.intellij.testFramework.EditorTestUtil
+            .buildInitialFoldingsInBackground(fixture.editor)
+        assertTrue(
+            "no fold region",
+            fixture.editor.foldingModel.allFoldRegions
+                .isNotEmpty(),
+        )
         assertFalse(ran())
     }
 }

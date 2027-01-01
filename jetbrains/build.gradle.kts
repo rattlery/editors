@@ -87,20 +87,31 @@ tasks {
     }
 
     test {
-        systemProperty("rattlery.standin", layout.projectDirectory.dir("build/standin").asFile.path)
-        systemProperty("rattlery.tests", layout.projectDirectory.dir("../tests").asFile.path)
+        systemProperty(
+            "rattlery.standin",
+            layout.projectDirectory
+                .dir("build/standin")
+                .asFile.path,
+        )
+        systemProperty(
+            "rattlery.tests",
+            layout.projectDirectory
+                .dir("../tests")
+                .asFile.path,
+        )
         testLogging {
             events("passed", "skipped", "failed")
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         }
     }
 
-    val ktlintCheck = register<JavaExec>("ktlintCheck") {
-        group = "verification"
-        classpath = ktlint
-        mainClass = "io.github.ktlint.core.Main"
-        args("src/**/*.kt", "*.kts")
-    }
+    val ktlintCheck =
+        register<JavaExec>("ktlintCheck") {
+            group = "verification"
+            classpath = ktlint
+            mainClass = "io.github.ktlint.core.Main"
+            args("src/**/*.kt", "*.kts")
+        }
 
     check {
         dependsOn(ktlintCheck, "detektMain", "detektTest")

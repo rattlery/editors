@@ -2,8 +2,8 @@ package dev.rattlery.jetbrains
 
 import com.intellij.codeInsight.codeVision.CodeVisionState
 import com.intellij.codeInsight.codeVision.ui.model.TextCodeVisionEntry
-import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
+import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.platform.backend.documentation.DocumentationData
 import com.intellij.psi.PsiDocumentManager
 import com.redhat.devtools.lsp4ij.features.codeLens.LSPCodeLensProvider
@@ -15,7 +15,9 @@ import org.eclipse.lsp4j.RenameParams
 class ServerTest : StandinTestCase() {
     fun testHover() {
         open("lib.rt", SOURCE)
-        val offset = fixture.editor.document.text.indexOf("zero")
+        val offset =
+            fixture.editor.document.text
+                .indexOf("zero")
         val targets =
             IdeDocumentationTargetProvider
                 .getInstance(fixture.project)
@@ -37,7 +39,11 @@ class ServerTest : StandinTestCase() {
 
     fun testDefinitionMovesTheCaret() {
         open("lib.rt", SOURCE)
-        fixture.editor.caretModel.moveToOffset(fixture.editor.document.text.lastIndexOf("zero") + 1)
+        fixture.editor.caretModel.moveToOffset(
+            fixture.editor.document.text
+                .lastIndexOf("zero") +
+                1,
+        )
         fixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
         waitFor("the caret to reach the definition") { fixture.editor.caretModel.logicalPosition.line == 0 }
         assertTrue(logged(), logged().contains("textDocument/definition"))
@@ -45,7 +51,11 @@ class ServerTest : StandinTestCase() {
 
     fun testUsesAndRename() {
         open("lib.rt", SOURCE)
-        fixture.editor.caretModel.moveToOffset(fixture.editor.document.text.indexOf("zero") + 1)
+        fixture.editor.caretModel.moveToOffset(
+            fixture.editor.document.text
+                .indexOf("zero") +
+                1,
+        )
         fixture.performEditorAction(IdeActions.ACTION_FIND_USAGES)
         waitFor("the uses to be asked") { logged().contains("textDocument/references") }
         LSPRenameUnitTestMode.set(
@@ -57,7 +67,10 @@ class ServerTest : StandinTestCase() {
         )
         fixture.performEditorAction(IdeActions.ACTION_RENAME)
         PsiDocumentManager.getInstance(fixture.project).commitAllDocuments()
-        waitFor("the rename") { fixture.editor.document.text.contains("pub fn none") }
+        waitFor("the rename") {
+            fixture.editor.document.text
+                .contains("pub fn none")
+        }
     }
 
     fun testCompletionAndWarnings() {
@@ -72,8 +85,12 @@ class ServerTest : StandinTestCase() {
 
     fun testHelpInTheManifest() {
         open("lib.rt", SOURCE)
-        val manifest = checkNotNull(com.intellij.openapi.vfs.LocalFileSystem.getInstance()
-            .refreshAndFindFileByPath(fixture.project.basePath + "/rtly.toml"))
+        val manifest =
+            checkNotNull(
+                com.intellij.openapi.vfs.LocalFileSystem
+                    .getInstance()
+                    .refreshAndFindFileByPath(fixture.project.basePath + "/rtly.toml"),
+            )
         fixture.openFileInEditor(manifest)
         waitFor("rtly to hear of the manifest") { logged().contains("rtly.toml") }
         fixture.editor.caretModel.moveToOffset(fixture.editor.document.textLength)
