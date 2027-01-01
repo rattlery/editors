@@ -96,14 +96,16 @@ class RealTest : UsefulTestCase() {
     }
 
     private fun <T> await(future: CompletableFuture<T>): T {
-        PlatformTestUtil.waitWithEventsDispatching("no answer", future::isDone, SLOW_SECONDS)
+        waitFor("the answer", future::isDone)
         return future.get()
     }
 
     private fun waitFor(
         what: String,
         done: () -> Boolean,
-    ) = PlatformTestUtil.waitWithEventsDispatching("waiting for $what", done, SLOW_SECONDS)
+    ) = runCatching { PlatformTestUtil.waitWithEventsDispatching("waiting for $what", done, SLOW_SECONDS) }
+        .onFailure { said.add(stuck()) }
+        .getOrThrow()
 
     private fun server(): LanguageServerItem =
         checkNotNull(await(LanguageServerManager.getInstance(fixture.project).getLanguageServer(SERVER_ID)))
