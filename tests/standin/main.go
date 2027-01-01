@@ -45,6 +45,8 @@ const (
 	cancelled    = -32800
 
 	versionField = "jsonrpc"
+	methodField  = "method"
+	paramsField  = "params"
 	rpcVersion   = "2.0"
 	listed       = `{"packages":[{"name":"github.com/rattlery/hex","version":"0.1.0","kind":"direct"},` +
 		`{"name":"github.com/rattlery/json","version":"0.2.0","kind":"transitive"}]}`
@@ -454,8 +456,8 @@ func (s *server) diagnose(params json.RawMessage) {
 	found, has := data("diagnostics.json", s.root)
 	if has && !s.silent && manifest(s.root) && strings.HasSuffix(uri, "/lib.rt") {
 		send(s.out, map[string]any{
-			versionField: rpcVersion, "method": "textDocument/publishDiagnostics",
-			"params": map[string]any{"uri": uri, "diagnostics": found},
+			versionField: rpcVersion, methodField: "textDocument/publishDiagnostics",
+			paramsField: map[string]any{"uri": uri, "diagnostics": found},
 		})
 	}
 }
@@ -472,7 +474,10 @@ func (s *server) notify(method, file string) {
 	}
 
 	for _, params := range all {
-		send(s.out, map[string]any{versionField: rpcVersion, "method": method, "params": params})
+		send(
+			s.out,
+			map[string]any{versionField: rpcVersion, methodField: method, paramsField: params},
+		)
 	}
 }
 
@@ -484,8 +489,8 @@ func (s *server) ask(method, file string) {
 			map[string]any{
 				versionField: rpcVersion,
 				"id":         file,
-				"method":     method,
-				"params":     params,
+				methodField:  method,
+				paramsField:  params,
 			},
 		)
 	}
