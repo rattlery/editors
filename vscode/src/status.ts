@@ -58,7 +58,7 @@ export class Status implements vscode.Disposable {
     const record = folder && this.records.get(folder.uri.toString());
     const { icon, text: said } = this.say(record);
     this.item.text = said === '' ? `${icon} Rattlery` : `${icon} Rattlery: ${said}`;
-    this.item.tooltip = this.session.notice ?? 'Rattle packages and proofs';
+    this.item.tooltip = this.session.notice ?? 'Rattle Language Support';
   }
 
   public started(event: vscode.TaskProcessStartEvent): void {

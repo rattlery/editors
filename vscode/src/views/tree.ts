@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { type Act, type Location, type Node, type Page, type ViewAsk, methods } from '../contract';
 import type { Session } from '../session';
+import { plant } from './plant';
 
 const prefix = 'rattlery.';
 
@@ -27,19 +28,26 @@ export const askView = async (session: Session, ask: ViewAsk): Promise<Page> => 
 export const said = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-export const runAct = async ({ title, command, ask, args }: Act): Promise<void> => {
-  if (!command.startsWith(prefix)) {
+const agreed = async ({ title, command, ask }: Act): Promise<boolean> => {
+  if (ask === undefined) {
+    return true;
+  }
+  // Writing the workflow is an ordinary write, so it asks without a warning sign.
+  const confirm =
+    command === 'rattlery.server.ciWrite'
+      ? vscode.window.showInformationMessage
+      : vscode.window.showWarningMessage;
+  return (await confirm(ask, { modal: true }, title)) === title;
+};
+
+export const runAct = async (session: Session, act: Act): Promise<void> => {
+  const { command, args } = act;
+  if (!command.startsWith(prefix) || !(await agreed(act))) {
     return;
   }
-  if (ask !== undefined) {
-    // Writing the workflow is an ordinary write, so it asks without a warning sign.
-    const confirm =
-      command === 'rattlery.server.ciWrite'
-        ? vscode.window.showInformationMessage
-        : vscode.window.showWarningMessage;
-    if ((await confirm(ask, { modal: true }, title)) !== title) {
-      return;
-    }
+  if (command === 'rattlery.server.plantMistakes') {
+    await plant(session, act);
+    return;
   }
   await vscode.commands.executeCommand(command, ...(args === undefined ? [] : [args]));
 };
@@ -54,15 +62,18 @@ interface Choice {
   readonly run: () => Promise<void>;
 }
 
-const choicesFor = ({ open, acts = [] }: Node): Choice[] => [
-  ...acts.map((act) => ({ label: act.title, run: async (): Promise<void> => runAct(act) })),
+const choicesFor = (session: Session, { open, acts = [] }: Node): Choice[] => [
+  ...acts.map((act) => ({
+    label: act.title,
+    run: async (): Promise<void> => runAct(session, act),
+  })),
   ...(open === undefined
     ? []
     : [{ label: 'Open file', run: async (): Promise<void> => openPlace(open) }]),
 ];
 
-export const clickNode = async (node: Node): Promise<void> => {
-  const choices = choicesFor(node);
+export const clickNode = async (session: Session, node: Node): Promise<void> => {
+  const choices = choicesFor(session, node);
   const [first, ...rest] = choices;
   const picked =
     rest.length === 0 ? first : await vscode.window.showQuickPick(choices, { title: node.label });
@@ -86,8 +97,17 @@ const describe = (item: vscode.TreeItem, { label, detail, tip, icon, acts = [] }
   }
 };
 
-const itemFor = (node: Node): vscode.TreeItem => {
-  const { label, open, acts = [], children = [], more = false } = node;
+// Where the acts of a row are its buttons, a click only opens the row's place.
+const clicked = (node: Node, buttons: boolean): Node | undefined => {
+  const { open, acts = [] } = node;
+  if (buttons) {
+    return open === undefined ? undefined : { ...node, acts: [] };
+  }
+  return open === undefined && acts.length === 0 ? undefined : node;
+};
+
+const itemFor = (node: Node, buttons: boolean): vscode.TreeItem => {
+  const { label, children = [], more = false } = node;
   const item = new vscode.TreeItem(
     label,
     more || children.length > 0
@@ -95,8 +115,9 @@ const itemFor = (node: Node): vscode.TreeItem => {
       : vscode.TreeItemCollapsibleState.None,
   );
   describe(item, node);
-  if (open !== undefined || acts.length > 0) {
-    item.command = { command: clickCommand, title: label, arguments: [node] };
+  const target = clicked(node, buttons);
+  if (target !== undefined) {
+    item.command = { command: clickCommand, title: label, arguments: [target] };
   }
   return item;
 };
@@ -108,18 +129,29 @@ const note = ({ markdown, asOf }: Page): string =>
 
 export type Where = () => Pick<ViewAsk, 'uri' | 'position'>;
 
+export interface Drawn {
+  readonly where?: Where;
+  readonly buttons?: boolean;
+}
+
 export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
   private readonly changed = new vscode.EventEmitter<undefined>();
   private readonly view: vscode.TreeView<Node>;
   private readonly session: Session;
   private readonly id: string;
   private readonly where: Where;
+  private readonly buttons: boolean;
   private rows: readonly Node[] = [];
 
-  public constructor(session: Session, id: string, where: Where = (): ReturnType<Where> => ({})) {
+  public constructor(
+    session: Session,
+    id: string,
+    { where = (): ReturnType<Where> => ({}), buttons = false }: Drawn = {},
+  ) {
     this.session = session;
     this.id = id;
     this.where = where;
+    this.buttons = buttons;
     this.view = vscode.window.createTreeView(`${prefix}${id}`, { treeDataProvider: this });
   }
 
@@ -136,9 +168,8 @@ export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
     this.changed.fire(undefined);
   }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- VS Code's provider shape
   public getTreeItem(node: Node): vscode.TreeItem {
-    return itemFor(node);
+    return itemFor(node, this.buttons);
   }
 
   public async getChildren(node?: Node): Promise<Node[]> {

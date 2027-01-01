@@ -1,0 +1,10 @@
+{
+  "title": "Record",
+  "nodes": [
+    {
+      "id": "checks:0",
+      "label": "2026-01-01 08:00:00 test run",
+      "detail": "1 test target passed"
+    }
+  ]
+}

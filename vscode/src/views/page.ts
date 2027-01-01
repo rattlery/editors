@@ -180,7 +180,7 @@ export class Pages implements vscode.Disposable {
     }
     const picked = await vscode.window.showQuickPick(offers, { title: page.title });
     if (picked !== undefined) {
-      await runAct(picked.act);
+      await runAct(this.session, picked.act);
     }
   }
 

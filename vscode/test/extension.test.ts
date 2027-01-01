@@ -103,7 +103,7 @@ test('trusting the folder starts the server for our files only', async () => {
     prereleases: false,
     trusted: true,
     others: [],
-    extension: '0.1.0',
+    extension: '0.1.1',
   });
 });
 
@@ -273,7 +273,7 @@ test('restart works after a failed start', async () => {
   const before = starts();
   await run('restartServer');
   assert.equal(starts(), before + 1);
-  assert.equal(fake.status.tooltip, 'Rattle packages and proofs');
+  assert.equal(fake.status.tooltip, 'Rattle Language Support');
 });
 
 const asked = (): LanguageClient => {
