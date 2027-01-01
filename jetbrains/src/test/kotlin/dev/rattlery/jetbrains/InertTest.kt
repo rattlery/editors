@@ -16,9 +16,9 @@ import javax.swing.JTree
 import javax.swing.plaf.basic.BasicHTML
 
 private const val LIVE =
-    "<a href=\"https://example.com\">go</a> <img src=\"https://example.com/i.png\"> [l](https://example.com)"
+    """<a href="https://example.com">go</a> <img src="https://example.com/i.png"> [l](https://example.com)"""
 
-private const val PAGE = "<html><img src=\"https://example.com/i.png\">"
+private const val PAGE = """<html><img src="https://example.com/i.png">"""
 
 // What a server says stays text, wherever it ends up.
 class InertTest : StandinTestCase() {
@@ -65,20 +65,19 @@ class InertTest : StandinTestCase() {
         val body = """{"jsonrpc":"2.0","id":"1","error":{"code":-32603,"message":"$sent"}}"""
         val framed = "Content-Length: ${body.toByteArray().size}\r\n\r\n$body"
         val arrived = mutableListOf<Message>()
-        Features()
-            .createLauncherBuilder<RtlyServer>()
+        val builder = Features().createLauncherBuilder<RtlyServer>()
+        builder
             .setLocalService(Any())
             .setRemoteInterface(RtlyServer::class.java)
             .setInput(framed.byteInputStream())
             .setOutput(ByteArrayOutputStream())
             .wrapMessages { next ->
-                MessageConsumer {
-                    arrived.add(it)
-                    next.consume(it)
+                MessageConsumer { message ->
+                    arrived.add(message)
+                    next.consume(message)
                 }
-            }.create()
-            .startListening()
-            .get()
+            }
+        builder.create().startListening().get()
         val refusal = (arrived.single() as ResponseMessage).error.message
         assertFalse(refusal, refusal.contains('<'))
         assertEquals(sent, said(IllegalStateException(refusal)))

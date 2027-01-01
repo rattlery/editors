@@ -175,7 +175,7 @@ private fun typeOf(type: MessageType?): NotificationType =
     when (type) {
         MessageType.Error -> NotificationType.ERROR
         MessageType.Warning -> NotificationType.WARNING
-        else -> NotificationType.INFORMATION
+        MessageType.Info, MessageType.Log, MessageType.Debug, null -> NotificationType.INFORMATION
     }
 
 // LSP4IJ puts the message of a refused request into a notification as HTML, so it is escaped before LSP4IJ reads it.
