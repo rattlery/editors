@@ -1,0 +1,8 @@
+Zed builds two tree-sitter grammars for this extension. Neither is by Rattlery.
+
+Rattle: https://github.com/IVRZ-da/tree-sitter-rattle at commit 6f8816a2555a7737bc4c9b9a77072359a57f411f,
+MIT, fetched at build time. Copyright (c) 2026 Johannes Lettner / ivory.green, a fork of tree-sitter-rust,
+Copyright (c) 2017 Maxim Sokolov. The licence text is in licences/tree-sitter-rattle-LICENSE.
+
+AnTT: antt-parser/, from https://github.com/anthropics/rattle, Apache-2.0, Copyright 2026 Anthropic PBC.
+See antt-parser/NOTICE.

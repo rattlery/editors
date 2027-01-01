@@ -1,0 +1,35 @@
+[
+  {
+    "label": "rtly check",
+    "command": "rtly",
+    "args": [
+      "check"
+    ],
+    "cwd": "$ZED_DIRNAME",
+    "tags": [
+      "rattle-main"
+    ]
+  },
+  {
+    "label": "rtly build",
+    "command": "rtly",
+    "args": [
+      "build"
+    ],
+    "cwd": "$ZED_DIRNAME",
+    "tags": [
+      "rattle-main"
+    ]
+  },
+  {
+    "label": "rtly test",
+    "command": "rtly",
+    "args": [
+      "test"
+    ],
+    "cwd": "$ZED_DIRNAME",
+    "tags": [
+      "rattle-test"
+    ]
+  }
+]

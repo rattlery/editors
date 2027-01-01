@@ -1,11 +1,18 @@
 use zed_extension_api::{
-    self as zed, LanguageServerId, Os, Result, Worktree,
+    self as zed, ContextServerId, LanguageServerId, Os, Project, Result, Worktree,
     serde_json::{Map, Value},
-    settings::{CommandSettings, LspSettings},
+    settings::{CommandSettings, ContextServerSettings, LspSettings},
 };
+
+#[cfg(test)]
+extern crate alloc;
+
+#[cfg(test)]
+mod files;
 
 const PROGRAM: &str = "rtly";
 const ARGUMENT: &str = "lsp";
+const AGENT_ARGUMENT: &str = "mcp";
 const SECTION: &str = "rattlery";
 
 struct Rattlery;
@@ -44,6 +51,25 @@ impl zed::Extension for Rattlery {
                 .map(configuration),
         )
     }
+
+    fn context_server_command(
+        &mut self,
+        context_server_id: &ContextServerId,
+        project: &Project,
+    ) -> Result<zed::Command> {
+        let settings = ContextServerSettings::for_project(context_server_id.as_ref(), project)?;
+        Ok(context_server(settings.command))
+    }
+}
+
+fn context_server(set: Option<CommandSettings>) -> zed::Command {
+    let (path, arguments, env) =
+        set.map_or((None, None, None), |own| (own.path, own.arguments, own.env));
+    zed::Command {
+        command: path.unwrap_or_else(|| PROGRAM.to_owned()),
+        args: arguments.unwrap_or_else(|| vec![AGENT_ARGUMENT.to_owned()]),
+        env: env.into_iter().flatten().collect(),
+    }
 }
 
 fn command(
@@ -81,7 +107,7 @@ zed::register_extension!(Rattlery);
 
 #[cfg(test)]
 mod tests {
-    use super::{CommandSettings, Os, command, configuration};
+    use super::{CommandSettings, Os, command, configuration, context_server};
     use zed_extension_api::serde_json::json;
 
     fn pair(name: &str, value: &str) -> (String, String) {
@@ -125,6 +151,30 @@ mod tests {
                 vec![pair("A", "1"), pair("A", "2")],
             )),
             "the set values, and the set variable last"
+        );
+    }
+
+    #[test]
+    fn gives_agents_rtly_mcp() {
+        let started = context_server(None);
+        assert_eq!(
+            (started.command, started.args, started.env),
+            ("rtly".to_owned(), vec!["mcp".to_owned()], Vec::new()),
+            "rtly from PATH"
+        );
+        let own = context_server(Some(CommandSettings {
+            path: Some("/opt/rtly".to_owned()),
+            arguments: None,
+            env: Some([pair("A", "2")].into()),
+        }));
+        assert_eq!(
+            (own.command, own.args, own.env),
+            (
+                "/opt/rtly".to_owned(),
+                vec!["mcp".to_owned()],
+                vec![pair("A", "2")]
+            ),
+            "the set values"
         );
     }
 
