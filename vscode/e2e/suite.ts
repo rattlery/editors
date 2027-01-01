@@ -18,6 +18,10 @@ const scenarios: Readonly<Record<string, (folder: vscode.WorkspaceFolder) => Pro
     await goals();
     await commands(folder);
   },
+  packaged: async (folder) => {
+    await open(folder, 'src/lib.rt');
+    await serving();
+  },
   bare: async (folder) => {
     await open(folder, 'lib.rt');
     await serving();
