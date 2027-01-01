@@ -1,0 +1,43 @@
+[language-server.rtly]
+command = "rtly"
+args = ["lsp"]
+
+[[language]]
+name = "rattle"
+scope = "source.rattle"
+file-types = ["rt"]
+roots = ["rtly.toml", "rattlery.json", "antt-project.json", "MODULE.bazel"]
+comment-tokens = ["//", "///", "//!"]
+block-comment-tokens = { start = "/*", end = "*/" }
+indent = { tab-width = 4, unit = "    " }
+language-servers = ["rtly"]
+
+[[language]]
+name = "antt"
+scope = "source.antt"
+injection-regex = "antt|AnTT"
+file-types = ["antt"]
+roots = ["rtly.toml", "rattlery.json", "antt-project.json", "MODULE.bazel"]
+comment-tokens = ["--"]
+block-comment-tokens = { start = "{-", end = "-}" }
+indent = { tab-width = 2, unit = "  " }
+language-servers = ["rtly"]
+
+[[language]]
+name = "rtly-toml"
+scope = "source.toml"
+language-id = "toml"
+file-types = [{ glob = "rtly.toml" }]
+roots = ["rtly.toml"]
+comment-tokens = ["#"]
+grammar = "toml"
+indent = { tab-width = 2, unit = "  " }
+language-servers = ["rtly"]
+
+[[grammar]]
+name = "rattle"
+source = { git = "https://github.com/IVRZ-da/tree-sitter-rattle", rev = "6f8816a2555a7737bc4c9b9a77072359a57f411f" }
+
+[[grammar]]
+name = "antt"
+source = { git = "https://github.com/rattlery/editors", rev = "f23445d99e6cd8cb3d60c6563a0466e9cf367cfc", subpath = "zed/antt-parser" }

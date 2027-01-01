@@ -1,0 +1,55 @@
+name: more editors
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main, feat/more-editors]
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  RTLY_NO_STATS: "1"
+jobs:
+  helix:
+    name: helix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install Helix and rtly
+        env:
+          RELEASE: https://github.com/helix-editor/helix/releases/download/25.07.1
+          BUNDLE: helix-25.07.1-x86_64-linux
+          SHA256: 3f08e63ecd388fff657ad39722f88bb03dcf326f1f2da2700d99e1dc40ab2e8b
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$RELEASE/$BUNDLE.tar.xz"
+          echo "$SHA256  $BUNDLE.tar.xz" | sha256sum -c -
+          tar -xJf "$BUNDLE.tar.xz"
+          echo "$RUNNER_TEMP/$BUNDLE" >> "$GITHUB_PATH"
+          version="$(cat "$GITHUB_WORKSPACE/rtly.version")"
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/rattlery/rtly/cmd/rtly@$version"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          command -v tmux || (sudo apt-get update && sudo apt-get install -y tmux)
+      - name: Set up Helix as the README says
+        run: |
+          set -euo pipefail
+          config="$HOME/.config/helix"
+          go run ./helix/build -out "$config"
+          sed -i '1i use-grammars = { only = ["rattle", "antt"] }' "$config/languages.toml"
+          hx --grammar fetch
+          hx --grammar build
+      - name: Test in Helix
+        env:
+          HELIX_SMOKE: "1"
+        run: go test -count=1 -v -run '^TestHelix' ./helix/...
