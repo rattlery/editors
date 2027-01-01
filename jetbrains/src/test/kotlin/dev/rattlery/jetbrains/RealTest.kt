@@ -103,12 +103,12 @@ class RealTest : UsefulTestCase() {
         val found = await(server().server.textDocumentService.references(uses))
         report("uses", found.map { it.range.start.line })
         assertEquals(found.toString(), 2, found.size)
-        fixture.editor.caretModel.moveToOffset(offsetOf("brighter(a, a)") - 1 + "brigh".length)
+        fixture.editor.caretModel.moveToOffset(offsetOf("brighter(a, a)") - 1 + "br".length)
         val offered = fixture.completeBasic()?.map { it.lookupString }
         val line =
             fixture.editor.document.text
                 .lineSequence()
-                .first { it.startsWith("    brigh") }
+                .first { it.startsWith("    br") }
         report("completion", offered ?: line)
         assertTrue(offered.toString(), offered?.contains("brighter") ?: line.startsWith("    brighter"))
     }

@@ -126,10 +126,10 @@ internal class Tour(
 
     private fun look(theme: String) {
         onScreen {
-            val laf = LafManager.getInstance()
-            val wanted = laf.installedThemes.first { it.name.endsWith(theme) }
-            laf.setCurrentLookAndFeel(wanted, false)
-            laf.updateUI()
+            val themes = LafManager.getInstance()
+            val wanted = themes.installedThemes.first { it.name.endsWith(theme) }
+            themes.setCurrentLookAndFeel(wanted, false)
+            themes.updateUI()
         }
         pause()
     }
