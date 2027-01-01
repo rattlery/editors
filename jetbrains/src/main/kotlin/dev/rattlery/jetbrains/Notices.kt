@@ -1,7 +1,6 @@
 package dev.rattlery.jetbrains
 
 import com.intellij.ide.BrowserUtil
-import com.intellij.ide.plugins.PluginManager
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
@@ -23,18 +22,15 @@ private val sharedTypes = setOf("textmate", "PLAIN_TEXT", "UNKNOWN")
 internal val sources = setOf("rt", "rti", "antt")
 
 // Other plugins with a file type of their own for Rattle files.
-internal fun owners(): List<PluginDescriptor> {
-    val loaders =
-        sources
-            .asSequence()
-            .map { FileTypeManager.getInstance().getFileTypeByFileName("file.$it") }
-            .filterNot { it.name in sharedTypes }
-            .map { it.javaClass.classLoader }
-            .toSet()
-    return PluginManager
-        .getPlugins()
-        .filter { it.pluginClassLoader in loaders && !it.isBundled && it.pluginId != pluginId }
-}
+internal fun owners(): List<PluginDescriptor> =
+    sources
+        .asSequence()
+        .map { FileTypeManager.getInstance().getFileTypeByFileName("file.$it") }
+        .filterNot { it.name in sharedTypes }
+        .mapNotNull { pluginOf(it.javaClass) }
+        .distinct()
+        .filter { !it.isBundled && it.pluginId != pluginId }
+        .toList()
 
 internal fun notification(
     text: String,

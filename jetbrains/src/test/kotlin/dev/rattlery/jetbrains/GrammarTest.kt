@@ -26,9 +26,10 @@ class GrammarTest : StandinTestCase() {
     }
 
     fun testCommentsBracketsAndFolding() {
-        fixture.configureByText("a.rt", "fn a() <caret>")
+        // With nothing after the caret, the platform's TextMate handler does not see a bracket that is already there.
+        fixture.configureByText("a.rt", "fn a() <caret>\n")
         fixture.type("{")
-        assertEquals("fn a() {}", fixture.editor.document.text)
+        assertEquals("fn a() {}\n", fixture.editor.document.text)
         fixture.configureByText("b.rt", "<caret>fn b() {}\n")
         fixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
         assertTrue(
@@ -36,15 +37,7 @@ class GrammarTest : StandinTestCase() {
             fixture.editor.document.text
                 .startsWith("//"),
         )
-        fixture.configureByText(
-            "c.rt",
-            """
-            fn c() {
-                let x = 1;
-                x
-            }
-            """.trimIndent(),
-        )
+        fixture.configureByText("c.rt", "fn c() {\n    let x = 1;\n    x\n}")
         EditorTestUtil.buildInitialFoldingsInBackground(fixture.editor)
         assertTrue(
             "no fold region",

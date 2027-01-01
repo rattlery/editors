@@ -28,10 +28,10 @@ internal class Places(
     ): Filter.Result? {
         val found = place.find(line)
         val target = found?.let { LocalFileSystem.getInstance().findFileByNioFile(folder.resolve(it.groupValues[1])) }
-        return target?.let {
+        return target?.let { file ->
             val (_, row, column) = found.destructured
             val start = entireLength - line.length + found.range.first
-            val link = OpenFileHyperlinkInfo(project, it, row.toInt() - 1, column.toInt() - 1)
+            val link = OpenFileHyperlinkInfo(project, file, row.toInt() - 1, column.toInt() - 1)
             Filter.Result(start, start + found.value.length, link)
         }
     }

@@ -53,12 +53,6 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: jetbrains
         run: gradle test
-      - name: IDE log of a failed test
-        if: ${{ failure() }}
-        working-directory: jetbrains
-        run: |
-          find . -name 'idea*.log' -print
-          find . -name 'idea*.log' -exec grep -hiE 'lsp4ij|rattlery|rtly|SEVERE|textmate' {} + | tail -n 150
       - name: Verify against the oldest and newest IDE
         if: ${{ !cancelled() }}
         working-directory: jetbrains

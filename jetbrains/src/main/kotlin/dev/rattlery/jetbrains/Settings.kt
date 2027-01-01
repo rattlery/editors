@@ -107,7 +107,7 @@ internal fun initializationOptions(project: Project): JsonObject =
         add("others", others)
         if (Settings.options().naming == YES) {
             addProperty("stats", true)
-            addProperty("extension", ourPlugin().version)
+            addProperty("extension", pluginOf(Grammar::class.java)?.version)
         }
     }
 

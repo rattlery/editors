@@ -51,7 +51,9 @@ abstract class StandinTestCase : UsefulTestCase() {
     override fun tearDown() {
         try {
             trustCheck = savedTrust
-            LanguageServerManager.getInstance(fixture.project).stop(SERVER_ID)
+            LanguageServerManager
+                .getInstance(fixture.project)
+                .stop(SERVER_ID, LanguageServerManager.StopOptions().setWillDisable(false))
             Settings.options().path = ""
             Settings.options().naming = UNASKED
             fixture.tearDown()
@@ -102,15 +104,8 @@ abstract class StandinTestCase : UsefulTestCase() {
         write("rtly.toml", """dependencies = ["github.com/rattlery/hex@^0.3.4"]""")
         val file = write(name, text)
         fixture.openFileInEditor(file)
-        val manager = LanguageServerManager.getInstance(fixture.project)
-        val item = await(manager.getLanguageServer(SERVER_ID))
-        try {
-            waitFor("rtly to hear of $name") { logged().contains(name) }
-        } catch (failure: AssertionError) {
-            val seen = "item=$item status=${manager.getServerStatus(SERVER_ID)} ran=${ran()} log=${logged()}"
-            val asked = standin.resolve("runs").takeIf { it.exists() }?.readText()
-            throw AssertionError("$seen asked=$asked usable=${usable(fixture.project)} ${file.fileType.name}", failure)
-        }
+        await(LanguageServerManager.getInstance(fixture.project).getLanguageServer(SERVER_ID))
+        waitFor("rtly to hear of $name") { logged().contains(name) }
         return file
     }
 

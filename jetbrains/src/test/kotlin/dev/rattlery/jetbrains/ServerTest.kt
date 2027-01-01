@@ -4,6 +4,7 @@ import com.intellij.codeInsight.codeVision.CodeVisionState
 import com.intellij.codeInsight.codeVision.ui.model.TextCodeVisionEntry
 import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
 import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.platform.backend.documentation.DocumentationData
 import com.intellij.psi.PsiDocumentManager
 import com.redhat.devtools.lsp4ij.features.codeLens.LSPCodeLensProvider
@@ -93,12 +94,8 @@ class ServerTest : StandinTestCase() {
 
     fun testHelpInTheManifest() {
         open("lib.rt", SOURCE)
-        val manifest =
-            checkNotNull(
-                com.intellij.openapi.vfs.LocalFileSystem
-                    .getInstance()
-                    .refreshAndFindFileByPath(fixture.project.basePath + "/rtly.toml"),
-            )
+        val path = fixture.project.basePath + "/rtly.toml"
+        val manifest = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByPath(path))
         fixture.openFileInEditor(manifest)
         waitFor("rtly to hear of the manifest") { logged().contains("rtly.toml") }
         fixture.editor.caretModel.moveToOffset(fixture.editor.document.textLength)

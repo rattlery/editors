@@ -1,15 +1,26 @@
 package dev.rattlery.jetbrains
 
-import com.intellij.ide.plugins.PluginManager
+import com.intellij.ide.plugins.cl.PluginAwareClassLoader
+import com.intellij.openapi.extensions.PluginAware
 import com.intellij.openapi.extensions.PluginDescriptor
 import com.intellij.openapi.extensions.PluginId
 import org.jetbrains.plugins.textmate.api.TextMateBundleProvider
 
 internal val pluginId = PluginId.getId("dev.rattlery.jetbrains")
 
-internal fun ourPlugin(): PluginDescriptor = checkNotNull(PluginManager.getInstance().findEnabledPlugin(pluginId))
+internal fun pluginOf(type: Class<*>): PluginDescriptor? =
+    (type.classLoader as? PluginAwareClassLoader)?.pluginDescriptor
 
-class Grammar : TextMateBundleProvider {
+// The platform hands each extension its own plugin, and the lookups by id are internal API.
+class Grammar :
+    TextMateBundleProvider,
+    PluginAware {
+    private lateinit var plugin: PluginDescriptor
+
+    override fun setPluginDescriptor(pluginDescriptor: PluginDescriptor) {
+        plugin = pluginDescriptor
+    }
+
     override fun getBundles(): List<TextMateBundleProvider.PluginBundle> =
-        listOf(TextMateBundleProvider.PluginBundle("rattle", ourPlugin().pluginPath.resolve("textmate")))
+        listOf(TextMateBundleProvider.PluginBundle("rattle", plugin.pluginPath.resolve("textmate")))
 }
