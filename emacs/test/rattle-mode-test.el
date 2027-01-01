@@ -52,6 +52,11 @@
     (let ((inhibit-read-only t))
       (compilation-parse-errors (point-min) (point-max)))
     (goto-char (point-min))
+    (message "parsed re: %S %S %S"
+             (re-search-forward (cadr (assq 'rattle compilation-error-regexp-alist-alist)) nil t)
+             (memq 'rattle compilation-error-regexp-alist)
+             (buffer-local-value 'compilation-error-regexp-alist (current-buffer)))
+    (goto-char (point-min))
     (while (< (point) (point-max))
       (message "parsed: %S %S" (thing-at-point 'line t) (text-properties-at (point)))
       (forward-line 1))
@@ -105,6 +110,16 @@
         (search-forward "high, low)")
         (search-backward "high")
         (message "definition local: %S" (funcall ask :textDocument/definition))))
+    (save-excursion
+      (goto-char (point-min))
+      (search-forward "join_nibbles")
+      (backward-char 3)
+      (message "definition on use: %S" (jsonrpc-request (eglot-current-server) :textDocument/definition
+                                  (list :textDocument (list :uri (eglot-path-to-uri (buffer-file-name)))
+                                        :position (eglot--pos-to-lsp-position)))))
+    (message "definition symbol: %S" (jsonrpc-request (eglot-current-server) :workspace/symbol '(:query "join_nibbles")))
+    (let ((default-directory (getenv "RATTLE_PROJECT")))
+      (message "definition disk: %s" (shell-command-to-string "cat rtly.toml rtly.lock | head -40; find .rtly -maxdepth 6 -ls | head -30")))
     (message "definition files: %S" (directory-files-recursively (getenv "RATTLE_PROJECT") ""))
     (let* ((items (rattle-test-wait
                    (lambda ()
