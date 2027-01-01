@@ -14,7 +14,8 @@ env:
   BUNDLE_SHA256: 3a69602cbbcfee15125c1b9cb9fac5641c5845fc4d87d48b7c32155366984bc9
   RTLY_NO_STATS: "1"
   # cargo rattle is not in Anthropic's repository: this release of the Rattle Foundation holds it.
-  FOUNDATION_URL: https://github.com/rattle-foundation/rattle/releases/download/v0.1.0-preview.4/rattle-x86_64-linux.tar.xz
+  FOUNDATION_URL: >-
+    https://github.com/rattle-foundation/rattle/releases/download/v0.1.0-preview.4/rattle-x86_64-linux.tar.xz
   FOUNDATION_SHA256: 28c8ecdd1abdf68c17d87b962b176458b3c00cf6e19b6eb7bab692b1baa77ef8
 jobs:
   real:

@@ -1,5 +1,5 @@
-import type { Locator, Page } from 'playwright-core';
-import { command, drag, press, settle, source, type, views, widen } from './drive';
+import type { Page } from 'playwright-core';
+import { command, press, settle, source, type, views, widen } from './drive';
 
 export type Shot = (page: Page) => Promise<void>;
 
@@ -169,33 +169,17 @@ const checked = async (page: Page): Promise<void> => {
   await checkedOnSave(page);
 };
 
-// A hover stops at a quarter of the editor's height until its edge is dragged.
-const cut = async (hover: Locator): Promise<number> =>
-  hover.evaluate(
-    (node) => (node.querySelector('.monaco-hover-content')?.scrollHeight ?? 0) - node.clientHeight,
-  );
-
-const heighten = async (page: Page, hover: Locator, by: number): Promise<void> => {
-  const edge = await hover.locator('> .monaco-sash.horizontal').first().boundingBox();
-  if (edge === null) {
-    return;
-  }
-  const middle = edge.x + edge.width / 2;
-  const top = edge.y + edge.height / 2;
-  await drag(page, [middle, top], [middle, top - by]);
-  await settle();
-};
-
+// A hover stops at 250 pixels, so the whole of it has to fit in them.
 const wholeHover = async (page: Page): Promise<void> => {
-  const hover = page.locator('.monaco-resizable-hover').first();
-  const hidden = await cut(hover);
-  if (hidden <= 0) {
-    return;
-  }
-  await heighten(page, hover, hidden + 10);
-  const left = await cut(hover);
-  if (left > 0) {
-    throw new Error(`the hover still hides ${String(left)} of ${String(hidden)} pixels`);
+  const hidden = await page
+    .locator('.monaco-resizable-hover')
+    .first()
+    .evaluate(
+      (node) =>
+        (node.querySelector('.monaco-hover-content')?.scrollHeight ?? 0) - node.clientHeight,
+    );
+  if (hidden > 0) {
+    throw new Error(`the hover hides ${String(hidden)} pixels`);
   }
 };
 
