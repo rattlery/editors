@@ -6,6 +6,7 @@ on:
       - jetbrains/**
       - grammar/**
       - tests/**
+      - rtly.version
       - .github/workflows/jetbrains.yml
   push:
     branches: [main, feat/jetbrains]
@@ -13,6 +14,7 @@ on:
       - jetbrains/**
       - grammar/**
       - tests/**
+      - rtly.version
       - .github/workflows/jetbrains.yml
   workflow_dispatch:
 
