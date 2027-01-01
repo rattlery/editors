@@ -10,6 +10,8 @@ In Rattle, a function states what it needs and gives back, and the compiler prov
 
 ## Start
 
+Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=rattlery.rattlery) or [with one click](https://vscode.dev/redirect?url=vscode:extension/rattlery.rattlery), or run `ext install rattlery.rattlery` in Quick Open (Ctrl+P).
+
 Run **Rattlery: New project**, or open a folder with an `rtly.toml`. Trust the folder, or you get colours only. Then run **Rattlery: Add package**.
 
 New to proofs? **Rattlery: First steps** goes from an empty folder to a first small proof.
