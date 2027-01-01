@@ -105,6 +105,16 @@
         }
       }
     ],
+    "snippets": [
+      {
+        "language": "rattle",
+        "path": "./snippets/rattle.json"
+      },
+      {
+        "language": "antt",
+        "path": "./snippets/antt.json"
+      }
+    ],
     "grammars": [
       {
         "language": "rattle",

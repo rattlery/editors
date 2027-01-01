@@ -1,0 +1,94 @@
+{
+  "Function with a contract": {
+    "prefix": "fncontract",
+    "description": "A function that says what it needs and what it promises",
+    "body": [
+      "fn ${1:name}(${2:x}: ${3:u64}) -> (result: ${4:u64})",
+      "    requires { ${5:⊤} }",
+      "    ensures { ${6:⊤} }",
+      "{",
+      "    $0",
+      "}"
+    ]
+  },
+  "Total function": {
+    "prefix": "fntotal",
+    "description": "A function that promises to return and never to panic",
+    "body": ["#[total]", "fn ${1:name}(${2:x}: ${3:u64}) -> ${4:u64} {", "    $0", "}"]
+  },
+  "Requires rule": {
+    "prefix": "requires",
+    "description": "What must hold before a call",
+    "body": ["requires { ${1:⊤} }$0"]
+  },
+  "Ensures rule": {
+    "prefix": "ensures",
+    "description": "What holds when the function returns",
+    "body": ["ensures { ${1:⊤} }$0"]
+  },
+  "Termination rule": {
+    "prefix": "total_if",
+    "description": "When the function is sure to return",
+    "body": ["total_if { ${1:⊤} }$0"]
+  },
+  "Panic rule": {
+    "prefix": "panics_only_if",
+    "description": "The one case in which the function may panic",
+    "body": ["panics_only_if { ${1:⊤} }$0"]
+  },
+  "Test module": {
+    "prefix": "testmod",
+    "description": "A module for the tests of this file",
+    "body": [
+      "#[cfg(test)]",
+      "mod tests {",
+      "    use super::*;",
+      "",
+      "    #[test]",
+      "    fn ${1:name}() {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  },
+  "Test function": {
+    "prefix": "testfn",
+    "description": "One test",
+    "body": ["#[test]", "fn ${1:name}() {", "    assert!(${2:true});$0", "}"]
+  },
+  "While loop": {
+    "prefix": "while",
+    "description": "A loop with a condition",
+    "body": ["while ${1:i < n} {", "    $0", "}"]
+  },
+  "For loop": {
+    "prefix": "for",
+    "description": "A loop over the items of a collection",
+    "body": ["for &${1:x} in ${2:items} {", "    $0", "}"]
+  },
+  "Match": {
+    "prefix": "match",
+    "description": "A match with one arm and a fallback",
+    "body": ["match ${1:value} {", "    ${2:pattern} => ${3:()},", "    _ => $0,", "}"]
+  },
+  "Enum": {
+    "prefix": "enum",
+    "description": "A public enum",
+    "body": ["pub enum ${1:Name} {", "    ${2:First},$0", "}"]
+  },
+  "Model of a type": {
+    "prefix": "implmodel",
+    "description": "How contracts see a type",
+    "body": [
+      "impl Model for ${1:Name} {",
+      "    ghost Value = { ${2:ℕ} };",
+      "    ghost ${1:Name} = { λ ${3:field}. ${3:field} };",
+      "}$0"
+    ]
+  },
+  "Names for contracts": {
+    "prefix": "ghostuse",
+    "description": "Bring names in for the contracts only",
+    "body": ["ghost { from ${1:native.List} use ${2:name}; }$0"]
+  }
+}
