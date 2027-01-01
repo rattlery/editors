@@ -3,7 +3,16 @@ import type { CommandName } from './said';
 import type { Session } from './session';
 import { neighbours } from './status';
 
-type Needs = CommandName | 'dryRun' | 'ciPreview' | 'login' | 'newProject' | 'rtly' | 'nothing';
+type Needs =
+  | CommandName
+  | 'dryRun'
+  | 'ciPreview'
+  | 'login'
+  | 'newProject'
+  | 'why'
+  | 'outdated'
+  | 'rtly'
+  | 'nothing';
 
 type Entry = readonly [string, string, Needs];
 
@@ -27,6 +36,8 @@ const groups: readonly (readonly [string, readonly Entry[]])[] = [
       ['Update packages', 'rattlery.updatePackages', 'update'],
       ['Search packages', 'rattlery.search', 'search'],
       ['Search by contract', 'rattlery.searchContracts', 'searchContracts'],
+      ['Why is this package here', 'rattlery.whyHere', 'why'],
+      ['What is outdated', 'rattlery.showOutdated', 'outdated'],
       ['Audit packages', 'rattlery.audit', 'audit'],
       ['Fetch packages', 'rattlery.fetch', 'fetch'],
       ['Verify packages', 'rattlery.verify', 'verify'],

@@ -6,8 +6,10 @@ import {
   type ViewChanged,
   checkFunctionCommand,
   methods,
+  outdatedCommand,
   serverCommand,
   settingsSection,
+  whyCommand,
 } from './contract';
 import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
@@ -87,6 +89,7 @@ const languageClient = ({ rtly, output, others, version }: Served): LanguageClie
         ...serverSettings(false),
         trusted: vscode.workspace.isTrusted,
         others,
+        ownSnippets: true,
         ...own(version),
       },
       connectionOptions: { messageStrategy: guard },
@@ -191,6 +194,9 @@ export class Session {
   private async fit(): Promise<void> {
     const offered = this.offers(checkFunctionCommand);
     await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', offered);
+    await vscode.commands.executeCommand('setContext', 'rattlery.canWhy', this.offers(whyCommand));
+    const outdated = this.offers(outdatedCommand);
+    await vscode.commands.executeCommand('setContext', 'rattlery.canOutdated', outdated);
     if (offered && settings().check.on === 'typing') {
       await this.sendSettings();
     }
@@ -279,7 +285,11 @@ export class Session {
     this.rtly = undefined;
     this.notice = undefined;
     this.marks.clear();
-    await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', false);
+    await Promise.all(
+      ['canCheckFunction', 'canWhy', 'canOutdated'].map(async (key) =>
+        vscode.commands.executeCommand('setContext', `rattlery.${key}`, false),
+      ),
+    );
     try {
       await client?.stop();
     } catch (error) {

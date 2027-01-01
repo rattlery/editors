@@ -1,4 +1,6 @@
 export const serverCommand = 'lsp';
+export const whyCommand = 'rattlery.server.why';
+export const outdatedCommand = 'rattlery.server.outdated';
 export const settingsSection = 'rattlery';
 
 export interface ServerSettings {

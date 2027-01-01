@@ -1,0 +1,43 @@
+{
+  "Proof module header": {
+    "prefix": "proofmod",
+    "description": "The first lines of a proof file",
+    "body": [
+      "from RattleGenerated.Prelude use ThisTarget",
+      "mod ${1:proofs} ⦃this_target : ThisTarget⦄ where",
+      "",
+      "$0"
+    ]
+  },
+  "Import": {
+    "prefix": "fromuse",
+    "description": "Bring names in from a module",
+    "body": ["from ${1:std.List} use ${2:map}$0"]
+  },
+  "Definition for contracts": {
+    "prefix": "abbrev",
+    "description": "A definition over a list, by cases",
+    "body": [
+      "abbrev pub ${1:name} : List ℕ → ${2:ℕ}",
+      "${1:name} [] = ${3:0}",
+      "${1:name} (x ∷ rest) = ${4:${1:name} rest}$0"
+    ]
+  },
+  "Lemma": {
+    "prefix": "lemma",
+    "description": "A statement and its proof",
+    "body": [
+      "pub ${1:name} : (${2:x} : ${3:ℕ}) → ${4:${2:x}} ≡ ${5:${2:x}}",
+      "${1:name} ${2:x} = ${0:grind}"
+    ]
+  },
+  "Lemma by cases": {
+    "prefix": "lemmalist",
+    "description": "A proof over a list, one case at a time",
+    "body": [
+      "pub ${1:name} : (xs : List ℕ) → ${2:xs} ≡ ${3:xs}",
+      "${1:name} [] = grind",
+      "${1:name} (x ∷ rest) = grind (${1:name} rest)$0"
+    ]
+  }
+}

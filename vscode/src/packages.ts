@@ -9,7 +9,7 @@ import {
   serverCommands,
 } from './contract';
 import { sayError } from './compiler';
-import { list } from './list';
+import { listed } from './list';
 import { plain } from './plain';
 import { sayDone } from './said';
 import type { Session } from './session';
@@ -162,20 +162,7 @@ export class Packages {
   }
 
   private async own(folder: string): Promise<ListReply['packages']> {
-    const { rtly, notice } = this.session;
-    if (rtly === undefined) {
-      await vscode.window.showWarningMessage(notice ?? 'rtly is not running.');
-      return undefined;
-    }
-    const reply = await list(rtly.path, folder).catch((error: unknown) => ({
-      packages: [],
-      error: { message: `rtly list failed: ${String(error)}` },
-    }));
-    if (reply.error !== undefined) {
-      await vscode.window.showErrorMessage(plain(reply.error.message));
-      return undefined;
-    }
-    return (reply.packages ?? []).filter((one) => one.kind !== 'transitive');
+    return (await listed(this.session, folder))?.filter((one) => one.kind !== 'transitive');
   }
 
   private async show(command: keyof typeof serverCommands, args: CommandArgs): Promise<void> {

@@ -105,6 +105,16 @@
         }
       }
     ],
+    "snippets": [
+      {
+        "language": "rattle",
+        "path": "./snippets/rattle.json"
+      },
+      {
+        "language": "antt",
+        "path": "./snippets/antt.json"
+      }
+    ],
     "grammars": [
       {
         "language": "rattle",
@@ -164,6 +174,16 @@
       {
         "command": "rattlery.verify",
         "title": "Verify packages",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.whyHere",
+        "title": "Why is this package here",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.showOutdated",
+        "title": "What is outdated",
         "category": "Rattlery"
       },
       {
@@ -554,6 +574,14 @@
         {
           "command": "rattlery.packageActions",
           "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.whyHere",
+          "when": "rattlery.canWhy && isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.showOutdated",
+          "when": "rattlery.canOutdated && isWorkspaceTrusted"
         },
         {
           "command": "rattlery.run",

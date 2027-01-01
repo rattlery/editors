@@ -3,7 +3,8 @@ import { statSync } from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import type { ListReply } from './contract';
-import { environment } from './session';
+import { plain } from './plain';
+import { type Session, environment } from './session';
 
 const listTimeout = 30_000;
 
@@ -38,4 +39,22 @@ export const list = async (program: string, folder: string): Promise<ListReply> 
       },
     );
   });
+};
+
+// A failure is said here, so the caller only stops.
+export const listed = async (session: Session, folder: string): Promise<ListReply['packages']> => {
+  const { rtly, notice } = session;
+  if (rtly === undefined) {
+    await vscode.window.showWarningMessage(notice ?? 'rtly is not running.');
+    return undefined;
+  }
+  const reply = await list(rtly.path, folder).catch((error: unknown) => ({
+    packages: [],
+    error: { message: `rtly list failed: ${String(error)}` },
+  }));
+  if (reply.error !== undefined) {
+    await vscode.window.showErrorMessage(plain(reply.error.message));
+    return undefined;
+  }
+  return reply.packages ?? [];
 };
