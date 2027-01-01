@@ -123,8 +123,8 @@ private class Features : LSPClientFeatures() {
         initializeParams.clientInfo = ClientInfo("JetBrains", ApplicationInfo.getInstance().fullVersion)
         // A project without a content root has no folder to send, and rtly looks for rtly.toml in it.
         if (initializeParams.workspaceFolders.isNullOrEmpty()) {
-            project.basePath?.let {
-                val uri = Path.of(it).toUri().toString()
+            project.basePath?.let { base ->
+                val uri = Path.of(base).toUri().toString()
                 initializeParams.workspaceFolders = listOf(WorkspaceFolder(uri.removeSuffix("/"), project.name))
             }
         }
