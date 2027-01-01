@@ -12,6 +12,7 @@ export interface ServerSettings {
   };
   readonly hints: boolean;
   readonly lint: boolean;
+  readonly lintRules: Readonly<Record<string, 'off' | 'hint' | 'warning'>>;
   readonly prereleases: boolean;
 }
 

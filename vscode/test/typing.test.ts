@@ -92,3 +92,20 @@ test('a server from before typing hides the command and is told save', async () 
   await check();
   assert.equal(params('workspace/executeCommand').length, count);
 });
+
+test('a changed lint rule reaches the server, and a cleared one as an empty list', async () => {
+  const told = async (rules?: object): Promise<unknown> => {
+    const count = params('workspace/didChangeConfiguration').length;
+    fake.settings.set('rattlery.lintRules', rules);
+    await fake.configured.fire({
+      affectsConfiguration: (key: string) => key === 'rattlery',
+    });
+    await until(() => params('workspace/didChangeConfiguration').length > count);
+    const last = params('workspace/didChangeConfiguration').at(-1) as {
+      settings: { rattlery: { lintRules: unknown } };
+    };
+    return last.settings.rattlery.lintRules;
+  };
+  assert.deepEqual(await told({ axiom: 'off' }), { axiom: 'off' });
+  assert.deepEqual(await told(), {});
+});

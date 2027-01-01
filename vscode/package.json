@@ -62,7 +62,8 @@
         "rattlery.check.timeout",
         "rattlery.check.threads",
         "rattlery.check.arguments",
-        "rattlery.lint"
+        "rattlery.lint",
+        "rattlery.lintRules"
       ]
     },
     "virtualWorkspaces": {
@@ -444,6 +445,62 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Warn about weak contracts, unsafe code and open proofs."
+        },
+        "rattlery.lintRules": {
+          "type": "object",
+          "properties": {
+            "always_true": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "no_result": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "contradiction": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "unsafe_code": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "axiom": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "open_proof": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "default": {},
+          "markdownDescription": "Your own severity for one lint rule. It wins over [lint] in rtly.toml. Nothing is shown while `#rattlery.lint#` is off."
         },
         "rattlery.prereleases": {
           "type": "boolean",

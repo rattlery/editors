@@ -32,6 +32,7 @@ export const serverSettings = (typing = true): ServerSettings => {
     },
     hints: read.get('hints', true),
     lint: read.get('lint', true),
+    lintRules: read.get('lintRules', {}),
     prereleases: read.get('prereleases', false),
   };
 };

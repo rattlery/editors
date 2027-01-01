@@ -33,8 +33,7 @@ const nth =
   (index: number) =>
   (items: unknown): unknown =>
     (items as unknown[])[index];
-const first = nth(0);
-const third = nth(2);
+const [first, third] = [nth(0), nth(2)];
 
 const onPlatform = async (
   platform: string,
@@ -100,6 +99,7 @@ test('trusting the folder starts the server for our files only', async () => {
     check: { on: 'save', timeout: 0, threads: 0, arguments: [] },
     hints: true,
     lint: true,
+    lintRules: {},
     prereleases: false,
     trusted: true,
     others: [],

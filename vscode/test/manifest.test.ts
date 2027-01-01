@@ -135,12 +135,13 @@ test('the side bar, the settings and the untrusted limits are as planned', () =>
     'check.arguments',
     'hints',
     'lint',
+    'lintRules',
     'prereleases',
   ]);
   const restricted = new Set(manifest.capabilities.untrustedWorkspaces.restrictedConfigurations);
   assert.ok(
     names
-      .filter((one) => one === 'lint' || one.startsWith('check.'))
+      .filter((one) => one.startsWith('lint') || one.startsWith('check.'))
       .every((one) => restricted.has(`rattlery.${one}`)),
   );
 });
