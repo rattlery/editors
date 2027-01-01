@@ -3,7 +3,6 @@ package dev.rattlery.jetbrains
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
-import kotlin.jvm.optionals.getOrNull
 
 private val WATCHED = Regex("rtly|bazel|rattle|antt")
 private val OUTPUT_BASE = Regex("""--output_base=(\S+)""")
@@ -18,14 +17,15 @@ internal fun stuck(): String {
             .filter { process -> WATCHED.containsMatchIn(commandOf(process)) }
             .map { process ->
                 val info = process.info()
-                val parent = process.parent().getOrNull()?.pid()
-                val cpu = info.totalCpuDuration().getOrNull()
-                val since = info.startInstant().getOrNull()
+                val parent = process.parent().map { it.pid().toString() }.orElse("?")
+                val cpu = info.totalCpuDuration().map { it.toString() }.orElse("?")
+                val since = info.startInstant().map { it.toString() }.orElse("?")
                 "${process.pid()} under $parent, since $since, cpu $cpu: ${commandOf(process)}"
             }
     val logs =
         running
-            .mapNotNull { OUTPUT_BASE.find(it)?.groupValues?.get(1) }
+            .asSequence()
+            .mapNotNull { OUTPUT_BASE.find(it)?.run { groupValues[1] } }
             .distinct()
             .map { Path.of(it, "command.log") }
             .filter(Files::isRegularFile)
@@ -45,5 +45,4 @@ private fun commandOf(process: ProcessHandle) =
     process
         .info()
         .commandLine()
-        .getOrNull()
-        .orEmpty()
+        .orElse("")
