@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { after, test } from 'node:test';
+import type { ExtensionContext } from 'vscode';
+import { activate, deactivate } from '../src/extension';
+import { Uri, commands, editor, fake, window, workspace } from './fake/vscode';
+import { bundle, seen, temp, until } from './helpers';
+
+const extensionDir = temp();
+const project = temp();
+const log = path.join(temp(), 'log');
+bundle(extensionDir, { log, commands: ['checkFunction'] });
+process.env['PATH'] = '';
+workspace.workspaceFolders = [{ uri: Uri.file(project), name: 'basic' }];
+fake.settings.set('rattlery.check.on', 'typing');
+
+const source = Uri.file(path.join(project, 'src', 'lib.rt'));
+
+interface Settings {
+  readonly check: { readonly on: string };
+}
+
+const params = (method: string): unknown[] =>
+  seen(log)
+    .filter((one) => one.method === method)
+    .map((one) => one.params);
+
+const context = (): unknown =>
+  fake.ran
+    .filter(([id, key]) => id === 'setContext' && key === 'rattlery.canCheckFunction')
+    .at(-1)?.[2];
+
+const initialised = (): string | undefined => {
+  const [first] = params('initialize') as { initializationOptions: Settings }[];
+  return first?.initializationOptions.check.on;
+};
+
+const restart = async (shape: readonly string[]): Promise<void> => {
+  const conf = JSON.stringify({ version: '0.19.0', log, commands: shape });
+  writeFileSync(path.join(extensionDir, 'bin', 'standin.json'), conf);
+  await commands.executeCommand('rattlery.restartServer');
+};
+
+const check = async (): Promise<void> => {
+  await commands.executeCommand('rattlery.checkFunction');
+};
+
+after(deactivate);
+
+test('a server that can takes typing and one function around the cursor', async () => {
+  await activate({
+    extensionPath: extensionDir,
+    subscriptions: [],
+    extension: { packageJSON: JSON.parse(readFileSync('package.json', 'utf8')) as unknown },
+  } as unknown as ExtensionContext);
+  await until(() => params('initialize').length === 1);
+  assert.equal(initialised(), 'typing');
+  assert.equal(context(), true);
+  assert.deepEqual(params('workspace/didChangeConfiguration'), []);
+
+  window.activeTextEditor = editor(source, 4);
+  const said = fake.asked.length;
+  await check();
+  assert.deepEqual(params('workspace/executeCommand').at(-1), {
+    command: 'rattlery.server.checkFunction',
+    arguments: [{ folder: source.toString(), query: '', limit: 5 }],
+  });
+  assert.equal(fake.asked.length, said);
+});
+
+test('a refusal is said in the words of the server, and other files ask nothing', async () => {
+  window.activeTextEditor = editor({ toString: () => 'refused' }, 0);
+  await check();
+  await until(() => fake.asked.at(-1)?.[0] === 'nothing was run: refused');
+  const count = params('workspace/executeCommand').length;
+  window.activeTextEditor = editor(source, 0, 'antt');
+  await check();
+  assert.equal(params('workspace/executeCommand').length, count);
+});
+
+test('a server from before typing hides the command and is told save', async () => {
+  await restart(['check']);
+  assert.equal(context(), false);
+  await until(() => params('workspace/didChangeConfiguration').length === 1);
+  const [told] = params('workspace/didChangeConfiguration') as {
+    settings: { rattlery: Settings };
+  }[];
+  assert.equal(told?.settings.rattlery.check.on, 'save');
+  const count = params('workspace/executeCommand').length;
+  window.activeTextEditor = editor(source, 0);
+  await check();
+  assert.equal(params('workspace/executeCommand').length, count);
+});

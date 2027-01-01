@@ -355,6 +355,17 @@
         "command": "rattlery.packageActions",
         "title": "Package actions",
         "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.checkFunction",
+        "title": "Check this function",
+        "category": "Rattlery",
+        "enablement": "editorLangId == rattle"
+      },
+      {
+        "command": "rattlery.tryInputs",
+        "title": "Try inputs",
+        "category": "Rattlery"
       }
     ],
     "configuration": {
@@ -385,11 +396,12 @@
           "type": "string",
           "enum": [
             "save",
+            "typing",
             "demand",
             "off"
           ],
           "default": "save",
-          "markdownDescription": "When the compiler checks your code."
+          "markdownDescription": "When the compiler checks your code. typing also shows compiler errors shortly after you stop typing, without saving. Saving still runs the full check."
         },
         "rattlery.check.timeout": {
           "type": "integer",
@@ -454,6 +466,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "rattlery.checkFunction",
+          "when": "editorLangId == rattle && rattlery.canCheckFunction && isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.tryInputs",
+          "when": "activeWebviewPanelId == rattlery.contract && rattlery.canTryInputs && isWorkspaceTrusted"
+        },
         {
           "command": "rattlery.packageActions",
           "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted"
@@ -551,7 +571,19 @@
           "when": "false"
         }
       ],
+      "editor/context": [
+        {
+          "command": "rattlery.checkFunction",
+          "when": "editorLangId == rattle && rattlery.canCheckFunction && isWorkspaceTrusted",
+          "group": "rattlery@1"
+        }
+      ],
       "editor/title": [
+        {
+          "command": "rattlery.tryInputs",
+          "when": "activeWebviewPanelId == rattlery.contract && rattlery.canTryInputs && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
         {
           "command": "rattlery.packageActions",
           "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted",

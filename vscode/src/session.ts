@@ -2,30 +2,30 @@ import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
 import {
-  type CommandArgs,
-  type Reply,
   type ServerSettings,
   type ViewChanged,
+  checkFunctionCommand,
   methods,
   serverCommand,
   settingsSection,
 } from './contract';
-import { sayError } from './compiler';
 import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
-import { commandName, sayDone } from './said';
+import { relay } from './relay';
 
 export interface Settings extends ServerSettings {
   readonly path: string;
 }
 
-export const serverSettings = (): ServerSettings => {
+// A server from before "typing" would check on nothing at all, so it is told "save".
+export const serverSettings = (typing = true): ServerSettings => {
   const read = vscode.workspace.getConfiguration(settingsSection);
+  const on = read.get<ServerSettings['check']['on']>('check.on', 'save');
   return {
     offline: read.get('offline', false),
     language: read.get('codeSupport', 'auto'),
     check: {
-      on: read.get('check.on', 'save'),
+      on: on === 'typing' && !typing ? 'save' : on,
       timeout: read.get('check.timeout', 0),
       threads: read.get('check.threads', 0),
       arguments: read.get('check.arguments', []),
@@ -48,56 +48,6 @@ export const environment = (): Record<string, string> => ({
   ...quiet(),
   ...(settings().offline ? { RTLY_OFFLINE: '1' } : {}),
 });
-
-const indent = 2;
-
-// A quick fix runs a server command past our own commands, so its answer is said here.
-const isArgs = (value: unknown): value is CommandArgs =>
-  typeof value === 'object' && value !== null && 'folder' in value;
-
-const isReply = (value: unknown): value is Reply => typeof value === 'object' && value !== null;
-
-const answered = async (
-  output: vscode.LogOutputChannel,
-  { id, args, reply }: { readonly id: string; readonly args: unknown; readonly reply: unknown },
-): Promise<void> => {
-  const command = commandName(id);
-  if (command === undefined || !isArgs(args) || !isReply(reply)) {
-    return;
-  }
-  output.appendLine(`rtly ${command}: ${JSON.stringify(reply, undefined, indent)}`);
-  if (reply.error !== undefined) {
-    await sayError(reply.error.message);
-  } else if (args.dryRun !== true) {
-    await sayDone(output, { command, args, reply });
-  }
-};
-
-interface Sent {
-  readonly command: string;
-  readonly args: unknown[];
-}
-
-// The client library words a refused request itself, so the server's message is said here.
-const relay = async (
-  output: vscode.LogOutputChannel,
-  { command, args }: Sent,
-  next: (command: string, args: unknown[]) => unknown,
-): Promise<unknown> => {
-  const log = (error: unknown): void => {
-    output.appendLine(String(error));
-  };
-  try {
-    const reply: unknown = await next(command, args);
-    answered(output, { id: command, args: args[0], reply }).catch(log);
-    return reply;
-  } catch (error) {
-    log(error);
-    const message = error instanceof Error ? error.message : String(error);
-    sayError(message).catch(log);
-    return undefined;
-  }
-};
 
 // The server names the editor and this version in its request line, unless telemetry is off.
 const own = (version: string | undefined): { extension?: string } =>
@@ -186,6 +136,11 @@ export class Session {
     this.drawn.fire(undefined);
   }
 
+  public offers(command: string): boolean {
+    const offered = this.client?.initializeResult?.capabilities.executeCommandProvider;
+    return offered?.commands.includes(command) === true;
+  }
+
   public redraw(id?: string): void {
     this.stale.fire(id);
   }
@@ -210,8 +165,17 @@ export class Session {
 
   public async sendSettings(): Promise<void> {
     await this.client?.sendNotification('workspace/didChangeConfiguration', {
-      settings: { [settingsSection]: serverSettings() },
+      settings: { [settingsSection]: serverSettings(this.offers(checkFunctionCommand)) },
     });
+  }
+
+  // The server that checks one function is the one that checks while you type.
+  private async fit(): Promise<void> {
+    const offered = this.offers(checkFunctionCommand);
+    await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', offered);
+    if (!offered && settings().check.on === 'typing') {
+      await this.sendSettings();
+    }
   }
 
   private async next(step: () => Promise<void>): Promise<void> {
@@ -260,13 +224,18 @@ export class Session {
       client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
         this.redraw(id);
       });
-      this.started.fire(client);
-      this.redraw();
+      await this.fit();
+      this.announce(client);
     } catch (error) {
       this.client = undefined;
       throw error;
     }
     return client;
+  }
+
+  private announce(client: LanguageClient): void {
+    this.started.fire(client);
+    this.redraw();
   }
 
   private say(line: string): void {
@@ -280,6 +249,7 @@ export class Session {
     this.rtly = undefined;
     this.notice = undefined;
     this.marks.clear();
+    await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', false);
     try {
       await client?.stop();
     } catch (error) {

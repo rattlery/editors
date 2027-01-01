@@ -5,7 +5,7 @@ export interface ServerSettings {
   readonly offline: boolean;
   readonly language: 'auto' | 'on' | 'off';
   readonly check: {
-    readonly on: 'save' | 'demand' | 'off';
+    readonly on: 'save' | 'typing' | 'demand' | 'off';
     readonly timeout: number;
     readonly threads: number;
     readonly arguments: readonly string[];
@@ -104,6 +104,8 @@ export const serverCommands = {
   fetch: 'rattlery.server.fetch',
   verify: 'rattlery.server.verify',
 } as const;
+
+export const checkFunctionCommand = 'rattlery.server.checkFunction';
 
 export interface CommandArgs {
   readonly folder: string;

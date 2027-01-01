@@ -80,6 +80,8 @@ const titles = {
   stopProtecting: 'Stop protecting',
   plantMistakes: 'Plant mistakes',
   packageActions: 'Package actions',
+  checkFunction: 'Check this function',
+  tryInputs: 'Try inputs',
 };
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
