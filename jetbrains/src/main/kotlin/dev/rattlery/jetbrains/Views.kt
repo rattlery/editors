@@ -67,7 +67,7 @@ internal fun showText(
     title: String,
     text: String,
 ) {
-    val file = LightVirtualFile(title.replace('/', ' '), PlainTextFileType.INSTANCE, text)
+    val file = LightVirtualFile(inert(title.replace('/', ' ')), PlainTextFileType.INSTANCE, text)
     file.isWritable = false
     OpenFileDescriptor(project, file).navigate(true)
 }
@@ -84,7 +84,7 @@ private fun openAt(
 
 internal fun nodeOf(row: DefaultMutableTreeNode): Node? = (row as? Row)?.node
 
-private class Row(
+internal class Row(
     val node: Node,
 ) : DefaultMutableTreeNode(node.label) {
     var asked = false
@@ -97,7 +97,7 @@ private class Row(
     }
 }
 
-private class Cells : ColoredTreeCellRenderer() {
+internal class Cells : ColoredTreeCellRenderer() {
     override fun customizeCellRenderer(
         tree: JTree,
         value: Any?,
@@ -193,7 +193,7 @@ internal class View(
 
     private fun selected(): Node? = (tree.lastSelectedPathComponent as? Row)?.node
 
-    private fun actions(node: Node): List<AnAction> {
+    fun actions(node: Node): List<AnAction> {
         val open =
             node.open?.let {
                 object : AnAction("Open File"), DumbAware {
@@ -204,7 +204,7 @@ internal class View(
             node.acts.orEmpty().map { offered ->
                 object : AnAction(), DumbAware {
                     init {
-                        templatePresentation.setText(offered.title, false)
+                        templatePresentation.setText(inert(offered.title), false)
                     }
 
                     override fun actionPerformed(e: AnActionEvent) = act(project, offered)
@@ -245,7 +245,7 @@ internal class View(
             ApplicationManager.getApplication().invokeLater {
                 if (!project.isDisposed) {
                     if (failure != null) {
-                        note.text = failure.cause?.message ?: failure.message.orEmpty()
+                        note.text = said(failure)
                     } else {
                         show(page)
                     }

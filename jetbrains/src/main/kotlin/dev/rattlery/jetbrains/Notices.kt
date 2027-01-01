@@ -14,6 +14,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.VirtualFile
+import javax.swing.plaf.basic.BasicHTML
 
 private val greeted = Key.create<Boolean>("rattlery.greeted")
 
@@ -31,6 +32,9 @@ internal fun owners(): List<PluginDescriptor> =
         .distinct()
         .filter { !it.isBundled && it.pluginId != pluginId }
         .toList()
+
+// Swing renders a button, menu or tab text that starts with <html>. A zero width space in front keeps it text.
+internal fun inert(text: String): String = if (BasicHTML.isHTMLString(text)) "\u200B$text" else text
 
 internal fun notification(
     text: String,

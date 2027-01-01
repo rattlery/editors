@@ -53,7 +53,7 @@ internal fun server(
     execute(project, command, args).whenComplete { reply, failure ->
         ApplicationManager.getApplication().invokeLater {
             if (failure != null) {
-                say(project, failure.cause?.message ?: failure.message.orEmpty(), NotificationType.ERROR)
+                say(project, said(failure), NotificationType.ERROR)
             } else {
                 answered(project, command, args, whole(Gson().toJsonTree(reply)))
             }

@@ -4,6 +4,11 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
+import com.intellij.openapi.util.text.StringUtil
+
+// The text of a failure. That of a refused request arrives escaped, and these places show plain text or escape it.
+internal fun said(failure: Throwable): String =
+    StringUtil.unescapeXmlEntities(failure.cause?.message ?: failure.message.orEmpty())
 
 private fun list(
     reply: JsonObject,
