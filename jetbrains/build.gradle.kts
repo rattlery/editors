@@ -92,11 +92,12 @@ tasks {
         }
     }
 
-    // A Jar task would take the shipped plugin.xml, which the IntelliJ plugin puts into every one.
+    // The IntelliJ plugin puts the shipped plugin.xml into every jar and resource folder.
     register<Zip>("screensJar") {
         archiveFileName = "rattlery-screens.jar"
         destinationDirectory = layout.buildDirectory.dir("libs")
-        from(screens.output)
+        from(screens.output.classesDirs)
+        from("src/screens/plugin")
     }
 
     test {

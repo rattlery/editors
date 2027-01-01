@@ -5,7 +5,6 @@ import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.PlatformTestUtil
@@ -22,11 +21,15 @@ import org.eclipse.lsp4j.ReferenceParams
 import org.eclipse.lsp4j.RenameParams
 import org.eclipse.lsp4j.TextDocumentIdentifier
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.CompletableFuture
 import javax.swing.tree.DefaultMutableTreeNode
 
-private const val SLOW_SECONDS = 600
+private const val SLOW_SECONDS = 420
+private const val HOVER_TRIES = 120
+private const val PAUSE_MILLIS = 1_000L
 private const val TRACE = 8
 
 private const val USE = """
@@ -49,17 +52,32 @@ class RealTest : UsefulTestCase() {
         fixture.setUp()
         Settings.options().path = System.getenv("RATTLERY_REAL_RTLY")
         Settings.options().naming = NO
-        val seed = Path.of(System.getenv("RATTLERY_REAL_PROJECT")).toFile()
-        val base = Path.of(checkNotNull(fixture.project.basePath)).toFile()
-        FileUtil.copyDir(seed, base)
+        val seed = Path.of(System.getenv("RATTLERY_REAL_PROJECT"))
+        val base = Path.of(checkNotNull(fixture.project.basePath))
+        copy(seed, base)
         source =
-            checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.toPath().resolve("src/lib.rt")))
+            checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve("src/lib.rt")))
         fixture.openFileInEditor(source)
         fixture.editor.document.let { document ->
             WriteCommandAction.runWriteCommandAction(fixture.project) {
                 document.insertString(document.textLength, USE)
             }
             FileDocumentManager.getInstance().saveDocument(document)
+        }
+    }
+
+    // The build folders of Bazel are links, and rtly sees the project as a user has it only with links.
+    private fun copy(
+        from: Path,
+        to: Path,
+    ) = Files.walk(from).use { paths ->
+        paths.forEach { path ->
+            val made = to.resolve(from.relativize(path).toString())
+            if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+                Files.createDirectories(made)
+            } else {
+                Files.copy(path, made, LinkOption.NOFOLLOW_LINKS, StandardCopyOption.REPLACE_EXISTING)
+            }
         }
     }
 
@@ -114,35 +132,49 @@ class RealTest : UsefulTestCase() {
         }
     }
 
-    private fun checkHoverUsesAndCompletion() {
+    private fun address() = TextDocumentIdentifier(source.toNioPath().toUri().toString())
+
+    // rtly hears of the open file some time after it started, and has no hover before.
+    private fun checkHover() {
         val at = fixture.editor.offsetToLogicalPosition(offsetOf("join_nibbles"))
-        val asked =
-            HoverParams(
-                TextDocumentIdentifier(source.toNioPath().toUri().toString()),
-                Position(at.line, at.column),
-            )
-        report("hover of rtly", await(server().server.textDocumentService.hover(asked)).toString())
+        val asked = HoverParams(address(), Position(at.line, at.column))
+        var tries = 0
+        var answered = await(server().server.textDocumentService.hover(asked))
+        while (answered == null && tries < HOVER_TRIES) {
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            Thread.sleep(PAUSE_MILLIS)
+            answered = await(server().server.textDocumentService.hover(asked))
+            tries++
+        }
+        report("hover of rtly after $tries tries", checkNotNull(answered).toString())
         val hover = hoverAt(fixture, offsetOf("join_nibbles"))
         report("hover", hover)
         assertTrue(hover, hover.contains("join_nibbles"))
+    }
+
+    private fun checkUses() {
         val place = fixture.editor.offsetToLogicalPosition(offsetOf("brighter"))
         val uses =
             ReferenceParams(
-                TextDocumentIdentifier(source.toNioPath().toUri().toString()),
+                address(),
                 Position(place.line, place.column),
                 ReferenceContext(true),
             )
         val found = await(server().server.textDocumentService.references(uses))
         report("uses", found.map { it.range.start.line })
         assertEquals(found.toString(), 2, found.size)
+    }
+
+    private fun checkCompletion() {
         fixture.editor.caretModel.moveToOffset(offsetOf("brighter(a, a)") - 1 + "br".length)
         val offered = fixture.completeBasic()?.map { it.lookupString }
         val line =
             fixture.editor.document.text
                 .lineSequence()
                 .first { it.startsWith("    br") }
-        report("completion", offered?.joinToString() ?: line)
-        assertTrue(offered.toString(), offered?.contains("brighter") ?: line.startsWith("    brighter"))
+        val completed = offered?.joinToString() ?: line
+        report("completion", completed)
+        assertTrue(completed, offered?.contains("brighter") ?: line.startsWith("    brighter"))
     }
 
     private fun checkRename() {
@@ -169,7 +201,7 @@ class RealTest : UsefulTestCase() {
     }
 
     private fun checkWarnings() {
-        val args = JsonObject().apply { addProperty("uri", source.toNioPath().toUri().toString()) }
+        val args = JsonObject().apply { addProperty("folder", address().uri) }
         await(execute(fixture.project, "rattlery.server.check", args))
         var warned = emptyList<String>()
         waitFor("the warnings of the compiler") {
@@ -216,7 +248,9 @@ class RealTest : UsefulTestCase() {
 
     fun testRealRtly() {
         server()
-        attempt(::checkHoverUsesAndCompletion)
+        attempt(::checkHover)
+        attempt(::checkUses)
+        attempt(::checkCompletion)
         attempt(::checkRename)
         attempt(::checkViews)
         attempt(::checkWarnings)
