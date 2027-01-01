@@ -1,11 +1,27 @@
 id = "rattlery-lsp"
 name = "Rattle Packages and Proofs (Rattlery)"
-description = "Rattle packages in rtly.toml with their proof state, and contracts on hover in .rt files. Starts rtly lsp. Unofficial."
+description = "Rattle and AnTT highlighting and outline, proof tasks, and packages with their proof state through rtly. Unofficial."
 version = "0.1.0"
 schema_version = 1
 authors = ["Rattlery <info@rattlery.dev>"]
 repository = "https://github.com/rattlery/editors"
 
+[grammars.rattle]
+repository = "https://github.com/IVRZ-da/tree-sitter-rattle"
+rev = "6f8816a2555a7737bc4c9b9a77072359a57f411f"
+
+[grammars.antt]
+repository = "https://github.com/rattlery/editors"
+rev = "fa579aab7b515159a7bed10c55839d0ca3214c62"
+path = "zed/antt-parser"
+
 [language_servers.rattlery]
 name = "Rattlery"
-languages = ["Rattle", "TOML"]
+languages = ["Rattle", "AnTT", "TOML"]
+
+[language_servers.rattlery.language_ids]
+"Rattle" = "rattle"
+"AnTT" = "antt"
+"TOML" = "toml"
+
+[context_servers.rtly]

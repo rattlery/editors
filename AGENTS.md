@@ -7,7 +7,10 @@ Editor packages for `rtly lsp`.
 | Path | What |
 | --- | --- |
 | vscode/ | The VS Code extension, one source for both stores. TypeScript, esbuild. |
-| zed/ | The Zed extension, Rust built to wasm. It only starts `rtly lsp`. |
+| nvim/ | The Neovim plugin, Lua: filetypes, `rtly lsp`, views, runs and tests. Copies queries/ at build. |
+| vim/ | The Vim package: colours, indent, compiler file, and vim-lsp and coc.nvim settings in its help. |
+| zed/ | The Zed extension, Rust built to wasm: Rattle and AnTT languages, tasks, `rtly lsp` and `rtly mcp`. |
+| queries/ | Tree-sitter highlights and injections that editors share. zed/languages/ keeps equal copies. |
 | grammar/ | Rattle and AnTT grammars, copied. NOTICE names the source commit. Never edit them here. |
 | rtly.version | The one pin of the bundled rtly. |
 | scripts/ | pack (the packages from a verified rtly) and store (publish a signed release). |
@@ -25,5 +28,6 @@ Editor packages for `rtly lsp`.
 - The name, id and publisher are set in `vscode/package.json` only.
 - An rtly is packed only from a published release with a good root signature, hash and attestation.
 - The stores get only the files of a published release. They are never ahead of GitHub.
-- zed/ defines no language and downloads nothing: it attaches to `Rattle` and `TOML` and finds the user's rtly.
+- zed/ downloads no program: it finds the user's rtly. Its grammars are pinned by commit in `zed/extension.toml`.
+- zed/antt-parser/ is generated, its NOTICE says from what. Never edit it.
 - TypeScript stays on 6.0 until typescript-eslint accepts 7.

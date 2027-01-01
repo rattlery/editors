@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"debug/buildinfo"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 
 	"github.com/rattlery/core/hybrid"
@@ -30,6 +32,7 @@ var errUsage = errors.New("usage: pack vsix|sums, from the repository root")
 
 type packer struct {
 	run  release.Runner
+	info func(path string) (*debug.BuildInfo, error)
 	key  hybrid.PublicKey
 	root string
 	// host is the platform this runs on, as GOOS/GOARCH.
@@ -56,7 +59,10 @@ func start(ctx context.Context, args []string) error {
 		return fmt.Errorf("pack: %w", err)
 	}
 
-	job := packer{run: release.Run, key: key, root: root, host: runtime.GOOS + "/" + runtime.GOARCH}
+	job := packer{
+		run: release.Run, key: key, root: root, host: runtime.GOOS + "/" + runtime.GOARCH,
+		info: buildinfo.ReadFile,
+	}
 
 	switch strings.Join(args, " ") {
 	case "vsix":
@@ -185,6 +191,16 @@ func (p packer) target(
 		if err != nil {
 			return err
 		}
+	}
+
+	text, err := p.notices(ctx, downloads, filepath.Join(bin, target.Binary))
+	if err != nil {
+		return fmt.Errorf("%s: %w", target.Name, err)
+	}
+
+	err = os.WriteFile(filepath.Join(bin, noticesName), []byte(text), private)
+	if err != nil {
+		return fmt.Errorf("%s: %w", target.Name, err)
 	}
 
 	return p.pack(ctx, out, "--target", target.Name)

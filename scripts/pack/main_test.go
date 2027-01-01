@@ -8,10 +8,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -65,11 +67,14 @@ func archive(t *testing.T, target release.Target) []byte {
 
 // A stand-in for gh, npx and the rtly on the runner, over a release signed with a throwaway key.
 type world struct {
-	t      *testing.T
-	assets map[string][]byte
-	packed []string
-	staged []string
-	noLSP  bool
+	t       *testing.T
+	assets  map[string][]byte
+	licence string
+	sum     string
+	packed  []string
+	staged  []string
+	notices []string
+	noLSP   bool
 }
 
 func (env *world) run(_ context.Context, dir, program string, args ...string) ([]byte, error) {
@@ -86,6 +91,13 @@ func (env *world) run(_ context.Context, dir, program string, args ...string) ([
 		}
 
 		env.staged = append(env.staged, string(binary))
+
+		notices, err := release.Read(dir, "bin/"+noticesName)
+		if err == nil {
+			env.notices = append(env.notices, string(notices))
+		}
+	case program == "go":
+		return env.module(), nil
 	case slices.Equal(args, []string{"help", "lsp"}) && env.noLSP:
 		return nil, errNoLSP
 	default:
@@ -111,6 +123,35 @@ func (env *world) release(args []string) []byte {
 	return nil
 }
 
+func (env *world) module() []byte {
+	dir := env.t.TempDir()
+
+	if env.licence != "" {
+		for _, name := range []string{"LICENSE", "PATENTS"} {
+			err := os.WriteFile(filepath.Join(dir, name), []byte(env.licence), 0o600)
+			if err != nil {
+				env.t.Fatal(err)
+			}
+		}
+	}
+
+	said, err := json.Marshal(map[string]string{"Dir": dir, "Sum": env.sum})
+	if err != nil {
+		env.t.Fatal(err)
+	}
+
+	return said
+}
+
+//nolint:exhaustruct_v5 // only what the notices read
+func buildInfo(string) (*debug.BuildInfo, error) {
+	return &debug.BuildInfo{
+		GoVersion: "go1.27.5",
+		Main:      debug.Module{Path: "example.com/rtly", Version: "v0.1.0"},
+		Deps:      []*debug.Module{{Path: "example.com/dep", Version: "v1.0.0", Sum: "h1:built"}},
+	}, nil
+}
+
 // The plain package has no program at all.
 func windowsBinary(dir string) []byte {
 	data, err := release.Read(dir, "bin/rtly.exe")
@@ -129,7 +170,15 @@ func setup(t *testing.T, pinned string) (*world, packer) {
 		t.Fatal(err)
 	}
 
-	env := &world{t: t, assets: map[string][]byte{}, packed: nil, staged: nil, noLSP: false}
+	licence, err := os.ReadFile(filepath.Join("..", "..", "LICENSE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	env := &world{
+		t: t, assets: map[string][]byte{}, packed: nil, staged: nil, noLSP: false,
+		licence: string(licence), sum: "h1:built", notices: nil,
+	}
 
 	var sums strings.Builder
 
@@ -164,7 +213,9 @@ func setup(t *testing.T, pinned string) (*world, packer) {
 		}
 	}
 
-	return env, packer{run: env.run, key: key.Public(), root: root, host: "linux/amd64"}
+	return env, packer{
+		run: env.run, key: key.Public(), root: root, host: "linux/amd64", info: buildInfo,
+	}
 }
 
 func TestPackBuildsEveryPackageWithItsOwnRtly(t *testing.T) {
@@ -205,6 +256,11 @@ func packsEveryTarget(t *testing.T, pinned string, extra []string) {
 
 	if !slices.Equal(env.staged, staged) {
 		t.Fatalf("staged %q", env.staged)
+	}
+
+	if len(env.notices) != len(targets) ||
+		!strings.Contains(env.notices[0], "example.com/dep v1.0.0: LICENSE") {
+		t.Fatalf("notices in %d packages", len(env.notices))
 	}
 
 	sumsEveryFile(t, job, append(want, release.SPDXName))
@@ -253,6 +309,9 @@ func TestPackStopsBeforeAnyPackage(t *testing.T) {
 
 			job.key = other.Public()
 		},
+		"a module without a licence":  func(env *world, _ *packer) { env.licence = "" },
+		"an unknown licence":          func(env *world, _ *packer) { env.licence = "All rights reserved." },
+		"other source than was built": func(env *world, _ *packer) { env.sum = "h1:other" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

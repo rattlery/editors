@@ -60,6 +60,16 @@ With another Rattle extension on, Rattlery leaves the code to it: errors, proof 
 
 [rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64, arm64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, install rtly 0.24.0 or newer.
 
-The extension sends nothing of its own. The rtly it runs sends the Rattlery registry your searches and lookups, the names and versions of the packages you use, and your own package's name when you compare with your last version. Each request also says the rtly version, your system and its version, the CPU type, the CI service and the command. Editor features also name the editor, its version and the extension's version. With VS Code's telemetry off, requests from the extension say the rtly version but not your system, CI service, command or editor. Searches and package names are still sent. Your code is sent only when you publish. The `rattlery.offline` setting stops these requests. [Privacy](https://rattlery.dev/privacy)
+## Your data
+
+The extension sends nothing of its own. The rtly it runs talks to the Rattlery registry. [Privacy](https://rattlery.dev/privacy)
+
+- **When:** in the background while a project is open and when you save, and when you act, such as to search, add, compare or publish.
+- **What:** searches and lookups, the names and versions of the packages you use, your own package's name, the rtly version, your system and its version, CPU type, CI service, command, editor, extension version and IP address. Signing in tells the registry your GitHub account. Publishing sends your code and makes it public.
+- **Use and sharing:** to run the registry, check who may publish, stop abuse and count use. Nothing is sold or given to advertisers. The companies that host and deliver the registry handle it, and GitHub handles sign-in.
+- **Kept:** server logs with some request lines for 30 days, without your IP address. The network in front of the registry may keep logs of its own. Account records, activity logs and encrypted backups with no set end date. Publish records for good, in a public log.
+- **Where:** the registry runs in Switzerland. Requests and downloads pass a worldwide network, so they can go through any country. Backups are kept in Switzerland and on that network. A check can also download build tools from other sites, which see your IP address.
+- **Anonymised:** server logs are not. Usage totals hold no address or login.
+- **Turning it off:** the `rattlery.offline` setting stops requests to the registry. With VS Code's telemetry off, they say the rtly version but not your system, CI service, command or editor. Searches and package names are still sent.
 
 Apache-2.0. Grammar by the Rattle Foundation contributors and Anthropic. Not made by Anthropic or the Rattle Foundation.
