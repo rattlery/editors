@@ -2,3 +2,7 @@
 # go.mod is excluded because commit hashes in pseudo-versions read as words, the lock file for the same reason,
 # and both parser folders because they are copied or generated.
 extend-exclude = ["go.sum", "go.mod", "package-lock.json", "grammar/", "zed/antt-parser/", "scripts/internal/release/root.pub"]
+
+# The name of a selene lint.
+[default.extend-words]
+parenthese = "parenthese"
