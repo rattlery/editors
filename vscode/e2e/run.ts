@@ -45,10 +45,11 @@ const launch = async ({
 };
 
 const main = async (): Promise<void> => {
-  if (process.env['EXTENSION_DIR'] === undefined) {
+  const packaged = process.env['EXTENSION_DIR'] !== undefined;
+  if (!packaged) {
     execFileSync(process.execPath, ['build.mjs'], { cwd: root, stdio: 'inherit' });
   }
-  for (const one of launches) {
+  for (const one of packaged ? [{ scenario: 'packaged', folder: 'hex' }] : launches) {
     await launch(one);
   }
 };

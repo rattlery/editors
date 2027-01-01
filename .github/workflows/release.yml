@@ -58,6 +58,7 @@ jobs:
     name: packaged (${{ matrix.target }})
     needs: build
     strategy:
+      fail-fast: false
       matrix:
         target: [linux-x64, win32-x64, win32-arm64]
         exclude:
