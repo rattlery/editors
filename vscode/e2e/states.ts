@@ -1,4 +1,4 @@
-import type { Page } from 'playwright-core';
+import type { Locator, Page } from 'playwright-core';
 import { command, drag, press, settle, source, type, views, widen } from './drive';
 
 export type Shot = (page: Page) => Promise<void>;
@@ -164,23 +164,39 @@ const checked = async (page: Page): Promise<void> => {
   await views(page, ['goals']);
   // Typed on a focused view header, a space folds it.
   await source(page);
+  // The first check warms the caches, so the time shown is the usual one.
+  await checkedOnSave(page);
   await checkedOnSave(page);
 };
 
 // A hover stops at a quarter of the editor's height until its edge is dragged.
-const wholeHover = async (page: Page): Promise<void> => {
-  const hover = page.locator('.monaco-resizable-hover').first();
-  const box = await hover.boundingBox();
-  const hidden = await hover
-    .locator('.monaco-hover-content')
-    .first()
-    .evaluate((content) => content.scrollHeight - content.clientHeight);
-  if (box === null || hidden <= 0) {
+const cut = async (hover: Locator): Promise<number> =>
+  hover.evaluate(
+    (node) => (node.querySelector('.monaco-hover-content')?.scrollHeight ?? 0) - node.clientHeight,
+  );
+
+const heighten = async (page: Page, hover: Locator, by: number): Promise<void> => {
+  const edge = await hover.locator('> .monaco-sash.horizontal').first().boundingBox();
+  if (edge === null) {
     return;
   }
-  const middle = box.x + box.width / 2;
-  await drag(page, [middle, box.y], [middle, box.y - hidden - 10]);
+  const middle = edge.x + edge.width / 2;
+  const top = edge.y + edge.height / 2;
+  await drag(page, [middle, top], [middle, top - by]);
   await settle();
+};
+
+const wholeHover = async (page: Page): Promise<void> => {
+  const hover = page.locator('.monaco-resizable-hover').first();
+  const hidden = await cut(hover);
+  if (hidden <= 0) {
+    return;
+  }
+  await heighten(page, hover, hidden + 10);
+  const left = await cut(hover);
+  if (left > 0) {
+    throw new Error(`the hover still hides ${String(left)} of ${String(hidden)} pixels`);
+  }
 };
 
 export const real = (at: string): Window => ({
