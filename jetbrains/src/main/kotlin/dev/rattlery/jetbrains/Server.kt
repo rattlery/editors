@@ -19,6 +19,7 @@ import org.eclipse.lsp4j.ExecuteCommandParams
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.Location
 import org.eclipse.lsp4j.Position
+import org.eclipse.lsp4j.ServerCapabilities
 import org.eclipse.lsp4j.WorkspaceFolder
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import org.eclipse.lsp4j.jsonrpc.services.JsonRequest
@@ -117,6 +118,12 @@ private class Client(
 
 private class Features : LSPClientFeatures() {
     override fun isEnabled(file: VirtualFile): Boolean = usable(project) && super.isEnabled(file)
+
+    // LSP4IJ drops the answer of a command the server lists. Unlisted, the plugin's action of that name runs it.
+    override fun setServerCapabilities(serverCapabilities: ServerCapabilities) {
+        serverCapabilities.executeCommandProvider?.commands = emptyList()
+        super.setServerCapabilities(serverCapabilities)
+    }
 
     // rtly knows an editor by this name.
     override fun initializeParams(initializeParams: InitializeParams) {

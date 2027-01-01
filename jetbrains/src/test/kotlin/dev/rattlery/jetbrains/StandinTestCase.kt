@@ -1,5 +1,7 @@
 package dev.rattlery.jetbrains
 
+import com.intellij.notification.Notification
+import com.intellij.notification.Notifications
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -28,6 +30,9 @@ internal const val SOURCE = """pub fn zero() -> u32
 }
 fn zero_twice() {}
 """
+
+private const val OFFERED =
+    "add remove update audit fetch verify conditions comparePromises doctor dryRun ciPreview ciWrite"
 
 // A project on disk and the stand-in rtly of the editor tests as the rtly program.
 // JUnit runs an open class too, and fails one with no test in it.
@@ -73,7 +78,8 @@ abstract class StandinTestCase : UsefulTestCase() {
         Path.of(System.getProperty("rattlery.standin"), executable()).copyTo(program, true)
         assertTrue(program.toFile().setExecutable(true))
         val log = FileUtil.toSystemIndependentName(made.resolve("log").toString())
-        made.resolve("standin.json").writeText("""{"version": "0.24.0", "log": "$log"}""")
+        val commands = OFFERED.split(" ").joinToString { "\"$it\"" }
+        made.resolve("standin.json").writeText("""{"version": "0.24.0", "log": "$log", "commands": [$commands]}""")
         return made
     }
 
@@ -83,6 +89,19 @@ abstract class StandinTestCase : UsefulTestCase() {
             .takeIf { it.exists() }
             ?.readText()
             .orEmpty()
+
+    protected fun notices(): List<Notification> {
+        val shown = mutableListOf<Notification>()
+        fixture.project.messageBus.connect(testRootDisposable).subscribe(
+            Notifications.TOPIC,
+            object : Notifications {
+                override fun notify(notification: Notification) {
+                    shown.add(notification)
+                }
+            },
+        )
+        return shown
+    }
 
     protected fun ran(): Boolean = standin.resolve("runs").exists()
 

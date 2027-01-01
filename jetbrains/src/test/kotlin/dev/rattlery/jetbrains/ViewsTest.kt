@@ -1,7 +1,5 @@
 package dev.rattlery.jetbrains
 
-import com.intellij.notification.Notification
-import com.intellij.notification.Notifications
 import javax.swing.tree.DefaultMutableTreeNode
 
 class ViewsTest : StandinTestCase() {
@@ -32,15 +30,7 @@ class ViewsTest : StandinTestCase() {
 
     fun testFirstStartOffersRtly() {
         Settings.options().path = ""
-        val shown = mutableListOf<Notification>()
-        fixture.project.messageBus.connect(testRootDisposable).subscribe(
-            Notifications.TOPIC,
-            object : Notifications {
-                override fun notify(notification: Notification) {
-                    shown.add(notification)
-                }
-            },
-        )
+        val shown = notices()
         greet(fixture.project)
         waitFor("the notice") { shown.any { "rtly was not found" in it.content } }
         val offered = shown.flatMap { it.actions }.map { it.templatePresentation.text }

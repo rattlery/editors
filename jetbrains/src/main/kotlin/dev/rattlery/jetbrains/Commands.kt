@@ -33,17 +33,17 @@ private fun job(
     run(project, jobs.getValue(command), args.text("target").orEmpty(), folder)
 }
 
+// A line above the code or a quick fix, run like the same button of a view.
 class LensAction : LSPCommandAction() {
     override fun commandPerformed(
         command: LSPCommand,
         e: AnActionEvent,
     ) {
         val project = e.project ?: return
-        if (command.command in jobs) {
-            job(project, command.command, command.getArgumentAt(0, JsonObject::class.java))
-        } else {
-            showGoals(project)
-        }
+        val offered = Act()
+        offered.command = command.command
+        offered.args = command.getArgumentAt(0, JsonElement::class.java)
+        act(project, offered)
     }
 }
 

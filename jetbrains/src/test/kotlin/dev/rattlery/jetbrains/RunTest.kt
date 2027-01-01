@@ -19,7 +19,7 @@ class RunTest : StandinTestCase() {
     }
 
     fun testLensCommandsExist() {
-        listOf("rattlery.run", "rattlery.build", "rattlery.runTests", "rattlery.showGoals").forEach {
+        listOf("rattlery.run", "rattlery.copyGoal", "rattlery.openPage", "rattlery.server.comparePromises").forEach {
             assertTrue(it, ActionManager.getInstance().getAction(it) is LensAction)
         }
     }

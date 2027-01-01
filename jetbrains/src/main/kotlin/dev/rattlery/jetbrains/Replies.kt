@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
@@ -23,8 +24,9 @@ internal fun confirmed(
 private fun say(
     project: Project,
     text: String,
+    type: NotificationType = NotificationType.INFORMATION,
 ) {
-    notification(text).notify(project)
+    notification(text, type).notify(project)
 }
 
 internal fun addPackage(
@@ -51,25 +53,14 @@ internal fun server(
     execute(project, command, args).whenComplete { reply, failure ->
         ApplicationManager.getApplication().invokeLater {
             if (failure != null) {
-                say(project, failure.cause?.message ?: failure.message.orEmpty())
-            } else if (reply != null) {
+                say(project, failure.cause?.message ?: failure.message.orEmpty(), NotificationType.ERROR)
+            } else {
                 answered(project, command, args, Gson().toJsonTree(reply))
             }
             redraw(project, null)
         }
     }
 }
-
-private fun strings(
-    reply: JsonObject,
-    name: String,
-): List<String> =
-    reply
-        .get(name)
-        ?.takeIf { it.isJsonArray }
-        ?.asJsonArray
-        ?.map { it.text("name") ?: it.toString().trim('"') }
-        .orEmpty()
 
 private fun login(
     project: Project,
@@ -97,7 +88,7 @@ private fun dryRun(
             files,
             listOfNotNull(reply.text("claims"), reply.text("claims_note")).joinToString(" "),
         ) +
-            strings(reply, "warnings") +
+            reply.getAsJsonArray("warnings")?.map { it.asString }.orEmpty() +
             listOf("Nothing was sent", "Nothing was built or proved")
     showText(project, "Publish dry run", said.filter { it.isNotBlank() }.joinToString("\n"))
 }
@@ -114,28 +105,45 @@ private fun ciPreview(
     }
 }
 
-private fun summary(reply: JsonObject): String {
-    val changes =
-        listOf("added" to "Added", "removed" to "Removed", "updated" to "Updated").mapNotNull { (key, word) ->
-            val list = strings(reply, key)
-            if (list.isEmpty()) null else "$word " + list.joinToString()
-        }
-    return (changes + strings(reply, "lines") + strings(reply, "warnings")).joinToString("\n")
-}
-
 private fun answered(
     project: Project,
     command: String,
     args: JsonObject,
     reply: JsonElement,
 ) {
-    val map = reply as? JsonObject ?: return
-    val error = map.get("error") as? JsonObject
+    val map = reply as? JsonObject
+    val error = map?.get("error") as? JsonObject
     when {
-        error != null -> say(project, listOfNotNull(error.text("message"), error.text("fix")).joinToString(" "))
-        command == "rattlery.server.login" -> login(project, map, args)
-        command.endsWith("dryRun") -> dryRun(project, map)
-        command.endsWith("ciPreview") -> ciPreview(project, map, args)
-        else -> summary(map).takeIf { it.isNotBlank() }?.let { say(project, it) }
+        error != null -> {
+            val text = listOfNotNull(error.text("message"), error.text("fix")).joinToString(" ")
+            say(project, text, NotificationType.ERROR)
+        }
+
+        // The comparison has no reply of its own, the view and the lines above the code hold it.
+        command == "rattlery.server.comparePromises" -> {
+            showView(project, "promises")
+        }
+
+        map == null -> {}
+
+        command == "rattlery.server.login" -> {
+            login(project, map, args)
+        }
+
+        command == "rattlery.server.doctor" -> {
+            showText(project, "This machine", checks(map))
+        }
+
+        command.endsWith("dryRun") -> {
+            dryRun(project, map)
+        }
+
+        command.endsWith("ciPreview") -> {
+            ciPreview(project, map, args)
+        }
+
+        else -> {
+            said(command, map)?.let { say(project, it) }
+        }
     }
 }

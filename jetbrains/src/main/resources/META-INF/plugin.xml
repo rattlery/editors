@@ -44,5 +44,33 @@
         <action id="rattlery.build" class="dev.rattlery.jetbrains.LensAction"/>
         <action id="rattlery.runTests" class="dev.rattlery.jetbrains.LensAction"/>
         <action id="rattlery.showGoals" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.pinGoals" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.copyGoal" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.openPage" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.addPackage" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.add" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.remove" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.update" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.audit" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.fetch" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.verify" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.check" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.stopCheck" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.conditions" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.comparePromises" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.trustFolder" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.newProject" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.toolchainInstall" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.toolchainPin" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.doctor" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.sbom" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.vendor" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.cacheClean" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.login" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.loginOpen" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.logout" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.dryRun" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.ciPreview" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.ciWrite" class="dev.rattlery.jetbrains.LensAction"/>
     </actions>
 </idea-plugin>

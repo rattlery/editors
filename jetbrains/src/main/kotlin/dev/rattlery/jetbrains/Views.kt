@@ -78,6 +78,8 @@ private fun openAt(
     OpenFileDescriptor(project, file, start.line, start.character).navigate(true)
 }
 
+internal fun nodeOf(row: DefaultMutableTreeNode): Node? = (row as? Row)?.node
+
 private class Row(
     val node: Node,
 ) : DefaultMutableTreeNode(node.label) {
@@ -314,15 +316,20 @@ internal fun redraw(
     }
 }
 
-internal fun showGoals(project: Project) {
+internal fun showView(
+    project: Project,
+    id: String,
+) {
     val window = ToolWindowManager.getInstance(project).getToolWindow(NAME) ?: return
     window.activate {
-        window.contentManager.contents.getOrNull(viewIds.indexOf(GOALS))?.let {
+        window.contentManager.contents.getOrNull(viewIds.indexOf(id))?.let {
             window.contentManager.setSelectedContent(it)
         }
-        redraw(project, GOALS)
+        redraw(project, id)
     }
 }
+
+internal fun showGoals(project: Project) = showView(project, GOALS)
 
 internal fun pinGoals(project: Project) {
     val panels = project.service<Panels>()
