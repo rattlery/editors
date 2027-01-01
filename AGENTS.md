@@ -10,6 +10,10 @@ Editor packages for `rtly lsp`.
 | nvim/ | The Neovim plugin, Lua: filetypes, `rtly lsp`, views, runs and tests. Copies queries/ at build. |
 | vim/ | The Vim package: colours, indent, compiler file, and vim-lsp and coc.nvim settings in its help. |
 | zed/ | The Zed extension, Rust built to wasm: Rattle and AnTT languages, tasks, `rtly lsp` and `rtly mcp`. |
+| helix/ | Helix: languages.toml and queries. `go run ./helix/build -out <dir>` writes the folder, copying queries/. |
+| emacs/ | `rattle-mode` and `antt-mode`, with `rtly lsp` through Eglot, and views in buffers. |
+| sublime/ | The Sublime Text package: LSP plugin and sheets. `go run ./sublime/build` makes the syntaxes from grammar/. |
+| more/ | Settings to copy for Kate, Kakoune, Nova, Eclipse and Visual Studio, all not tried. |
 | queries/ | Tree-sitter highlights and injections that editors share. zed/languages/ keeps equal copies. |
 | grammar/ | Rattle and AnTT grammars, copied. NOTICE names the source commit. Never edit them here. |
 | rtly.version | The one pin of the bundled rtly. |
