@@ -2,7 +2,7 @@ name: nvim
 
 on:
   push:
-    branches: [main, feat/nvim]
+    branches: [main]
     paths:
       - nvim/**
       - vim/**
