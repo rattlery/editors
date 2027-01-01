@@ -5,10 +5,6 @@ import { open, serving, until } from './wait';
 // A real check builds the proofs, which takes minutes.
 const patience = 6000;
 
-const added = ['checkFunction', 'contractGaps', 'tryContract'].map(
-  (name) => `rattlery.server.${name}`,
-);
-
 const lensesOf = async (uri: vscode.Uri): Promise<readonly vscode.Command[]> => {
   const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>(
     'vscode.executeCodeLensProvider',
@@ -40,16 +36,18 @@ const lens = async (
 const lineOf = (document: vscode.TextDocument, text: string): number =>
   document.positionAt(document.getText().indexOf(text)).line;
 
-const offers = async (): Promise<void> => {
+// A server without the command fails at once, without the wait for its answers.
+const need = async (...names: readonly string[]): Promise<void> => {
   const commands = await vscode.commands.getCommands(true);
   assert.deepEqual(
-    added.filter((id) => !commands.includes(id)),
+    names.filter((name) => !commands.includes(`rattlery.server.${name}`)),
     [],
     'commands the server does not offer',
   );
 };
 
 const oneFunction = async (document: vscode.TextDocument): Promise<void> => {
+  await need('checkFunction');
   const line = lineOf(document, 'pub fn brighter') + 1;
   const reply = await vscode.commands.executeCommand<
     { readonly function: string; readonly errors: number } | undefined
@@ -71,6 +69,7 @@ const contractPage = (): boolean =>
     );
 
 const contracts = async (document: vscode.TextDocument): Promise<void> => {
+  await need('contractGaps', 'tryContract');
   const given: readonly unknown[] =
     (await lens(
       document.uri,
@@ -88,6 +87,8 @@ const contracts = async (document: vscode.TextDocument): Promise<void> => {
 };
 
 const typing = async (document: vscode.TextDocument): Promise<void> => {
+  // Only a server with this command is told to check while typing.
+  await need('checkFunction');
   const errors = (): number =>
     vscode.languages
       .getDiagnostics(document.uri)
@@ -126,7 +127,7 @@ export const real = async (folder: vscode.WorkspaceFolder): Promise<void> => {
   const document = await open(folder, 'src/lib.rt');
   await serving();
   const failed: string[] = [];
-  const attempts = { offers, oneFunction, contracts, typing };
+  const attempts = { oneFunction, contracts, typing };
   for (const [name, attempt] of Object.entries(attempts)) {
     if (!(await passes(name, attempt, document))) {
       failed.push(name);
