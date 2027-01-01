@@ -11,7 +11,7 @@ import { bundle, seen, temp, until } from './helpers';
 const extensionDir = temp();
 const project = temp();
 const log = path.join(temp(), 'log');
-bundle(extensionDir, { log, commands: ['checkFunction'] });
+bundle(extensionDir, { log, commands: ['checkFunction'], hold: true });
 process.env['PATH'] = '';
 workspace.workspaceFolders = [{ uri: Uri.file(project), name: 'basic' }];
 fake.settings.set('rattlery.check.on', 'typing');
@@ -84,6 +84,40 @@ test('a refusal is said in the words of the server, and other files ask nothing'
   window.activeTextEditor = editor(source, 0, 'antt');
   await check();
   assert.equal(params('workspace/executeCommand').length, count);
+});
+
+const stopped = 'The check of this function was stopped.';
+
+const noticed = {
+  location: 15,
+  title: 'Checking this function.',
+  cancellable: true,
+};
+
+test('a run shows that it runs, and one the server stopped says so', async () => {
+  window.activeTextEditor = editor(Uri.file(path.join(project, 'src', 'stopped.rt')), 0);
+  const before = fake.progress.length;
+  await check();
+  assert.deepEqual(fake.progress.slice(before), [noticed]);
+  assert.equal(fake.asked.at(-1)?.[0], stopped);
+});
+
+test('a run can be cancelled, from the lens too, and that is no error', async () => {
+  const said = fake.asked.length;
+  const count = params('$/cancelRequest').length;
+  const run = commands.executeCommand('rattlery.server.checkFunction', {
+    folder: 'slow',
+    query: 'sub',
+    limit: 1,
+  });
+  await until(() => JSON.stringify(params('workspace/executeCommand').at(-1)).includes('"slow"'));
+  await fake.cancel.fire(undefined);
+  await run;
+  assert.equal(params('$/cancelRequest').length, count + 1);
+  assert.deepEqual(
+    fake.asked.slice(said).map(([message]) => message),
+    [stopped],
+  );
 });
 
 test('a server that crashed is told typing again once it is back', async () => {

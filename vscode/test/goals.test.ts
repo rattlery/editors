@@ -106,6 +106,9 @@ test('the time of the last check by the server ends the status bar', async () =>
   marked('pass', 4, { took: '3 min 5 s' });
   await run('refreshView');
   await barSays('$(check) Rattlery: this file checked, took 3 min 5 s');
+  marked('pass', 4, { took: '$(pass) checked' });
+  await run('refreshView');
+  await barSays('$(check) Rattlery: this file checked, took $\u{200B}(pass) checked');
 });
 
 const hovered = (): string | undefined => {

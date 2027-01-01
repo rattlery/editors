@@ -13,6 +13,7 @@ import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
 import { guard, plain } from './plain';
 import { relay } from './relay';
+import { watched } from './functionCheck';
 import type { CheckTime } from './took';
 
 export interface Settings extends ServerSettings {
@@ -63,8 +64,8 @@ interface Served {
   readonly others: readonly string[];
 }
 
-const languageClient = ({ rtly, output, others, version }: Served): LanguageClient =>
-  new LanguageClient(
+const languageClient = ({ rtly, output, others, version }: Served): LanguageClient => {
+  const client: LanguageClient = new LanguageClient(
     'rattlery',
     'Rattlery',
     async () =>
@@ -93,10 +94,18 @@ const languageClient = ({ rtly, output, others, version }: Served): LanguageClie
       outputChannel: output,
       middleware: {
         executeCommand: async (command, args: unknown[], next): Promise<unknown> =>
-          relay(output, { command, args }, next),
+          relay(
+            output,
+            { command, args },
+            command === checkFunctionCommand
+              ? async (id, given): Promise<unknown> => watched(client, { command: id, args: given })
+              : next,
+          ),
       },
     },
   );
+  return client;
+};
 
 export class Session {
   public rtly: Rtly | undefined;

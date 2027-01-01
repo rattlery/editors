@@ -14,7 +14,8 @@ const named = async (session: Session, ask: ViewAsk): Promise<string> => {
 };
 
 // A server without the filter answers with the plain goals page, so under the same name.
-const answers = async (session: Session): Promise<boolean> => {
+// No answer at all says nothing either way.
+const answers = async (session: Session): Promise<boolean | undefined> => {
   try {
     const [plain, filtered] = await Promise.all([
       named(session, { id: unfinished.id }),
@@ -22,7 +23,7 @@ const answers = async (session: Session): Promise<boolean> => {
     ]);
     return filtered !== '' && filtered !== plain;
   } catch {
-    return false;
+    return undefined;
   }
 };
 
@@ -69,7 +70,15 @@ export class Unfinished {
       await this.show(false);
       return;
     }
+    await this.askFor(server);
+  }
+
+  private async askFor(server: Session['server']): Promise<void> {
     this.asked = server;
-    await offer('canShowUnfinished', await answers(this.session));
+    const has = await answers(this.session);
+    if (has === undefined && this.asked === server) {
+      this.asked = undefined;
+    }
+    await offer('canShowUnfinished', has === true);
   }
 }

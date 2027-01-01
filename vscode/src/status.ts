@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs';
 import * as vscode from 'vscode';
+import { plain } from './plain';
 import {
   type Record,
   type Run,
@@ -61,7 +62,7 @@ export class Status implements vscode.Disposable {
     const record = folder && this.records.get(folder.uri.toString());
     const { icon, text } = this.say(record);
     const took = folder && this.took.of(folder.uri.toString());
-    const said = [text, ...(took === undefined ? [] : [`took ${took}`])]
+    const said = [text, ...(took === undefined ? [] : [`took ${plain(took)}`])]
       .filter((part) => part !== '')
       .join(', ');
     this.item.text = said === '' ? `${icon} Rattlery` : `${icon} Rattlery: ${said}`;

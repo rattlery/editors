@@ -344,7 +344,8 @@ func (s *server) run(got *message) bool {
 		s.notify("rattlery/viewChanged", "changed.record.json")
 	default:
 		slow = strings.Contains(sent, "rattlery.server.plantMistakes") &&
-			!strings.Contains(sent, `"refused"`)
+			!strings.Contains(sent, `"refused"`) ||
+			strings.Contains(sent, `"slow"`)
 	}
 
 	if s.conf.Hold && slow {
@@ -516,6 +517,8 @@ func response(got *message, conf config, root string) map[string]any {
 	case strings.Contains(sent, `"closed"`):
 		// Nothing a value can mend.
 		reply["error"] = map[string]any{codeField: -32803, messageField: "the file is not open"}
+	case strings.Contains(sent, `stopped.rt"`):
+		reply["result"] = map[string]bool{"stopped": true}
 	default:
 		reply["result"] = answer(got.Method, got.Params, conf, root)
 	}

@@ -5,6 +5,7 @@ import { after, test } from 'node:test';
 import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
 import type { Tree } from '../src/views/tree';
+import { LanguageClient } from './fake/client';
 import { Uri, commands, fake, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
 
@@ -54,6 +55,19 @@ const start = async (): Promise<unknown> =>
     extension: {},
   } as unknown as ExtensionContext);
 
+// Fails the filtered page alone and hands back what to restore.
+const failing = (client: LanguageClient): LanguageClient['sendRequest'] => {
+  const usual = client.sendRequest.bind(client);
+  client.sendRequest = async <T>(method: string, params: object): Promise<T> =>
+    'node' in params ? Promise.reject<T>(new Error('busy')) : usual<T>(method, params);
+  return usual;
+};
+
+const offeredAfter = async (count: number): Promise<void> => {
+  await labels();
+  await until(() => answered() > count);
+};
+
 const offered = async (): Promise<void> => {
   await labels();
   await until(() => context('canShowUnfinished') !== undefined);
@@ -86,6 +100,19 @@ test('a server with the filter offers it, asked once', async () => {
   const count = asked('unfinished');
   await labels();
   assert.equal(asked('unfinished'), count);
+});
+
+test('a request that fails once is asked again', async () => {
+  await commands.executeCommand('rattlery.restartServer');
+  const client = LanguageClient.latest;
+  assert.ok(client);
+  const usual = failing(client);
+  const count = answered();
+  await offeredAfter(count);
+  assert.equal(context('canShowUnfinished'), false);
+  client.sendRequest = usual;
+  await labels();
+  await until(() => context('canShowUnfinished') === true);
 });
 
 test('the button swaps the goals for the unfinished proofs and back', async () => {
