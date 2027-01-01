@@ -1,4 +1,4 @@
 dependencies = [
-  "github.com/rattlery/hex@^1.2.0",
-  "github.com/rattlery/json@^0.2.0",
+  "github.com/rattlery/hex@^0.3.0",
+  "github.com/rattlery/json@^0.3.0",
 ]
