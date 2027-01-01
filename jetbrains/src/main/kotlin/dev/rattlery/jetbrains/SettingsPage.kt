@@ -13,7 +13,7 @@ import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.toNullableProperty
 
 class SettingsPage : BoundConfigurable("Rattlery") {
-    private val options = Settings.get()
+    private val options = Settings.options()
 
     override fun createPanel(): DialogPanel =
         panel {

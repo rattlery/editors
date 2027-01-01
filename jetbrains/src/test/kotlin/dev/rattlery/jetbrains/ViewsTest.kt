@@ -26,7 +26,7 @@ class ViewsTest : StandinTestCase() {
     }
 
     fun testAViewSaysThatRtlyIsMissing() {
-        Settings.get().path = standin.resolve("absent").toString()
+        Settings.options().path = standin.resolve("absent").toString()
         val view = View(fixture.project, "packages")
         view.refresh()
         assertTrue(view.text, view.text.contains("rtly was not found"))

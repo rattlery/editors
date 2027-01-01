@@ -23,13 +23,18 @@ private val sharedTypes = setOf("textmate", "PLAIN_TEXT", "UNKNOWN")
 internal val sources = setOf("rt", "rti", "antt")
 
 // Other plugins with a file type of their own for Rattle files.
-internal fun owners(): List<PluginDescriptor> =
-    sources
-        .map { FileTypeManager.getInstance().getFileTypeByFileName("file.$it") }
-        .filterNot { it.name in sharedTypes }
-        .mapNotNull { PluginManager.getPluginByClass(it.javaClass) }
-        .filter { !it.isBundled && it.pluginId != pluginId }
-        .distinct()
+internal fun owners(): List<PluginDescriptor> {
+    val loaders =
+        sources
+            .asSequence()
+            .map { FileTypeManager.getInstance().getFileTypeByFileName("file.$it") }
+            .filterNot { it.name in sharedTypes }
+            .map { it.javaClass.classLoader }
+            .toSet()
+    return PluginManager
+        .getPlugins()
+        .filter { it.pluginClassLoader in loaders && !it.isBundled && it.pluginId != pluginId }
+}
 
 internal fun notification(
     text: String,
@@ -49,7 +54,7 @@ internal fun Notification.action(
     )
 
 private fun missing(project: Project) {
-    val chosen = Settings.get().path.trim()
+    val chosen = Settings.options().path.trim()
     if (chosen.isNotEmpty()) {
         notification(
             "$chosen is not an rtly that serves editors. Update it with \"rtly self update\" or clear the setting.",
@@ -68,7 +73,7 @@ private fun choose(
     project: Project,
     answer: String,
 ) {
-    Settings.get().naming = answer
+    Settings.options().naming = answer
     if (answer == YES) {
         restartServer(project)
     }
@@ -86,7 +91,8 @@ private fun consent(project: Project) {
 private fun tellOfOthers(project: Project) {
     val others = owners()
     val choices = ProjectChoices.of(project)
-    if (others.isEmpty() || Settings.get().codeSupport != AUTO || choices.useAll || choices.othersSaid) {
+    val settled = Settings.options().codeSupport != AUTO || choices.useAll || choices.othersSaid
+    if (others.isEmpty() || settled) {
         return
     }
     choices.othersSaid = true
@@ -111,7 +117,7 @@ internal fun greet(project: Project) {
         tellOfOthers(project)
         when {
             serving() == null -> missing(project)
-            Settings.get().naming == UNASKED -> consent(project)
+            Settings.options().naming == UNASKED -> consent(project)
         }
     }
 }

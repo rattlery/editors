@@ -37,16 +37,21 @@ import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.Alarm
 import org.eclipse.lsp4j.Position
 import java.awt.BorderLayout
+import java.awt.Component
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.JPanel
 import javax.swing.JTree
+import javax.swing.ToolTipManager
 import javax.swing.event.TreeExpansionEvent
 import javax.swing.event.TreeWillExpandListener
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
+import javax.swing.tree.TreePath
 
 private const val CARET_MILLIS = 300
+
+private const val NAME = "Rattlery"
 
 private val viewIds = listOf("packages", "contracts", "promises", "goals", "publish")
 
@@ -58,7 +63,7 @@ internal fun showText(
 ) {
     val file = LightVirtualFile(title.replace('/', ' '), PlainTextFileType.INSTANCE, text)
     file.isWritable = false
-    FileEditorManager.getInstance(project).openFile(file, true)
+    OpenFileDescriptor(project, file).navigate(true)
 }
 
 private fun openAt(
@@ -111,6 +116,8 @@ internal class View(
     val id: String,
 ) : JPanel(BorderLayout()) {
     val root = DefaultMutableTreeNode()
+    val text: String
+        get() = note.text
     private val model = DefaultTreeModel(root)
     private val tree = Tree(model)
     private val note = JBTextArea()
@@ -122,7 +129,7 @@ internal class View(
         tree.isRootVisible = false
         tree.showsRootHandles = true
         tree.cellRenderer = Cells()
-        javax.swing.ToolTipManager.sharedInstance().registerComponent(tree)
+        ToolTipManager.sharedInstance().registerComponent(tree)
         TreeUIHelper.getInstance().installTreeSpeedSearch(tree)
         add(note, BorderLayout.NORTH)
         add(JBScrollPane(tree), BorderLayout.CENTER)
@@ -151,14 +158,14 @@ internal class View(
         tree.addMouseListener(
             object : PopupHandler() {
                 override fun invokePopup(
-                    comp: java.awt.Component,
+                    comp: Component,
                     x: Int,
                     y: Int,
                 ) {
                     val group = DefaultActionGroup(actions(selected() ?: return))
                     ActionManager
                         .getInstance()
-                        .createActionPopupMenu("Rattlery", group)
+                        .createActionPopupMenu(NAME, group)
                         .component
                         .show(comp, x, y)
                 }
@@ -263,13 +270,13 @@ internal class View(
         root.removeAllChildren()
         nodes.forEach { root.add(Row(it)) }
         model.reload()
-        root.children().toList().filterIsInstance<Row>().filter { it.childCount > 0 && !it.node.more }.forEach {
-            tree.expandPath(javax.swing.tree.TreePath(it.path))
-        }
+        root
+            .children()
+            .toList()
+            .filterIsInstance<Row>()
+            .filter { it.childCount > 0 && !it.node.more }
+            .forEach { tree.expandPath(TreePath(it.path)) }
     }
-
-    val text: String
-        get() = note.text
 }
 
 private fun uriOf(file: VirtualFile): String = file.toNioPath().toUri().toString()
@@ -295,7 +302,7 @@ internal fun redraw(
 }
 
 internal fun showGoals(project: Project) {
-    val window = ToolWindowManager.getInstance(project).getToolWindow("Rattlery") ?: return
+    val window = ToolWindowManager.getInstance(project).getToolWindow(NAME) ?: return
     window.activate {
         window.contentManager.contents.getOrNull(viewIds.indexOf("goals"))?.let {
             window.contentManager.setSelectedContent(it)

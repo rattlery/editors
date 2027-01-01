@@ -43,7 +43,7 @@ class Settings : PersistentStateComponent<Options> {
     }
 
     companion object {
-        fun get(): Options = service<Settings>().options
+        fun options(): Options = service<Settings>().options
     }
 }
 
@@ -75,7 +75,7 @@ internal var trustCheck: (Project) -> Boolean = TrustedProjects::isProjectTruste
 internal fun trusted(project: Project): Boolean = trustCheck(project)
 
 internal fun serverSettings(project: Project): JsonObject {
-    val options = Settings.get()
+    val options = Settings.options()
     val check =
         JsonObject().apply {
             addProperty("on", options.checkOn)
@@ -102,11 +102,11 @@ internal fun initializationOptions(project: Project): JsonObject =
         val others = JsonArray()
         owners().forEach { others.add(it.pluginId.idString) }
         add("others", others)
-        if (Settings.get().naming == YES) {
+        if (Settings.options().naming == YES) {
             addProperty("stats", true)
             addProperty("extension", ourPlugin().version)
         }
     }
 
 internal fun environment(): Map<String, String> =
-    if (Settings.get().offline) mapOf("RTLY_OFFLINE" to "1") else emptyMap()
+    if (Settings.options().offline) mapOf("RTLY_OFFLINE" to "1") else emptyMap()

@@ -102,7 +102,7 @@ class ServerTest : StandinTestCase() {
     }
 
     fun testTheEditorNameAfterAYes() {
-        Settings.get().naming = YES
+        Settings.options().naming = YES
         open("lib.rt", SOURCE)
         val started = logged().lines().first { it.contains("\"initialize\"") }
         assertTrue(started, started.contains("\"stats\":true"))

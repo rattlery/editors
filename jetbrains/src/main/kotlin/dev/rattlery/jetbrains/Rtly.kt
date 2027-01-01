@@ -21,7 +21,7 @@ private fun installed(): Path? =
 
 // Only looks at files, so it starts no process.
 internal fun candidates(): List<Path> {
-    val chosen = Settings.get().path.trim()
+    val chosen = Settings.options().path.trim()
     if (chosen.isNotEmpty()) {
         return listOf(Path.of(chosen))
     }
@@ -29,7 +29,7 @@ internal fun candidates(): List<Path> {
         EnvironmentUtil
             .getValue("PATH")
             .orEmpty()
-            .split(File.pathSeparatorChar)
+            .splitToSequence(File.pathSeparatorChar)
             .filter { it.isNotEmpty() }
             .map { Path.of(it, executable()) }
             .filter { it.isAbsolute }

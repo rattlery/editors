@@ -6,7 +6,7 @@ import com.intellij.openapi.editor.ex.EditorEx
 class GrammarTest : StandinTestCase() {
     override fun setUp() {
         super.setUp()
-        Settings.get().path = standin.resolve("absent").toString()
+        Settings.options().path = standin.resolve("absent").toString()
     }
 
     fun testRattleAndAnttFilesAreColoured() {

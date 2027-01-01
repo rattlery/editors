@@ -22,6 +22,7 @@ import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import org.eclipse.lsp4j.jsonrpc.services.JsonRequest
 import org.eclipse.lsp4j.services.LanguageServer
+import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 
 internal const val SERVER_ID = "rtly"
@@ -87,7 +88,7 @@ private class Connection(
                 ?: throw CannotStartProcessException("No rtly that serves editors, or the project is not trusted.")
         commandLine =
             GeneralCommandLine(rtly.toString(), "lsp")
-                .withWorkingDirectory(project.basePath?.let { java.nio.file.Path.of(it) })
+                .withWorkingDirectory(project.basePath?.let { Path.of(it) })
                 .withEnvironment(environment())
         super.start()
     }

@@ -42,19 +42,17 @@ abstract class StandinTestCase : UsefulTestCase() {
         fixture = factory.createCodeInsightFixture(light)
         fixture.setUp()
         standin = install()
-        Settings.get().path = standin.resolve(executable()).toString()
-        Settings.get().naming = UNASKED
+        Settings.options().path = standin.resolve(executable()).toString()
+        Settings.options().naming = UNASKED
     }
 
     override fun tearDown() {
         try {
             trustCheck = savedTrust
             LanguageServerManager.getInstance(fixture.project).stop(SERVER_ID)
-            Settings.get().path = ""
-            Settings.get().naming = UNASKED
+            Settings.options().path = ""
+            Settings.options().naming = UNASKED
             fixture.tearDown()
-        } catch (expected: AssertionError) {
-            addSuppressed(expected)
         } finally {
             super.tearDown()
         }

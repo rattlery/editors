@@ -45,6 +45,8 @@ kotlin {
         apiVersion = KotlinVersion.KOTLIN_2_2
         // Kotlin calls that API version deprecated, and the oldest IDE offers no newer one.
         freeCompilerArgs.add("-Xsuppress-version-warnings")
+        // No copies of the platform's default methods, which the plugin verifier counts as uses of old API.
+        jvmDefault = org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY
         allWarningsAsErrors = true
         extraWarnings = true
     }
@@ -96,7 +98,7 @@ tasks {
     val ktlintCheck = register<JavaExec>("ktlintCheck") {
         group = "verification"
         classpath = ktlint
-        mainClass = "com.pinterest.ktlint.Main"
+        mainClass = "io.github.ktlint.core.Main"
         args("src/**/*.kt", "*.kts")
     }
 

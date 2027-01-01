@@ -25,14 +25,15 @@ internal class Places(
     override fun applyFilter(
         line: String,
         entireLength: Int,
-    ): Filter.Result? {
-        val found = place.find(line) ?: return null
-        val (file, row, column) = found.destructured
-        val target = LocalFileSystem.getInstance().findFileByNioFile(folder.resolve(file)) ?: return null
-        val start = entireLength - line.length + found.range.first
-        val link = OpenFileHyperlinkInfo(project, target, row.toInt() - 1, column.toInt() - 1)
-        return Filter.Result(start, start + found.value.length, link)
-    }
+    ): Filter.Result? =
+        place.find(line)?.let { found ->
+            val (file, row, column) = found.destructured
+            LocalFileSystem.getInstance().findFileByNioFile(folder.resolve(file))?.let { target ->
+                val start = entireLength - line.length + found.range.first
+                val link = OpenFileHyperlinkInfo(project, target, row.toInt() - 1, column.toInt() - 1)
+                Filter.Result(start, start + found.value.length, link)
+            }
+        }
 }
 
 internal fun arguments(
@@ -89,13 +90,14 @@ internal fun run(
         return
     }
     ApplicationManager.getApplication().executeOnPooledThread {
-        val rtly = serving() ?: return@executeOnPooledThread
-        val command =
-            GeneralCommandLine(rtly.toString())
-                .withParameters(arguments(job, target))
-                .withWorkingDirectory(folder)
-                .withEnvironment(environment())
-        console(project, "rtly $job $target".trim(), folder, command)
+        serving()?.let { rtly ->
+            val command =
+                GeneralCommandLine(rtly.toString())
+                    .withParameters(arguments(job, target))
+                    .withWorkingDirectory(folder)
+                    .withEnvironment(environment())
+            console(project, "rtly $job $target".trim(), folder, command)
+        }
     }
 }
 
