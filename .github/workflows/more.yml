@@ -85,12 +85,13 @@ jobs:
         working-directory: emacs
         run: >-
           emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)'
-          -f batch-byte-compile rattle-mode.el test/rattle-mode-test.el
+          -f batch-byte-compile antt-mode.el rattle-mode.el test/rattle-mode-test.el
       - name: Check the package as MELPA does
         working-directory: emacs
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/lint.el" <<'LINT'
+          ;;; -*- lexical-binding: t -*-
           (require 'package)
           (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
           (package-initialize)
@@ -99,9 +100,11 @@ jobs:
           (require 'package-lint)
           (require 'checkdoc)
           LINT
-          emacs -Q --batch -l "$RUNNER_TEMP/lint.el" -f package-lint-batch-and-exit rattle-mode.el
-          emacs -Q --batch --eval '(checkdoc-file "rattle-mode.el")' 2>&1 | tee "$RUNNER_TEMP/doc.txt"
-          ! grep -q '^Warning' "$RUNNER_TEMP/doc.txt"
+          for file in antt-mode.el rattle-mode.el; do
+            emacs -Q --batch -l "$RUNNER_TEMP/lint.el" -f package-lint-batch-and-exit "$file"
+            emacs -Q --batch --eval "(checkdoc-file \"$file\")" 2>&1 | tee "$RUNNER_TEMP/doc.txt"
+            if grep -q '^Warning' "$RUNNER_TEMP/doc.txt"; then exit 1; fi
+          done
       - name: Test in Emacs
         env:
           RATTLE_PROJECT: ${{ runner.temp }}/colours

@@ -9,11 +9,12 @@
 
 ;;; Commentary:
 
-;; Modes for Rattle, AnTT and rtly.toml.  Eglot talks to `rtly lsp'.
+;; Modes for Rattle and rtly.toml, beside antt-mode.  Eglot talks to `rtly lsp'.
 ;; Goals, packages and the other views of rtly open in buffers.
 
 ;;; Code:
 
+(require 'antt-mode)
 (require 'cl-lib)
 (require 'compile)
 (require 'conf-mode)
@@ -55,16 +56,6 @@
     table)
   "Syntax of Rattle.")
 
-(defvar antt-mode-syntax-table
-  (let ((table (make-syntax-table)))
-    (modify-syntax-entry ?{ "(}1nb" table)
-    (modify-syntax-entry ?} "){4nb" table)
-    (modify-syntax-entry ?- "_ 123" table)
-    (modify-syntax-entry ?\n ">" table)
-    (modify-syntax-entry ?' "_" table)
-    table)
-  "Syntax of AnTT.")
-
 (defun rattle-indent-line ()
   "Indent by the depth of brackets."
   (interactive)
@@ -90,26 +81,15 @@
                  ("\\_<[A-Z][A-Za-z0-9]*\\_>" . font-lock-type-face)))))
 
 ;;;###autoload
-(define-derived-mode antt-mode prog-mode "AnTT"
-  "Mode for AnTT."
-  (setq-local comment-start "-- "
-              comment-end ""
-              indent-tabs-mode nil
-              font-lock-defaults '(nil)))
-
-;;;###autoload
 (define-derived-mode rattle-toml-mode conf-toml-mode "rtly.toml"
   "Mode for rtly.toml.")
 
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.rt\\'" . rattle-mode))
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.antt\\'" . antt-mode))
-;;;###autoload
 (add-to-list 'auto-mode-alist '("/rtly\\.toml\\'" . rattle-toml-mode))
 
 (put 'rattle-mode 'eglot-language-id "rattle")
-(put 'antt-mode 'eglot-language-id "antt")
 (put 'rattle-toml-mode 'eglot-language-id "toml")
 
 (defun rattle--contact (&rest _)
