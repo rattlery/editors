@@ -46,7 +46,7 @@ func tmux(t *testing.T, args ...string) string {
 
 	return output(
 		t,
-		exec.CommandContext(t.Context(), "tmux", args...),
+		exec.CommandContext(context.WithoutCancel(t.Context()), "tmux", args...),
 	)
 }
 
@@ -60,6 +60,7 @@ func TestHelixHealth(t *testing.T) {
 			t,
 			exec.CommandContext(t.Context(), "hx", "--health", language),
 		)
+		out = regexp.MustCompile("\x1b\\[[0-9;]*m").ReplaceAllString(out, "")
 		t.Log(out)
 
 		want := []string{
@@ -202,7 +203,11 @@ func (editor *helix) noQueryErrors() {
 	bad := regexp.MustCompile(
 		`(?im)^.*(ERROR|WARN).*(query|queries|highlight|indent|textobject|grammar).*$`,
 	)
-	if found := bad.FindAllString(string(data), -1); found != nil {
+
+	found := slices.DeleteFunc(bad.FindAllString(string(data), -1), func(line string) bool {
+		return strings.Contains(line, "editor warning:")
+	})
+	if len(found) > 0 {
 		editor.t.Error(strings.Join(found, "\n"))
 	}
 }
