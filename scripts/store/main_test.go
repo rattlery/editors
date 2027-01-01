@@ -6,6 +6,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,6 +24,8 @@ import (
 const (
 	npx    = "npx"
 	pinned = "v0.24.0"
+	// openStore is the program that uploads to Open VSX.
+	openStore = "ovsx"
 )
 
 var errDown = errors.New("down")
@@ -98,17 +104,22 @@ func TestStorePublishesOnlyTheSignedFiles(t *testing.T) {
 		t.TempDir(),
 		pinned,
 		"v0.1.0",
+		fakeMarket(&published).publish,
 	)
 	if !errors.Is(err, release.ErrRefused) || len(published) != 0 {
 		t.Fatalf("another key: %v, published %v", err, published)
 	}
 
-	err = publish(t.Context(), world(t, key, &published), key.Public(), tools(t), pinned, "v0.1.0")
-	if err != nil {
-		t.Fatal(err)
+	for _, send := range []upload{fakeMarket(&published).publish, openVSX} {
+		run := world(t, key, &published)
+
+		err = publish(t.Context(), run, key.Public(), tools(t), pinned, "v0.1.0", send)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	want := append(uploads("vsce"), uploads("ovsx")...)
+	want := append(uploads("vsce"), uploads(openStore)...)
 	if !slices.Equal(published, want) {
 		t.Fatalf("published %v", published)
 	}
@@ -143,7 +154,24 @@ func uploads(store string) []string {
 	return out
 }
 
-func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
+// fakeMarket has every package that vsce was asked to publish.
+func fakeMarket(published *[]string) market {
+	return market{
+		listed: func(context.Context, string) (map[string]bool, error) {
+			have := map[string]bool{}
+
+			for _, call := range *published {
+				name, ok := strings.CutPrefix(call, "vsce ")
+				have[name] = ok
+			}
+
+			return have, nil
+		},
+		wait: func(context.Context) error { return nil },
+	}
+}
+
+func TestStoreStopsAtAFailedUpload(t *testing.T) {
 	t.Parallel()
 
 	_, key, err := hybrid.Generate()
@@ -152,17 +180,16 @@ func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
 	}
 
 	cases := map[string]struct {
-		fail string
-		want []string
+		store string
+		fail  string
+		want  []string
 	}{
-		"Open VSX has no such extension": {"ovsx get", uploads("vsce")},
+		"Open VSX has no such extension": {openStore, "ovsx get", nil},
 		"Open VSX stops half way": {
-			"ovsx publish rattlery-darwin-arm64",
-			append(uploads("vsce"), uploads("ovsx")[:2]...),
+			openStore, "ovsx publish rattlery-darwin-arm64", uploads(openStore)[:2],
 		},
 		"Microsoft stops half way": {
-			"vsce publish rattlery-darwin-arm64",
-			append(uploads("vsce")[:2], uploads("ovsx")...),
+			"vsce", "vsce publish rattlery-darwin-arm64", slices.Delete(uploads("vsce")[:5], 2, 3),
 		},
 	}
 
@@ -172,6 +199,7 @@ func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
 
 			var published []string
 
+			send := map[string]upload{openStore: openVSX, "vsce": fakeMarket(&published).publish}
 			inner := world(t, key, &published)
 			run := func(ctx context.Context, dir, program string, args ...string) ([]byte, error) {
 				if program == npx {
@@ -184,10 +212,101 @@ func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
 				return inner(ctx, dir, program, args...)
 			}
 
-			err := publish(t.Context(), run, key.Public(), tools(t), pinned, "v0.1.0")
+			err := publish(
+				t.Context(),
+				run,
+				key.Public(),
+				tools(t),
+				pinned,
+				"v0.1.0",
+				send[one.store],
+			)
 			if !errors.Is(err, errDown) || !slices.Equal(published, one.want) {
 				t.Fatalf("%v, published %v", err, published)
 			}
 		})
+	}
+}
+
+// A store that is still verifying takes no upload, and vsce reports that as done.
+func TestStoreWaitsAndTriesEveryPackage(t *testing.T) {
+	t.Parallel()
+
+	const (
+		there, late, other, plain = "linux-x64.vsix", "win32-x64.vsix", "darwin-arm64.vsix", "plain.vsix"
+	)
+
+	names := []string{there, late, other, plain}
+
+	for refusals, want := range map[int][]string{
+		2:     {"vsce " + late, "vsce " + other, "vsce " + plain},
+		tries: {"vsce " + other},
+	} {
+		// The first package is in the store already.
+		taken := []string{"vsce " + there}
+		asked := 0
+		run := func(_ context.Context, _, _ string, args ...string) ([]byte, error) {
+			file := filepath.Base(args[len(args)-1])
+			if file == there {
+				t.Error("uploaded what was there")
+			}
+
+			if file == late && asked < refusals {
+				asked++
+
+				return []byte("already published"), nil
+			}
+
+			record(&taken, args)
+
+			return nil, nil
+		}
+
+		err := fakeMarket(&taken).publish(t.Context(), run, tools(t), "", names)
+		if (refusals == tries) != errors.Is(err, errMissing) {
+			t.Fatal(refusals, err)
+		}
+
+		if refusals == tries && (!errors.Is(err, errHeld) || !strings.Contains(err.Error(), late)) {
+			t.Error("the missing ones are not named:", err)
+		}
+
+		if !slices.Equal(taken[1:], want) {
+			t.Fatal(refusals, taken)
+		}
+	}
+}
+
+func TestStoreMasksTokens(t *testing.T) {
+	t.Parallel()
+
+	got := masked("::error::401 for Bearer abcdefghijklmnopqrstuvwxyz and eyJhbGc.eyJzdWI.c2ln")
+	if got != "::error::401 for *** and ***" {
+		t.Fatal(got)
+	}
+}
+
+func TestGalleryCountsOnlyVerifiedPackages(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, err := io.WriteString(w, `{"results":[{"extensions":[{"versions":[
+			{"version":"0.1.0","targetPlatform":"linux-x64","flags":"validated"},
+			{"version":"0.1.0","targetPlatform":"win32-x64","flags":"none"},
+			{"version":"0.1.0","flags":"validated"}]}]}]}`)
+		if err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	got, err := gallery(server.URL)(t.Context(), "rattlery.rattlery")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]bool{"rattlery-linux-x64-0.1.0.vsix": true, "rattlery-0.1.0.vsix": true}
+	if !maps.Equal(got, want) {
+		t.Fatal(got)
 	}
 }

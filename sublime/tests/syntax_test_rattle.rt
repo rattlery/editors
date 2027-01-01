@@ -1,0 +1,27 @@
+// SYNTAX TEST "Packages/Rattlery/Rattle.sublime-syntax"
+pub fn join_nibbles(hi: u8, lo: u8) -> u8
+// <- storage.modifier.rattle
+//  ^^ storage.type.function.rattle
+//     ^^^^^^^^^^^^ entity.name.function.rattle
+//                      ^^ support.type.primitive.rattle
+    requires { hi ≤ 15 }
+//  ^^^^^^^^ keyword.other.clause.rattle
+//             ^^ meta.embedded.block.antt
+//                  ^^ constant.numeric.antt
+    ensures { result ≥ hi }
+//  ^^^^^^^ keyword.other.clause.rattle
+    let text = "a\n"; // note
+//  ^^^ storage.modifier.rattle
+//             ^^ string.quoted.double.rattle
+//               ^^ constant.character.escape.rattle
+//                    ^^^^^^^ comment.line.double-slash.rattle
+    /* a /* b */ c */
+//               ^ comment.block.rattle
+    #[total]
+//    ^^^^^ entity.name.function.attribute.rattle
+    let raw = r#"x"#; let n = 0xFFu8;
+//               ^ string.quoted.double.raw.rattle
+//                            ^^^^^^ constant.numeric.integer.rattle
+    prove! { refl }
+//  ^^^^^^ keyword.other.prove.rattle
+//           ^^^^ source.rattle meta.embedded.block.antt
