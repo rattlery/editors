@@ -18,7 +18,7 @@ class RunTest : StandinTestCase() {
         assertNull(Places(fixture.project, folder).applyFilter("no place here\n", 14))
     }
 
-    fun testTheLensCommandsAreRegistered() {
+    fun testLensCommandsExist() {
         listOf("rattlery.run", "rattlery.build", "rattlery.runTests", "rattlery.showGoals").forEach {
             assertTrue(it, ActionManager.getInstance().getAction(it) is LensAction)
         }

@@ -30,6 +30,8 @@ fn zero_twice() {}
 """
 
 // A project on disk and the stand-in rtly of the editor tests as the rtly program.
+// JUnit runs an open class too, and fails one with no test in it.
+@Suppress("AbstractClassCanBeConcreteClass")
 abstract class StandinTestCase : UsefulTestCase() {
     protected lateinit var fixture: CodeInsightTestFixture
     protected lateinit var standin: Path
@@ -97,11 +99,18 @@ abstract class StandinTestCase : UsefulTestCase() {
         name: String,
         text: String,
     ): VirtualFile {
-        write("rtly.toml", "dependencies = [\"github.com/rattlery/hex@^0.3.4\"]\n")
+        write("rtly.toml", """dependencies = ["github.com/rattlery/hex@^0.3.4"]""")
         val file = write(name, text)
         fixture.openFileInEditor(file)
-        await(LanguageServerManager.getInstance(fixture.project).getLanguageServer(SERVER_ID))
-        waitFor("rtly to hear of $name") { logged().contains(name) }
+        val manager = LanguageServerManager.getInstance(fixture.project)
+        val item = await(manager.getLanguageServer(SERVER_ID))
+        try {
+            waitFor("rtly to hear of $name") { logged().contains(name) }
+        } catch (failure: AssertionError) {
+            val seen = "item=$item status=${manager.getServerStatus(SERVER_ID)} ran=${ran()} log=${logged()}"
+            val asked = standin.resolve("runs").takeIf { it.exists() }?.readText()
+            throw AssertionError("$seen asked=$asked usable=${usable(fixture.project)} ${file.fileType.name}", failure)
+        }
         return file
     }
 

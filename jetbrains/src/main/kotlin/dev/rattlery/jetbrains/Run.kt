@@ -15,7 +15,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.util.system.CpuArch
 import java.nio.file.Path
 
-private val place = Regex("""((?:[A-Za-z]:)?[^\s:()\[\]'"][^:()\[\]'"]*\.(?:rt|rti|antt|toml)):(\d+):(\d+)""")
+private val place = Regex("""((?:[A-Za-z]:)?[^\s:()\[\]'"<>]+\.(?:rt|rti|antt|toml)):(\d+):(\d+)""")
 
 // Makes file:line:column in the output of rtly clickable. A relative file is under the folder the command ran in.
 internal class Places(
@@ -25,15 +25,16 @@ internal class Places(
     override fun applyFilter(
         line: String,
         entireLength: Int,
-    ): Filter.Result? =
-        place.find(line)?.let { found ->
-            val (file, row, column) = found.destructured
-            LocalFileSystem.getInstance().findFileByNioFile(folder.resolve(file))?.let { target ->
-                val start = entireLength - line.length + found.range.first
-                val link = OpenFileHyperlinkInfo(project, target, row.toInt() - 1, column.toInt() - 1)
-                Filter.Result(start, start + found.value.length, link)
-            }
+    ): Filter.Result? {
+        val found = place.find(line)
+        val target = found?.let { LocalFileSystem.getInstance().findFileByNioFile(folder.resolve(it.groupValues[1])) }
+        return target?.let {
+            val (_, row, column) = found.destructured
+            val start = entireLength - line.length + found.range.first
+            val link = OpenFileHyperlinkInfo(project, it, row.toInt() - 1, column.toInt() - 1)
+            Filter.Result(start, start + found.value.length, link)
         }
+    }
 }
 
 internal fun arguments(

@@ -65,7 +65,7 @@ class ProjectChoices : PersistentStateComponent<Choices> {
     }
 
     companion object {
-        fun of(project: Project): Choices = project.service<ProjectChoices>().choices
+        fun forProject(project: Project): Choices = project.service<ProjectChoices>().choices
     }
 }
 
@@ -90,7 +90,7 @@ internal fun serverSettings(project: Project): JsonObject {
         }
     return JsonObject().apply {
         addProperty("offline", options.offline)
-        addProperty("language", if (ProjectChoices.of(project).useAll) "on" else options.codeSupport)
+        addProperty("language", if (ProjectChoices.forProject(project).useAll) "on" else options.codeSupport)
         add("check", check)
         addProperty("hints", options.hints)
         addProperty("lint", options.lint)

@@ -53,7 +53,9 @@ private const val CARET_MILLIS = 300
 
 private const val NAME = "Rattlery"
 
-private val viewIds = listOf("packages", "contracts", "promises", "goals", "publish")
+private const val GOALS = "goals"
+
+private val viewIds = listOf("packages", "contracts", "promises", GOALS, "publish")
 
 // A page of the server as text, so nothing in it is rendered, linked or fetched.
 internal fun showText(
@@ -116,11 +118,11 @@ internal class View(
     val id: String,
 ) : JPanel(BorderLayout()) {
     val root = DefaultMutableTreeNode()
-    val text: String
-        get() = note.text
     private val model = DefaultTreeModel(root)
     private val tree = Tree(model)
     private val note = JBTextArea()
+    val text: String
+        get() = note.text
 
     init {
         note.isEditable = false
@@ -218,7 +220,7 @@ internal class View(
         val file = editor?.let { FileDocumentManager.getInstance().getFile(it.document) }
         if (file != null && file.extension in sources) {
             ask.uri = uriOf(file)
-            if (id == "goals") {
+            if (id == GOALS) {
                 val caret = editor.caretModel.logicalPosition
                 ask.position = Position(caret.line, caret.column)
             }
@@ -315,17 +317,17 @@ internal fun redraw(
 internal fun showGoals(project: Project) {
     val window = ToolWindowManager.getInstance(project).getToolWindow(NAME) ?: return
     window.activate {
-        window.contentManager.contents.getOrNull(viewIds.indexOf("goals"))?.let {
+        window.contentManager.contents.getOrNull(viewIds.indexOf(GOALS))?.let {
             window.contentManager.setSelectedContent(it)
         }
-        redraw(project, "goals")
+        redraw(project, GOALS)
     }
 }
 
 internal fun pinGoals(project: Project) {
     val panels = project.service<Panels>()
     panels.pinned = !panels.pinned
-    redraw(project, "goals")
+    redraw(project, GOALS)
 }
 
 // Goals are those at the caret, so they are asked again when it moves.
@@ -341,7 +343,7 @@ private fun follow(
                 val ours = event.editor.project == project && file?.extension in sources
                 if (ours && !project.service<Panels>().pinned) {
                     alarm.cancelAllRequests()
-                    alarm.addRequest({ redraw(project, "goals") }, CARET_MILLIS)
+                    alarm.addRequest({ redraw(project, GOALS) }, CARET_MILLIS)
                 }
             }
         },

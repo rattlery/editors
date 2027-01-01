@@ -25,11 +25,19 @@ class ServerTest : StandinTestCase() {
         var shown = ""
         waitFor("the hover") {
             shown =
-                targets.joinToString {
-                    when (it) {
-                        is LSPDocumentationTarget -> (it.computeDocumentation() as? DocumentationData)?.html.orEmpty()
-                        is LSPPendingHoverDocumentationTarget -> it.html.orEmpty()
-                        else -> ""
+                targets.joinToString { target ->
+                    when (target) {
+                        is LSPDocumentationTarget -> {
+                            (target.computeDocumentation() as? DocumentationData)?.html.orEmpty()
+                        }
+
+                        is LSPPendingHoverDocumentationTarget -> {
+                            target.html.orEmpty()
+                        }
+
+                        else -> {
+                            ""
+                        }
                     }
                 }
             shown.isNotEmpty()
@@ -125,7 +133,7 @@ class ServerTest : StandinTestCase() {
         assertTrue(started, started.contains("\"stats\":true"))
     }
 
-    fun testNoProcessInAnUntrustedProject() {
+    fun testUntrustedStartsNothing() {
         trustCheck = { false }
         write("rtly.toml", "dependencies = []\n")
         fixture.openFileInEditor(write("lib.rt", SOURCE))

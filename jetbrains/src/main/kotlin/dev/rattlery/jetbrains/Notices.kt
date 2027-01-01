@@ -90,7 +90,7 @@ private fun consent(project: Project) {
 
 private fun tellOfOthers(project: Project) {
     val others = owners()
-    val choices = ProjectChoices.of(project)
+    val choices = ProjectChoices.forProject(project)
     val settled = Settings.options().codeSupport != AUTO || choices.useAll || choices.othersSaid
     if (others.isEmpty() || settled) {
         return

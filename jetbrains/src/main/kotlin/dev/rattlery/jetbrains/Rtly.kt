@@ -23,7 +23,7 @@ private fun installed(): Path? =
 internal fun candidates(): List<Path> {
     val chosen = Settings.options().path.trim()
     if (chosen.isNotEmpty()) {
-        return listOf(Path.of(chosen))
+        return listOf(Path.of(chosen)).filter { Files.isRegularFile(it) }
     }
     val onPath =
         EnvironmentUtil

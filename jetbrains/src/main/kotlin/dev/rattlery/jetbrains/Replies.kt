@@ -5,11 +5,9 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.text.StringUtil
-import java.awt.datatransfer.StringSelection
 
 internal fun confirmed(
     project: Project,
@@ -140,28 +138,4 @@ private fun answered(
         command.endsWith("ciPreview") -> ciPreview(project, map, args)
         else -> summary(map).takeIf { it.isNotBlank() }?.let { say(project, it) }
     }
-}
-
-internal fun openPage(
-    project: Project,
-    args: JsonElement?,
-) {
-    val ask =
-        ViewAsk().apply {
-            id = "page"
-            uri = args.text("uri")
-            node = args.text("node")
-        }
-    askView(project, ask).thenAccept { page ->
-        if (page != null) {
-            ApplicationManager.getApplication().invokeLater {
-                showText(project, page.title, page.markdown.orEmpty())
-            }
-        }
-    }
-}
-
-internal fun copy(args: JsonElement?) {
-    val goal = args?.takeIf { it.isJsonPrimitive }?.asString ?: return
-    CopyPasteManager.getInstance().setContents(StringSelection(goal))
 }

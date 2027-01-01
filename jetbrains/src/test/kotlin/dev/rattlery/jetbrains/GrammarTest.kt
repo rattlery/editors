@@ -2,6 +2,7 @@ package dev.rattlery.jetbrains
 
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.editor.ex.EditorEx
+import com.intellij.testFramework.EditorTestUtil
 
 class GrammarTest : StandinTestCase() {
     override fun setUp() {
@@ -9,7 +10,7 @@ class GrammarTest : StandinTestCase() {
         Settings.options().path = standin.resolve("absent").toString()
     }
 
-    fun testRattleAndAnttFilesAreColoured() {
+    fun testFilesAreColoured() {
         listOf("a.rt" to "pub fn zero() -> u32 { 0 } // end\n", "b.antt" to "-- note\ntheorem t : True := trivial\n")
             .forEach { (name, text) ->
                 fixture.configureByText(name, text)
@@ -27,7 +28,7 @@ class GrammarTest : StandinTestCase() {
     fun testCommentsBracketsAndFolding() {
         fixture.configureByText("a.rt", "fn a() <caret>")
         fixture.type("{")
-        fixture.checkResult("fn a() {}")
+        assertEquals("fn a() {}", fixture.editor.document.text)
         fixture.configureByText("b.rt", "<caret>fn b() {}\n")
         fixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
         assertTrue(
@@ -35,9 +36,16 @@ class GrammarTest : StandinTestCase() {
             fixture.editor.document.text
                 .startsWith("//"),
         )
-        fixture.configureByText("c.rt", "fn c() {\n    let x = 1;\n    x\n}\n")
-        com.intellij.testFramework.EditorTestUtil
-            .buildInitialFoldingsInBackground(fixture.editor)
+        fixture.configureByText(
+            "c.rt",
+            """
+            fn c() {
+                let x = 1;
+                x
+            }
+            """.trimIndent(),
+        )
+        EditorTestUtil.buildInitialFoldingsInBackground(fixture.editor)
         assertTrue(
             "no fold region",
             fixture.editor.foldingModel.allFoldRegions

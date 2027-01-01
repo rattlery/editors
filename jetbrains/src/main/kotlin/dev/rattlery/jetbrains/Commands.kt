@@ -3,9 +3,12 @@ package dev.rattlery.jetbrains
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.Project
 import com.redhat.devtools.lsp4ij.commands.LSPCommand
 import com.redhat.devtools.lsp4ij.commands.LSPCommandAction
+import java.awt.datatransfer.StringSelection
 import java.net.URI
 import java.nio.file.Path
 
@@ -87,4 +90,28 @@ internal fun act(
             }
         }
     }
+}
+
+internal fun openPage(
+    project: Project,
+    args: JsonElement?,
+) {
+    val ask =
+        ViewAsk().apply {
+            id = "page"
+            uri = args.text("uri")
+            node = args.text("node")
+        }
+    askView(project, ask).thenAccept { page ->
+        if (page != null) {
+            ApplicationManager.getApplication().invokeLater {
+                showText(project, page.title, page.markdown.orEmpty())
+            }
+        }
+    }
+}
+
+internal fun copy(args: JsonElement?) {
+    val goal = args?.takeIf { it.isJsonPrimitive }?.asString ?: return
+    CopyPasteManager.getInstance().setContents(StringSelection(goal))
 }
