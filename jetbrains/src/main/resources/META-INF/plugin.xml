@@ -13,6 +13,7 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
     <depends>org.jetbrains.plugins.textmate</depends>
+    <depends optional="true" config-file="rattlery-sh.xml">com.intellij.sh</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <textmate.bundleProvider implementation="dev.rattlery.jetbrains.Grammar"/>
@@ -22,7 +23,6 @@
         <notificationGroup id="Rattlery" displayType="STICKY_BALLOON"/>
         <toolWindow id="Rattlery" anchor="right" icon="AllIcons.Nodes.PpLib"
                     factoryClass="dev.rattlery.jetbrains.Views"/>
-        <consoleFilterProvider implementation="dev.rattlery.jetbrains.Places"/>
     </extensions>
 
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">

@@ -3,6 +3,7 @@ package dev.rattlery.jetbrains
 import com.google.gson.JsonObject
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -211,17 +212,30 @@ class RealTest : UsefulTestCase() {
         report("warnings", warned.toString())
     }
 
+    private fun rowsOf(view: View): List<String> =
+        view.root
+            .preorderEnumeration()
+            .toList()
+            .mapNotNull { nodeOf(it as DefaultMutableTreeNode) }
+            .map { "${it.label} | ${it.detail.orEmpty()}" }
+
     private fun checkViews() {
         listOf("packages", "contracts", "promises", "goals", "publish").forEach { id ->
+            // As the tool window holds it, so the view is redrawn when rtly says it changed.
             val view = View(fixture.project, id)
+            fixture.project
+                .service<Panels>()
+                .views
+                .add(view)
             view.refresh()
-            waitFor("the $id view") { view.root.childCount > 0 || view.text.isNotEmpty() }
-            val rows =
-                view.root
-                    .preorderEnumeration()
-                    .toList()
-                    .mapNotNull { nodeOf(it as DefaultMutableTreeNode) }
-                    .map { "${it.label} | ${it.detail.orEmpty()}" }
+            waitFor("the $id view") {
+                if (id == "packages") {
+                    rowsOf(view).any { "github.com/rattlery/hex" in it }
+                } else {
+                    view.root.childCount > 0 || view.text.isNotEmpty()
+                }
+            }
+            val rows = rowsOf(view)
             report("view $id", "${view.text} $rows")
             if (id == "packages") {
                 assertTrue(rows.toString(), rows.any { "github.com/rattlery/hex" in it && "0.3.4" in it })

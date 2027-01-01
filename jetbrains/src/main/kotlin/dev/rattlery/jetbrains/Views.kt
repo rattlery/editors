@@ -35,6 +35,8 @@ import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.content.ContentFactory
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.Alarm
+import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import org.eclipse.lsp4j.Position
 import java.awt.BorderLayout
 import java.awt.Component
@@ -50,6 +52,8 @@ import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 
 private const val CARET_MILLIS = 300
+
+private const val NOTE_GAP = 8
 
 private const val NAME = "Rattlery"
 
@@ -130,6 +134,9 @@ internal class View(
         note.isEditable = false
         note.lineWrap = true
         note.wrapStyleWord = true
+        note.font = UIUtil.getLabelFont()
+        note.background = UIUtil.getPanelBackground()
+        note.border = JBUI.Borders.empty(NOTE_GAP)
         tree.isRootVisible = false
         tree.showsRootHandles = true
         tree.cellRenderer = Cells()
@@ -278,6 +285,7 @@ internal class View(
     ) {
         note.text = text
         note.isVisible = text.isNotEmpty()
+        tree.emptyText.text = if (text.isEmpty()) "Nothing to show" else ""
         root.removeAllChildren()
         nodes.forEach { root.add(Row(it)) }
         model.reload()

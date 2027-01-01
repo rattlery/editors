@@ -4,6 +4,7 @@ import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.DEFAULT_COMMENT_WIDTH
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindIntText
 import com.intellij.ui.dsl.builder.bindItem
@@ -32,12 +33,15 @@ class SettingsPage : BoundConfigurable("Rattlery") {
             textField()
                 .bindText(options::path)
                 .align(AlignX.FILL)
-                .comment("Empty: the rtly on PATH, or where its installer puts it.")
+                .comment("Empty: the rtly on PATH, or where its installer puts it.", DEFAULT_COMMENT_WIDTH)
         }
         row("Who reads and runs Rattle code:") {
             comboBox(listOf(AUTO, "on", "off"))
                 .bindItem(options::codeSupport.toNullableProperty(AUTO))
-                .comment("auto: leave it to another Rattle plugin when one is on. on: Rattlery. off: not Rattlery.")
+                .comment(
+                    "auto: leave it to another Rattle plugin when one is on. on: Rattlery. off: not Rattlery.",
+                    DEFAULT_COMMENT_WIDTH,
+                )
         }
     }
 

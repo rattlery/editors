@@ -25,6 +25,17 @@ class GrammarTest : StandinTestCase() {
             }
     }
 
+    fun testNoScriptRunOnLineOne() {
+        val offered =
+            listOf("a.rt", "b.txt").map { name ->
+                fixture.configureByText(name, "#![dialect(Rust)]\n")
+                fixture.doHighlighting()
+                fixture.findAllGutters().size
+            }
+        assertEquals(offered.toString(), 0, offered[0])
+        assertTrue("the control has no run mark: $offered", offered[1] > 0)
+    }
+
     fun testCommentsBracketsAndFolding() {
         // With nothing after the caret, the platform's TextMate handler does not see a bracket that is already there.
         fixture.configureByText("a.rt", "fn a() <caret>\n")

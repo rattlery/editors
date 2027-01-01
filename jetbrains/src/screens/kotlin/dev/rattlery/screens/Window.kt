@@ -18,9 +18,13 @@ import javax.swing.SwingUtilities
 
 private const val SETTLE_MILLIS = 2_000L
 
-internal fun <T> onScreen(work: () -> T): T {
+// Looking must work while a dialog is open. Changing the model is only allowed with the state of no dialog.
+internal fun <T> onScreen(
+    state: ModalityState = ModalityState.any(),
+    work: () -> T,
+): T {
     var result: Result<T>? = null
-    ApplicationManager.getApplication().invokeAndWait({ result = runCatching(work) }, ModalityState.any())
+    ApplicationManager.getApplication().invokeAndWait({ result = runCatching(work) }, state)
     return checkNotNull(result).getOrThrow()
 }
 

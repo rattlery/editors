@@ -77,8 +77,8 @@ private fun choose(
 
 private fun consent(project: Project) {
     notification(
-        "May rtly tell the Rattlery registry that its requests come from a JetBrains IDE, " +
-            "with the IDE and plugin versions? Nothing is sent about it unless you say yes.",
+        "May rtly tell the Rattlery registry that requests come from a JetBrains IDE, " +
+            "with IDE and plugin versions? Only if you say yes.",
     ).action("Yes") { choose(project, YES) }
         .action("No") { choose(project, NO) }
         .notify(project)

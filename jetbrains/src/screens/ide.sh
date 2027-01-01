@@ -40,3 +40,8 @@ if [ "$status" -ne 0 ] || [ -f "$RUNNER_TEMP/shots/failed.txt" ]; then
     cat "$RUNNER_TEMP/shots/failed.txt" || true
     exit 1
 fi
+# An error of the plugin in the log is a fault even when every picture came out.
+if grep -q "Plugin to blame: Rattlery version" "$state/log/idea.log"; then
+    grep -B2 -A20 "SEVERE" "$state/log/idea.log" | head -n 80
+    exit 1
+fi

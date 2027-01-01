@@ -3,6 +3,7 @@ package dev.rattlery.screens
 import com.intellij.ide.impl.ProjectUtil
 import com.intellij.ide.ui.LafManager
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
@@ -45,7 +46,7 @@ internal class Tour(
         }
 
     private fun open(name: String): Editor =
-        onScreen {
+        onScreen(ModalityState.nonModal()) {
             val path = Path.of(checkNotNull(project.basePath), name)
             val file = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path))
             checkNotNull(FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, file), true))
