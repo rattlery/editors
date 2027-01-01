@@ -20,6 +20,7 @@
         <lang.foldingBuilder language="textmate" implementationClass="dev.rattlery.jetbrains.Folding"/>
         <applicationConfigurable parentId="tools" id="dev.rattlery.jetbrains.settings" displayName="Rattlery"
                                  instance="dev.rattlery.jetbrains.SettingsPage"/>
+        <fileIconProvider implementation="dev.rattlery.jetbrains.Icons"/>
         <notificationGroup id="Rattlery" displayType="STICKY_BALLOON"/>
         <typedHandler implementation="dev.rattlery.jetbrains.Closing" order="first"/>
         <toolWindow id="Rattlery" anchor="right" icon="AllIcons.Nodes.PpLib"

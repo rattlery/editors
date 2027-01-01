@@ -4,11 +4,13 @@ import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.COLUMNS_TINY
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindIntText
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
+import com.intellij.ui.dsl.builder.columns
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.toNullableProperty
 
@@ -33,6 +35,8 @@ class SettingsPage : BoundConfigurable("Rattlery") {
     private fun Panel.program() {
         row("rtly program:") {
             textField()
+                .columns(COLUMNS_TINY)
+                .resizableColumn()
                 .bindText(options::path)
                 .align(AlignX.FILL)
                 .comment("Empty: the rtly on PATH, or where its installer puts it.", COMMENT_WIDTH)
@@ -58,7 +62,11 @@ class SettingsPage : BoundConfigurable("Rattlery") {
             intTextField(0..Int.MAX_VALUE).bindIntText(options::checkThreads)
         }
         row("Extra check arguments, one per line:") {
-            textArea().bindText(options::checkArguments).align(AlignX.FILL)
+            textArea()
+                .columns(COLUMNS_TINY)
+                .resizableColumn()
+                .bindText(options::checkArguments)
+                .align(AlignX.FILL)
         }
         row { checkBox("Show parameter names and other hints").bindSelected(options::hints) }
         row { checkBox("Warn about weak contracts, unsafe code and open proofs").bindSelected(options::lint) }

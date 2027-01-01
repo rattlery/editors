@@ -44,6 +44,14 @@ class GrammarTest : StandinTestCase() {
         }
     }
 
+    fun testRattleFilesCarryOurIcon() {
+        val drawn =
+            listOf("c.rt", "d.antt", "e.txt").map { name ->
+                Icons().getIcon(fixture.addFileToProject(name, "").virtualFile, 0, project) != null
+            }
+        assertEquals(listOf(true, true, false), drawn)
+    }
+
     fun testCommentsBracketsAndFolding() {
         fixture.configureByText("b.rt", "<caret>fn b() {}\n")
         fixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
