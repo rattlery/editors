@@ -3,6 +3,7 @@ module github.com/rattlery/editors
 go 1.27.5
 
 require (
+	github.com/google/licensecheck v0.3.1
 	github.com/rattlery/core v0.0.0-20261229012420-77a301419214
 	golang.org/x/mod v0.44.0
 )
