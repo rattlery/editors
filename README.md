@@ -30,6 +30,10 @@ A build from a clone carries no `rtly`: put [rtly](https://github.com/rattlery/r
 Zed extension in [`zed/`](zed/README.md) needs the same, and so does the plugin for JetBrains IDEs in
 [`jetbrains/`](jetbrains/README.md).
 
+From a clone, Neovim 0.11.2 or newer takes [`nvim/`](nvim/doc/rattlery.txt) on its `runtimepath`, and
+`:Rattlery grammar` builds the colours. Vim takes [`vim/`](vim/doc/rattlery.txt), whose help file has the settings for
+vim-lsp and coc.nvim.
+
 [Docs](https://rattlery.dev) · [rtly](https://github.com/rattlery/rtly) · [Security](.github/SECURITY.md) ·
 [Grammar notice](grammar/NOTICE)
 

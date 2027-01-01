@@ -333,9 +333,16 @@ func (s *server) take(got *message) {
 			return
 		}
 	case "$/cancelRequest":
-		send(s.out, map[string]any{versionField: rpcVersion, "id": s.held, "error": map[string]any{
-			codeField: cancelled, messageField: "cancelled",
-		}})
+		if s.held != nil {
+			send(
+				s.out,
+				map[string]any{versionField: rpcVersion, "id": s.held, "error": map[string]any{
+					codeField: cancelled, messageField: "cancelled",
+				}},
+			)
+
+			s.held = nil
+		}
 	default:
 	}
 
