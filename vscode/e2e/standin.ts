@@ -27,12 +27,18 @@ export const bundle = (bin: string, shape: Readonly<Record<string, unknown>>): v
   writeFileSync(path.join(bin, 'standin.json'), JSON.stringify({ exit: 1, ...shape }));
 };
 
-// A copy of the built extension with the stand-in as its bundled rtly.
-export const withStandin = (): string => {
+// A copy of the built extension, which still lacks its bundled rtly.
+export const unbundled = (): string => {
   const dir = temporary('extension');
   for (const part of ['package.json', 'dist', 'grammar', 'media']) {
     cpSync(path.join(root, part), path.join(dir, part), { recursive: true });
   }
+  return dir;
+};
+
+// With the stand-in as its bundled rtly.
+export const withStandin = (): string => {
+  const dir = unbundled();
   const bin = path.join(dir, 'bin');
   bundle(bin, { log: path.join(bin, 'log') });
   return dir;

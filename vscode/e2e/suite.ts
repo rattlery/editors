@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 import { commands } from './commands';
 import { goals } from './goals';
 import { language } from './language';
+import { real } from './real';
 import { started } from './standin';
 import { views } from './views';
 import { activate, extensionDir, open, sent, serving } from './wait';
@@ -18,6 +19,7 @@ const scenarios: Readonly<Record<string, (folder: vscode.WorkspaceFolder) => Pro
     await goals();
     await commands(folder);
   },
+  real,
   packaged: async (folder) => {
     await open(folder, 'src/lib.rt');
     await serving();

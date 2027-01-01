@@ -7,7 +7,7 @@ import { bundle, neighbour, temporary } from './standin';
 
 const root = path.resolve(__dirname, '..', '..');
 
-const bundled = (bin: string, rtly: string): void => {
+export const bundled = (bin: string, rtly: string): void => {
   mkdirSync(bin);
   cpSync(rtly, path.join(bin, 'rtly'));
   const said = execFileSync(rtly, ['version'], { encoding: 'utf8' });
