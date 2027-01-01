@@ -89,7 +89,7 @@ jobs:
         shell: bash
         run: |
           mkdir unpacked
-          unzip -q dist/rattlery-"$TARGET"-*.vsix -d unpacked
+          7z x -bso0 -ounpacked dist/rattlery-"$TARGET"-*.vsix
           chmod +x unpacked/extension/bin/rtly* || true
         env:
           TARGET: ${{ matrix.target }}
