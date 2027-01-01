@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { showOutdated, whyHere } from './reading';
 import { checkFunctionCommand, settingsSection } from './contract';
 import { showMenu } from './menu';
 import { Packages, projectFolder } from './packages';
@@ -116,6 +117,8 @@ const commandsFor = ({
   output,
 }: Parts): Readonly<Record<string, Command>> => ({
   ...packageCommands(packages),
+  whyHere: async () => whyHere(running),
+  showOutdated: async () => showOutdated(running),
   showMenu: async () => showMenu(running),
   checkProofs: async () => checkProofs(running),
   checkFunction: async () => checkFunction(running),
