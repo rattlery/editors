@@ -1,0 +1,4 @@
+parser/
+queries/*/highlights.scm
+queries/*/injections.scm
+doc/tags
