@@ -72,3 +72,40 @@ jobs:
         run: |
           NVIM="$RUNNER_TEMP/nvim/bin/nvim" RTLY="$RUNNER_TEMP/rtly/rtly" SEEDS="$GITHUB_WORKSPACE/.seeds" \
             bash nvim/test/all.sh
+
+  vim:
+    name: Vim
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rattlery/seeds
+          ref: f1888b22d69e3ee6422087bc377ffdbe6832afd1
+          path: .seeds
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: prabirshrestha/vim-lsp
+          ref: faded7c4f3715556864db4d52c95696eaa88d07f
+          path: .vim-lsp
+          persist-credentials: false
+      - name: Get rtly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/rtly"
+          gh release download "$(cat rtly.version)" --repo rattlery/rtly \
+            --pattern rtly_linux_amd64.tar.gz --dir "$RUNNER_TEMP/rtly"
+          gh attestation verify "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" --repo rattlery/rtly
+          tar -xzf "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" -C "$RUNNER_TEMP/rtly" rtly
+      - name: Test
+        run: |
+          command -v vim >/dev/null || { sudo apt-get update && sudo apt-get install -y vim; }
+          PATH="$RUNNER_TEMP/rtly:$PATH" REPO="$GITHUB_WORKSPACE" SEEDS="$GITHUB_WORKSPACE/.seeds" \
+            VIMLSP="$GITHUB_WORKSPACE/.vim-lsp" timeout 300 vim -Nu NONE -i NONE -es -S vim/test/run.vim
