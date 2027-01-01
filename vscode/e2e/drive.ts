@@ -49,6 +49,15 @@ export const views = async (page: Page, open: readonly string[]): Promise<void> 
   await settle();
 };
 
+export type Point = readonly [across: number, down: number];
+
+export const drag = async (page: Page, from: Point, to: Point): Promise<void> => {
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to);
+  await page.mouse.up();
+};
+
 // Drags the sidebar's edge, so that a row shows to its end.
 export const widen = async (page: Page, to: number): Promise<void> => {
   const box = await page.locator('.part.sidebar').boundingBox();
@@ -56,10 +65,7 @@ export const widen = async (page: Page, to: number): Promise<void> => {
     return;
   }
   const middle = box.y + box.height / 2;
-  await page.mouse.move(box.x + box.width + 1, middle);
-  await page.mouse.down();
-  await page.mouse.move(to, middle);
-  await page.mouse.up();
+  await drag(page, [box.x + box.width + 1, middle], [to, middle]);
   await page.mouse.move(0, 0);
   await settle();
 };

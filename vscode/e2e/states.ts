@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core';
-import { command, press, settle, source, type, views, widen } from './drive';
+import { command, drag, press, settle, source, type, views, widen } from './drive';
 
 export type Shot = (page: Page) => Promise<void>;
 
@@ -158,14 +158,33 @@ const readHover = async (page: Page, tries = 10): Promise<void> => {
   }
 };
 
+// A hover stops at a quarter of the editor's height until its edge is dragged.
+const wholeHover = async (page: Page): Promise<void> => {
+  const hover = page.locator('.monaco-resizable-hover').first();
+  const box = await hover.boundingBox();
+  const hidden = await hover
+    .locator('.monaco-hover-content')
+    .first()
+    .evaluate((content) => content.scrollHeight - content.clientHeight);
+  if (box === null || hidden <= 0) {
+    return;
+  }
+  const middle = box.x + box.width / 2;
+  await drag(page, [middle, box.y], [middle, box.y - hidden - 10]);
+  await settle();
+};
+
 export const real = (at: string): Window => ({
   ...store,
   folder: 'colours',
   at,
   shots: {
     realHover: async (page: Page): Promise<void> => {
+      await page.setViewportSize({ width: 1500, height: 1100 });
+      await press(page, 'Control+b');
       await source(page, '29:8');
       await readHover(page);
+      await wholeHover(page);
     },
     realGoals: async (page: Page): Promise<void> => {
       await source(page);
@@ -178,6 +197,7 @@ export const real = (at: string): Window => ({
       await checkedOnSave(page);
     },
     realPackage: async (page: Page): Promise<void> => {
+      await page.setViewportSize({ width: 1900, height: 900 });
       await source(page, '29:8');
       await packagePage(page);
       // The page waits for the hub.
