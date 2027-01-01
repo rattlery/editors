@@ -1,0 +1,67 @@
+name: jetbrains
+
+on:
+  pull_request:
+    paths:
+      - jetbrains/**
+      - grammar/**
+      - tests/**
+      - .github/workflows/jetbrains.yml
+  push:
+    branches: [main, feat/jetbrains]
+    paths:
+      - jetbrains/**
+      - grammar/**
+      - tests/**
+      - .github/workflows/jetbrains.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: jetbrains-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin:
+    name: plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: 9.9.4
+      - name: Build the stand-in rtly
+        run: go build -o jetbrains/build/standin/rtly ./tests/standin
+      - name: Lint
+        working-directory: jetbrains
+        run: gradle ktlintCheck detektMain detektTest --continue
+      - name: Test
+        if: ${{ !cancelled() }}
+        working-directory: jetbrains
+        run: gradle test
+      - name: Verify against the oldest and newest IDE
+        if: ${{ !cancelled() }}
+        working-directory: jetbrains
+        run: gradle buildPlugin verifyPlugin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: rattlery-jetbrains
+          path: |
+            jetbrains/build/distributions/*.zip
+            jetbrains/build/reports
+          if-no-files-found: ignore

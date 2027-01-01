@@ -27,7 +27,8 @@ code --install-extension rattlery-0.1.0.vsix
 ```
 
 A build from a clone carries no `rtly`: put [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH. The
-Zed extension in [`zed/`](zed/README.md) needs the same.
+Zed extension in [`zed/`](zed/README.md) needs the same, and so does the plugin for JetBrains IDEs in
+[`jetbrains/`](jetbrains/README.md).
 
 [Docs](https://rattlery.dev) · [rtly](https://github.com/rattlery/rtly) · [Security](.github/SECURITY.md) ·
 [Grammar notice](grammar/NOTICE)

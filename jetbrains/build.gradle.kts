@@ -1,0 +1,104 @@
+import org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+
+plugins {
+    kotlin("jvm") version "2.5.0"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
+    // Only pre-releases of detekt read the metadata of current Kotlin.
+    id("dev.detekt") version "2.0.0-alpha.8"
+}
+
+repositories {
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
+
+val ktlint: Configuration by configurations.creating
+
+dependencies {
+    intellijPlatform {
+        // The oldest supported IDE, which has no installer to download.
+        create("IC", "2025.3") {
+            useInstaller = false
+        }
+        bundledPlugin("org.jetbrains.plugins.textmate")
+        plugin("com.redhat.devtools.lsp4ij:0.31.2")
+        pluginVerifier()
+        testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
+    }
+    testImplementation("junit:junit:4.13.2")
+    // The test framework of the platform needs it and does not bring it.
+    testImplementation("org.opentest4j:opentest4j:1.3.0")
+    ktlint("io.github.ktlint.core:ktlint-cli:2.0.0") {
+        attributes {
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        // The standard library of the oldest supported IDE.
+        apiVersion = KotlinVersion.KOTLIN_2_2
+        allWarningsAsErrors = true
+        extraWarnings = true
+    }
+}
+
+detekt {
+    allRules = true
+    buildUponDefaultConfig = true
+    config.setFrom("detekt.yml")
+}
+
+intellijPlatform {
+    pluginConfiguration {
+        version = providers.gradleProperty("pluginVersion")
+        ideaVersion {
+            sinceBuild = "253"
+            untilBuild = provider { null }
+        }
+    }
+    pluginVerification {
+        ides {
+            create("IC", "2025.3") {
+                useInstaller = false
+            }
+            create("IU", "2026.3.2")
+        }
+    }
+}
+
+tasks {
+    withType<PrepareSandboxTask>().configureEach {
+        from("src/main/textmate") {
+            into("rattlery/textmate")
+        }
+        from("../grammar") {
+            into("rattlery/textmate/grammar")
+        }
+    }
+
+    test {
+        systemProperty("rattlery.standin", layout.projectDirectory.dir("build/standin").asFile.path)
+        systemProperty("rattlery.tests", layout.projectDirectory.dir("../tests").asFile.path)
+        testLogging {
+            events("passed", "skipped", "failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
+
+    val ktlintCheck by registering(JavaExec::class) {
+        group = "verification"
+        classpath = ktlint
+        mainClass = "com.pinterest.ktlint.Main"
+        args("src/**/*.kt", "*.kts")
+    }
+
+    check {
+        dependsOn(ktlintCheck, "detektMain", "detektTest")
+    }
+}

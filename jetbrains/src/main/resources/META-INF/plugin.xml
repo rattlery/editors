@@ -1,0 +1,47 @@
+<idea-plugin>
+    <id>dev.rattlery.jetbrains</id>
+    <name>Rattlery</name>
+    <vendor url="https://rattlery.dev">Rattlery</vendor>
+    <description><![CDATA[
+        <p>Rattle packages and proofs in your IDE, from Rattlery.</p>
+        <p>Colours, navigation and warnings for .rt and .antt files, help in rtly.toml, a tool window for packages,
+        contracts, promises, goals and publishing, and Run and Test lines. Built on <code>rtly lsp</code>.
+        Needs <a href="https://rattlery.dev/getting-started">rtly</a>.</p>
+        <p>Unofficial: not made by Anthropic or the Rattle Foundation.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.redhat.devtools.lsp4ij</depends>
+    <depends>org.jetbrains.plugins.textmate</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <textmate.bundleProvider implementation="dev.rattlery.jetbrains.Grammar"/>
+        <applicationConfigurable parentId="tools" id="dev.rattlery.jetbrains.settings" displayName="Rattlery"
+                                 instance="dev.rattlery.jetbrains.SettingsPage"/>
+        <notificationGroup id="Rattlery" displayType="STICKY_BALLOON"/>
+        <toolWindow id="Rattlery" anchor="right" icon="AllIcons.Nodes.PpLib"
+                    factoryClass="dev.rattlery.jetbrains.Views"/>
+        <consoleFilterProvider implementation="dev.rattlery.jetbrains.Places"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server id="rtly" name="Rattlery" factoryClass="dev.rattlery.jetbrains.ServerFactory">
+            <description><![CDATA[rtly lsp: Rattle code, rtly.toml and packages.]]></description>
+        </server>
+        <fileNamePatternMapping patterns="*.rt;*.rti" serverId="rtly" languageId="rattle"/>
+        <fileNamePatternMapping patterns="*.antt" serverId="rtly" languageId="antt"/>
+        <fileNamePatternMapping patterns="rtly.toml;rtly.lock" serverId="rtly" languageId="toml"/>
+    </extensions>
+
+    <projectListeners>
+        <listener class="dev.rattlery.jetbrains.Greeting"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="rattlery.run" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.build" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.runTests" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.showGoals" class="dev.rattlery.jetbrains.LensAction"/>
+    </actions>
+</idea-plugin>

@@ -11,3 +11,7 @@ vscode/.vscode-test/
 /zed/target/
 /zed/grammars/
 *.wasm
+jetbrains/build/
+jetbrains/.gradle/
+jetbrains/.intellijPlatform/
+jetbrains/.kotlin/
