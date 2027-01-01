@@ -513,6 +513,7 @@ func capabilities(commands []string) map[string]any {
 		"textDocument/documentSymbol": "documentSymbolProvider",
 		"textDocument/foldingRange":   "foldingRangeProvider",
 		"textDocument/codeLens":       "codeLensProvider",
+		"textDocument/formatting":     "documentFormattingProvider",
 	} {
 		if _, found := data(recorded(method), ""); found {
 			offered[provider] = map[string]any{}

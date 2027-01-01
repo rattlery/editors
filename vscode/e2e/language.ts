@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as vscode from 'vscode';
-import { until } from './wait';
+import { sent, until } from './wait';
 
 const at = (document: vscode.TextDocument, text: string): vscode.Position =>
   document.positionAt(document.getText().indexOf(text));
@@ -61,6 +61,20 @@ const hints = async (document: vscode.TextDocument): Promise<void> => {
   assert.ok(found.some((hint) => hint.label === 'limit:'));
 };
 
+// The client formats through the server, which alone knows how.
+const format = async (document: vscode.TextDocument): Promise<void> => {
+  const edits = await provided<vscode.TextEdit[]>(
+    'vscode.executeFormatDocumentProvider',
+    document.uri,
+    { tabSize: 2, insertSpaces: true },
+  );
+  assert.deepEqual(
+    edits.map((one) => one.newText),
+    ['// formatted\n'],
+  );
+  await sent('textDocument/formatting');
+};
+
 export const language = async (document: vscode.TextDocument): Promise<void> => {
   assert.equal(document.languageId, 'rattle');
   await until('the diagnostics', () => vscode.languages.getDiagnostics(document.uri).length === 2);
@@ -69,4 +83,5 @@ export const language = async (document: vscode.TextDocument): Promise<void> => 
   await outline(document);
   await lenses(document);
   await hints(document);
+  await format(document);
 };
