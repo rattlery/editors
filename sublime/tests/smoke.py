@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import time
 import traceback
 from functools import partial
@@ -52,7 +53,7 @@ def hover(session, view, point, answers):
     if "join_nibbles" in str(answers):
         return True
     asked = text_document_position_params(view, point)
-    session.send_request_async(Request("textDocument/hover", asked), answers.append)
+    session.send_request(Request("textDocument/hover", asked), answers.append)
     return False
 
 
@@ -103,7 +104,8 @@ def run():
     wait(lambda: row_of(window.active_view()) == 12, "the error jumps to its line")
 
     asked = {"folder": filename_to_uri(project), "target": "//src:none"}
-    session.execute_command({"command": "rattlery.runTests", "arguments": [asked]})
+    lens = {"command": "rattlery.runTests", "arguments": [asked]}
+    sublime.set_timeout_async(partial(session.execute_command, lens))
 
     def output():
         shown = window.find_output_panel("exec")
@@ -124,4 +126,5 @@ def main():
 
 def plugin_loaded():
     note("loaded")
-    sublime.set_timeout_async(main, 5000)
+    # Answers of the server arrive on Sublime's worker thread, which a waiting test must not hold.
+    threading.Timer(5, main).start()
