@@ -37,6 +37,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Build the stand-in rtly
+        run: go build -o jetbrains/build/standin/rtly ./tests/standin
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -44,8 +46,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: 9.9.4
-      - name: Build the stand-in rtly
-        run: go build -o jetbrains/build/standin/rtly ./tests/standin
       - name: Lint
         working-directory: jetbrains
         run: gradle ktlintCheck detektMain detektTest --continue

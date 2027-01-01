@@ -15,7 +15,7 @@ repositories {
     }
 }
 
-val ktlint: Configuration by configurations.creating
+val ktlint = configurations.create("ktlint")
 
 dependencies {
     intellijPlatform {
@@ -43,6 +43,8 @@ kotlin {
     compilerOptions {
         // The standard library of the oldest supported IDE.
         apiVersion = KotlinVersion.KOTLIN_2_2
+        // Kotlin calls that API version deprecated, and the oldest IDE offers no newer one.
+        freeCompilerArgs.add("-Xsuppress-version-warnings")
         allWarningsAsErrors = true
         extraWarnings = true
     }
@@ -91,7 +93,7 @@ tasks {
         }
     }
 
-    val ktlintCheck by registering(JavaExec::class) {
+    val ktlintCheck = register<JavaExec>("ktlintCheck") {
         group = "verification"
         classpath = ktlint
         mainClass = "com.pinterest.ktlint.Main"
