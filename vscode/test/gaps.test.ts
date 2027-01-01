@@ -148,6 +148,26 @@ test('a parameter named as a command link asks in plain text', async () => {
   await click();
 });
 
+test('a refusal that no value mends is said once, and the boxes stay away', async () => {
+  const from = fake.asked.length;
+  fake.answers = ['closed', 'None', 'never asked'];
+  await tryInputs();
+  assert.deepEqual(
+    fake.asked.slice(from + 2).map(([said]) => said),
+    ['the file is not open'],
+  );
+  fake.answers = [];
+});
+
+test('a closed later box keeps what was typed for the next time', async () => {
+  fake.answers = ['41', undefined];
+  await tryInputs();
+  const from = fake.asked.length;
+  fake.answers = [undefined];
+  await tryInputs();
+  assert.equal(boxes(from)[0]?.value, '41');
+});
+
 test('a closed box asks the server nothing', async () => {
   const count = sent().length;
   fake.answers = ['1', undefined];

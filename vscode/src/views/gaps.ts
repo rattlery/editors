@@ -14,11 +14,11 @@ import { said } from './tree';
 
 export const contractCommand = 'rattlery.openContract';
 
-// A value the server cannot read comes back as invalid params.
-const invalidParams = -32_602;
+// The server answers "request failed" for a value it cannot read. No other refusal is mended by one.
+const requestFailed = -32_803;
 
 const isRefused = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === invalidParams;
+  typeof error === 'object' && error !== null && 'code' in error && error.code === requestFailed;
 
 const isParameter = (value: unknown): value is Parameter =>
   typeof value === 'object' &&
@@ -40,15 +40,20 @@ const htmlOf = async ({ title, markdown = '' }: ContractPage): Promise<string> =
 const offerTry = async (offered: boolean): Promise<unknown> =>
   vscode.commands.executeCommand('setContext', 'rattlery.canTryInputs', offered);
 
-// One box per parameter, filled with what was typed before. Nothing when one is closed.
+interface Answers {
+  readonly typed: readonly string[];
+  readonly closed: boolean;
+}
+
+// One box per parameter, filled with what was typed before. A closed box keeps the rest as it was.
 const askInputs = async (
   params: readonly Parameter[],
   typed: readonly string[],
   sentence: string | undefined,
-): Promise<string[] | undefined> => {
+): Promise<Answers> => {
   const [first, ...rest] = params;
   if (first === undefined) {
-    return [];
+    return { typed: [], closed: false };
   }
   const value = await vscode.window.showInputBox({
     title: 'Try inputs',
@@ -57,10 +62,10 @@ const askInputs = async (
     ignoreFocusOut: true,
   });
   if (value === undefined) {
-    return undefined;
+    return { typed, closed: true };
   }
   const others = await askInputs(rest, typed.slice(1), sentence);
-  return others && [value, ...others];
+  return { ...others, typed: [value, ...others.typed] };
 };
 
 interface Shown {
@@ -109,11 +114,11 @@ export class Contracts implements vscode.Disposable {
     params: readonly Parameter[],
     sentence?: string,
   ): Promise<void> {
-    const inputs = await askInputs(params, this.typed, sentence);
-    if (inputs === undefined) {
+    const { typed: inputs, closed } = await askInputs(params, this.typed, sentence);
+    this.typed = inputs;
+    if (closed) {
       return;
     }
-    this.typed = inputs;
     try {
       await this.draw(tryContractCommand, args, inputs);
     } catch (error) {

@@ -485,9 +485,17 @@ func send(out io.Writer, content map[string]any) {
 
 func response(got *message, conf config, root string) map[string]any {
 	reply := map[string]any{versionField: rpcVersion, "id": got.ID}
-	if strings.Contains(string(got.Params), `"refused"`) {
+	sent := string(got.Params)
+
+	switch {
+	case strings.Contains(sent, `"rattlery.server.tryContract"`) && strings.Contains(sent, `"refused"`):
+		// A value that cannot be read, which another value mends.
+		reply["error"] = map[string]any{codeField: -32803, messageField: "nothing was run: refused"}
+	case strings.Contains(sent, `"refused"`):
 		reply["error"] = map[string]any{codeField: -32602, messageField: "nothing was run: refused"}
-	} else {
+	case strings.Contains(sent, `"closed"`):
+		reply["error"] = map[string]any{codeField: -32602, messageField: "the file is not open"}
+	default:
 		reply["result"] = answer(got.Method, got.Params, conf, root)
 	}
 
