@@ -1,0 +1,23 @@
+{
+  "title": "Record",
+  "nodes": [
+    {
+      "id": "suggest:0",
+      "label": "lemma add_grows",
+      "detail": "fits an open goal",
+      "open": {
+        "uri": "file:///made/src/lib.rt",
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -70,6 +70,8 @@ export const fake = {
   typedText: new Emitter<{ document: { uri: Uri }; contentChanges: unknown[] }>(),
   changed: new Emitter<Uri>(),
   telemetry: new Emitter<boolean>(),
+  progress: [] as unknown[],
+  cancel: new Emitter<undefined>(),
   configured: new Emitter<{ affectsConfiguration: (key: string) => boolean }>(),
 };
 
@@ -171,8 +173,18 @@ export const window = {
   showInformationMessage: ask,
   showWarningMessage: ask,
   showErrorMessage: ask,
-  withProgress: (_options: unknown, run: (progress: unknown, token: unknown) => unknown) =>
-    run(undefined, { isCancellationRequested: false, onCancellationRequested: never }),
+  withProgress: async (options: unknown, run: (progress: unknown, token: unknown) => unknown) => {
+    fake.progress.push(options);
+    const token = { isCancellationRequested: false, onCancellationRequested: fake.cancel.event };
+    const subscription = fake.cancel.event(() => {
+      token.isCancellationRequested = true;
+    });
+    try {
+      return await run(undefined, token);
+    } finally {
+      subscription.dispose();
+    }
+  },
 };
 
 export const commands = {

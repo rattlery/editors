@@ -1,7 +1,16 @@
 import * as vscode from 'vscode';
 import { sent, until } from './wait';
 
-const ids = ['project', 'packages', 'contracts', 'goals', 'promises', 'modules', 'publish'];
+const ids = [
+  'project',
+  'packages',
+  'contracts',
+  'goals',
+  'promises',
+  'modules',
+  'record',
+  'publish',
+];
 
 const opened = (): boolean =>
   vscode.window.tabGroups.all

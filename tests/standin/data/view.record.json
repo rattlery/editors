@@ -1,0 +1,169 @@
+{
+  "title": "Record",
+  "nodes": [
+    {
+      "id": "checks",
+      "label": "Checks",
+      "children": [
+        {
+          "id": "checks:1",
+          "label": "2026-01-02 10:00:00 check",
+          "detail": "1 open goal, took 2s",
+          "children": [
+            {
+              "id": "checks:1://:lib",
+              "label": "//:lib",
+              "detail": "1.2s"
+            }
+          ]
+        },
+        {
+          "id": "checks:older",
+          "label": "3 older",
+          "more": true
+        }
+      ]
+    },
+    {
+      "id": "reviewed",
+      "label": "Reviewed state",
+      "detail": "accepted 2026-01-01 09:00:00: 1 change since",
+      "acts": [
+        {
+          "title": "Accept as reviewed",
+          "command": "rattlery.server.acceptState",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "reviewed:0",
+          "label": "requires of add",
+          "detail": "was a > 0, now true",
+          "icon": "warning",
+          "open": {
+            "uri": "file:///made/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 3,
+                "character": 0
+              },
+              "end": {
+                "line": 3,
+                "character": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "protected",
+      "label": "Protected files",
+      "acts": [
+        {
+          "title": "Protect this file",
+          "command": "rattlery.server.protectFile",
+          "args": {
+            "folder": "${root}",
+            "name": "src/lib.rt"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "protected:src/other.rt",
+          "label": "src/other.rt",
+          "detail": "changed",
+          "open": {
+            "uri": "file:///made/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 0,
+                "character": 0
+              },
+              "end": {
+                "line": 0,
+                "character": 0
+              }
+            }
+          },
+          "acts": [
+            {
+              "title": "Stop protecting",
+              "command": "rattlery.server.unprotectFile",
+              "args": {
+                "folder": "${root}",
+                "name": "src/other.rt"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "planted",
+      "label": "Planted mistakes",
+      "detail": "src/lib.rt::add, 2026-01-02 10:05:00: 1 of 1 checked",
+      "acts": [
+        {
+          "title": "Plant mistakes in add",
+          "command": "rattlery.server.plantMistakes",
+          "args": {
+            "folder": "${root}",
+            "name": "src/lib.rt::add"
+          }
+        },
+        {
+          "title": "Plant mistakes in [sub](command:workbench.action.terminal.new)",
+          "command": "rattlery.server.plantMistakes",
+          "args": {
+            "folder": "${root}",
+            "name": "src/lib.rt::sub"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "planted:0",
+          "label": "line 4: + made -",
+          "detail": "survived",
+          "icon": "warning",
+          "open": {
+            "uri": "file:///made/src/lib.rt",
+            "range": {
+              "start": {
+                "line": 3,
+                "character": 0
+              },
+              "end": {
+                "line": 3,
+                "character": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "suggest",
+      "label": "Help for open goals",
+      "more": true
+    },
+    {
+      "id": "proof-report",
+      "label": "Proof report",
+      "acts": [
+        {
+          "title": "Write a proof report",
+          "command": "rattlery.server.proofReport",
+          "args": {
+            "folder": "${root}"
+          }
+        }
+      ]
+    }
+  ]
+}
