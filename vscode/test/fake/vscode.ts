@@ -146,9 +146,11 @@ export const window = {
     fake.views.set(id, view);
     return view;
   },
-  createWebviewPanel: (_type: string, title: string, _column: number, options: unknown) => {
+  createWebviewPanel: (type: string, title: string, column: number, options: unknown) => {
     const panel = {
       ...nothing,
+      type,
+      column,
       title,
       options,
       webview: { html: '' },

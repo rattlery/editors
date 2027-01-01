@@ -57,10 +57,12 @@ export class TreeItem {
 }
 
 export const TreeItemCollapsibleState = { None: 0, Collapsed: 1 };
-export const ViewColumn = { Active: -1 };
+export const ViewColumn = { Active: -1, Beside: -2 };
 export const TextEditorRevealType = { InCenterIfOutsideViewport: 2 };
 
 export interface Panel {
+  readonly type: string;
+  readonly column: number;
   revealed: number;
   title: string;
   readonly options: unknown;

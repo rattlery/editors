@@ -106,6 +106,24 @@ export const serverCommands = {
 } as const;
 
 export const checkFunctionCommand = 'rattlery.server.checkFunction';
+export const contractGapsCommand = 'rattlery.server.contractGaps';
+export const tryContractCommand = 'rattlery.server.tryContract';
+
+// What the lens above a function hands over.
+export interface ContractArgs {
+  readonly uri: string;
+  readonly name: string;
+  readonly container?: string;
+}
+
+export interface Parameter {
+  readonly name: string;
+  readonly type: string;
+}
+
+export interface ContractPage extends Page {
+  readonly params?: readonly Parameter[];
+}
 
 export interface CommandArgs {
   readonly folder: string;

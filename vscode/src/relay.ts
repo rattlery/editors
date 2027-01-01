@@ -1,7 +1,8 @@
-import type * as vscode from 'vscode';
-import type { CommandArgs, Reply } from './contract';
+import * as vscode from 'vscode';
+import { type CommandArgs, type ContractArgs, type Reply, contractGapsCommand } from './contract';
 import { sayError } from './compiler';
 import { commandName, sayDone } from './said';
+import { contractCommand } from './views/gaps';
 
 const indent = 2;
 
@@ -32,6 +33,18 @@ export interface Sent {
   readonly args: unknown[];
 }
 
+const isContract = (value: unknown): value is ContractArgs =>
+  typeof value === 'object' && value !== null && 'uri' in value && 'name' in value;
+
+// The server only words its contract page, so a click on the lens asks for it here and draws it.
+const passOn = (
+  { command, args }: Sent,
+  next: (command: string, args: unknown[]) => unknown,
+): unknown =>
+  command === contractGapsCommand && isContract(args[0])
+    ? vscode.commands.executeCommand(contractCommand, args[0])
+    : next(command, args);
+
 // The client library words a refused request itself, so the server's message is said here.
 export const relay = async (
   output: vscode.LogOutputChannel,
@@ -42,7 +55,7 @@ export const relay = async (
     output.appendLine(String(error));
   };
   try {
-    const reply: unknown = await next(command, args);
+    const reply: unknown = await passOn({ command, args }, next);
     answered(output, { id: command, args: args[0], reply }).catch(log);
     return reply;
   } catch (error) {
