@@ -1,6 +1,6 @@
 // Command store publishes the files of a signed, published release to the two stores.
 //
-//	store vX.Y.Z
+//	store vX.Y.Z microsoft|openvsx
 package main
 
 import (
@@ -17,7 +17,10 @@ import (
 	"github.com/rattlery/editors/scripts/internal/release"
 )
 
-var errUsage = errors.New("usage: store vX.Y.Z, from the repository root")
+var errUsage = errors.New("usage: store vX.Y.Z microsoft|openvsx, from the repository root")
+
+// upload sends the packages of a release to one store.
+type upload func(ctx context.Context, run release.Runner, tools, dir string, names []string) error
 
 func main() {
 	log.SetFlags(0)
@@ -29,7 +32,8 @@ func main() {
 }
 
 func start(ctx context.Context, args []string) error {
-	if len(args) != 1 {
+	stores := map[string]upload{"microsoft": microsoft, "openvsx": openVSX}
+	if len(args) != 2 || stores[args[1]] == nil {
 		return errUsage
 	}
 
@@ -48,7 +52,15 @@ func start(ctx context.Context, args []string) error {
 		return fmt.Errorf("store: %w", err)
 	}
 
-	return publish(ctx, release.Run, key, filepath.Join(root, "vscode"), pinned, args[0])
+	return publish(
+		ctx,
+		release.Run,
+		key,
+		filepath.Join(root, "vscode"),
+		pinned,
+		args[0],
+		stores[args[1]],
+	)
 }
 
 func publish(
@@ -56,6 +68,7 @@ func publish(
 	run release.Runner,
 	key hybrid.PublicKey,
 	tools, pinned, tag string,
+	send upload,
 ) error {
 	err := release.CheckTag(tag)
 	if err != nil {
@@ -85,10 +98,7 @@ func publish(
 		return fmt.Errorf("store: %w", err)
 	}
 
-	return errors.Join(
-		microsoft(ctx, run, tools, dir, ordered),
-		openVSX(ctx, run, tools, dir, ordered),
-	)
+	return send(ctx, run, tools, dir, ordered)
 }
 
 func microsoft(ctx context.Context, run release.Runner, tools, dir string, names []string) error {

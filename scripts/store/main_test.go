@@ -98,14 +98,19 @@ func TestStorePublishesOnlyTheSignedFiles(t *testing.T) {
 		t.TempDir(),
 		pinned,
 		"v0.1.0",
+		microsoft,
 	)
 	if !errors.Is(err, release.ErrRefused) || len(published) != 0 {
 		t.Fatalf("another key: %v, published %v", err, published)
 	}
 
-	err = publish(t.Context(), world(t, key, &published), key.Public(), tools(t), pinned, "v0.1.0")
-	if err != nil {
-		t.Fatal(err)
+	for _, send := range []upload{microsoft, openVSX} {
+		run := world(t, key, &published)
+
+		err = publish(t.Context(), run, key.Public(), tools(t), pinned, "v0.1.0", send)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	want := append(uploads("vsce"), uploads("ovsx")...)
@@ -143,7 +148,7 @@ func uploads(store string) []string {
 	return out
 }
 
-func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
+func TestStoreStopsAtAFailedUpload(t *testing.T) {
 	t.Parallel()
 
 	_, key, err := hybrid.Generate()
@@ -152,17 +157,16 @@ func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
 	}
 
 	cases := map[string]struct {
+		send upload
 		fail string
 		want []string
 	}{
-		"Open VSX has no such extension": {"ovsx get", uploads("vsce")},
+		"Open VSX has no such extension": {openVSX, "ovsx get", nil},
 		"Open VSX stops half way": {
-			"ovsx publish rattlery-darwin-arm64",
-			append(uploads("vsce"), uploads("ovsx")[:2]...),
+			openVSX, "ovsx publish rattlery-darwin-arm64", uploads("ovsx")[:2],
 		},
 		"Microsoft stops half way": {
-			"vsce publish rattlery-darwin-arm64",
-			append(uploads("vsce")[:2], uploads("ovsx")...),
+			microsoft, "vsce publish rattlery-darwin-arm64", uploads("vsce")[:2],
 		},
 	}
 
@@ -184,7 +188,7 @@ func TestStoreKeepsOneStoreWholeWhenTheOtherFails(t *testing.T) {
 				return inner(ctx, dir, program, args...)
 			}
 
-			err := publish(t.Context(), run, key.Public(), tools(t), pinned, "v0.1.0")
+			err := publish(t.Context(), run, key.Public(), tools(t), pinned, "v0.1.0", one.send)
 			if !errors.Is(err, errDown) || !slices.Equal(published, one.want) {
 				t.Fatalf("%v, published %v", err, published)
 			}
