@@ -102,7 +102,7 @@ private class Connection(
     // LSP4IJ drops the answer of a command the server lists. Unlisted, the plugin's action of that name runs it.
     override fun handleMessage(
         message: Message,
-        languageServer: LanguageServer,
+        languageServer: LanguageServer?,
         rootUri: VirtualFile?,
     ) {
         val said = (message as? ResponseMessage)?.result as? InitializeResult

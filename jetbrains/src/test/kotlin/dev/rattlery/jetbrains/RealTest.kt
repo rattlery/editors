@@ -103,9 +103,9 @@ class RealTest : UsefulTestCase() {
 
     // One failed answer does not hide the others, since a run in CI is slow.
     private fun attempt(check: () -> Unit) {
-        runCatching(check).onFailure {
+        runCatching(check).onFailure { broken ->
             failed.add(
-                it
+                broken
                     .stackTraceToString()
                     .lineSequence()
                     .take(TRACE)
@@ -141,7 +141,7 @@ class RealTest : UsefulTestCase() {
             fixture.editor.document.text
                 .lineSequence()
                 .first { it.startsWith("    br") }
-        report("completion", offered?.toString() ?: line)
+        report("completion", offered?.joinToString() ?: line)
         assertTrue(offered.toString(), offered?.contains("brighter") ?: line.startsWith("    brighter"))
     }
 
@@ -189,7 +189,7 @@ class RealTest : UsefulTestCase() {
                     .preorderEnumeration()
                     .toList()
                     .mapNotNull { nodeOf(it as DefaultMutableTreeNode) }
-                    .map { "${it.label} | ${it.detail}" }
+                    .map { "${it.label} | ${it.detail.orEmpty()}" }
             report("view $id", "${view.text} $rows")
             if (id == "packages") {
                 assertTrue(rows.toString(), rows.any { "github.com/rattlery/hex" in it && "0.3.4" in it })
