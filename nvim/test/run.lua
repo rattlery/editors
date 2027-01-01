@@ -146,7 +146,10 @@ if phase == "standin" then
     end)
   end)
 
-  check("lenses", function()
+  check("hints and lenses", function()
+    wait("the hints", function()
+      return #vim.lsp.inlay_hint.get({ bufnr = 0 }) > 0
+    end)
     local lenses = request("textDocument/codeLens", { textDocument = { uri = vim.uri_from_bufnr(0) } })
     assert(#lenses > 0)
     wait("lenses kept by Neovim", function()

@@ -3,7 +3,7 @@ name: nvim
 on:
   push:
     branches: [main, feat/nvim]
-    paths: &paths
+    paths:
       - nvim/**
       - vim/**
       - queries/**
@@ -12,7 +12,14 @@ on:
       - rtly.version
       - .github/workflows/nvim.yml
   pull_request:
-    paths: *paths
+    paths:
+      - nvim/**
+      - vim/**
+      - queries/**
+      - tests/**
+      - zed/extension.toml
+      - rtly.version
+      - .github/workflows/nvim.yml
 
 permissions: {}
 
