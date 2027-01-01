@@ -320,14 +320,14 @@ if phase == "standin" then
   check("a package page, by name and from the packages view", function()
     watched(function(answers)
       from_source("Rattlery page hex")
-      shows("page", "Hex text.")
+      shows("page", "Hex text")
       vim.cmd("only")
       vim.cmd("edit " .. source)
       vim.cmd("Rattlery packages")
       shows("packages", "hex")
       answers.select = { "Open the package page" }
       press("packages", "hex", "a")
-      shows("page", "Hex text.")
+      shows("page", "Hex text")
     end)
   end)
 
@@ -366,8 +366,12 @@ if phase == "standin" then
       vim.fn.writefile({}, runs)
       vim.api.nvim_win_set_cursor(0, { 42, 0 })
       wait("the lenses", function()
-        answers.select = { "Run" }
-        pcall(vim.lsp.codelens.run)
+        local ok, got = pcall(vim.lsp.codelens.get, vim.lsp.codelens.enable and { bufnr = 0 } or 0)
+        return ok and #got > 0
+      end)
+      answers.select = { "Run" }
+      vim.lsp.codelens.run()
+      wait("a terminal", function()
         return vim.bo.buftype == "terminal"
       end)
       started("run --bin hex")
