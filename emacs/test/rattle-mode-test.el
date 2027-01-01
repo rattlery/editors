@@ -50,7 +50,7 @@
             "warning: unused\n --> src/other.rt:3:1\n")
     (compilation-mode)
     (let ((inhibit-read-only t))
-      (compilation--ensure-parse (point-max)))
+      (compilation-parse-errors (point-min) (point-max)))
     (goto-char (point-min))
     (while (< (point) (point-max))
       (message "parsed: %S %S" (thing-at-point 'line t) (text-properties-at (point)))
@@ -95,6 +95,17 @@
   (rattle-test-served
     (search-forward "join_nibbles(high")
     (search-backward "join_nibbles")
+    (let ((ask (lambda (method)
+                 (jsonrpc-request (eglot-current-server) method
+                                  (list :textDocument (list :uri (eglot-path-to-uri (buffer-file-name)))
+                                        :position (eglot--pos-to-lsp-position))))))
+      (message "definition raw: %S" (funcall ask :textDocument/definition))
+      (message "definition hover: %S" (funcall ask :textDocument/hover))
+      (save-excursion
+        (search-forward "high, low)")
+        (search-backward "high")
+        (message "definition local: %S" (funcall ask :textDocument/definition))))
+    (message "definition files: %S" (directory-files-recursively (getenv "RATTLE_PROJECT") ""))
     (let* ((items (rattle-test-wait
                    (lambda ()
                      (xref-backend-definitions
