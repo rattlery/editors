@@ -5,7 +5,7 @@ diagnostics and inlay hints. Goals show in hover and diagnostics. Helix has no c
 
 ## Set up
 
-You need Helix 25.07 or later and [rtly](https://github.com/rattlery/rtly) in your PATH.
+You need Helix 25.07 or later, Go, and [rtly](https://github.com/rattlery/rtly) in your PATH.
 
 From a copy of this repository:
 

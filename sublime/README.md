@@ -5,7 +5,7 @@ packages in a sheet, and check, build and test with errors that you can click.
 
 ## Set up
 
-You need Sublime Text 4, the LSP package and [rtly](https://github.com/rattlery/rtly) in your PATH. In a copy of this
+You need Sublime Text 4, the LSP package, Go and [rtly](https://github.com/rattlery/rtly) in your PATH. In a copy of this
 repository, write the package into your Packages folder (Preferences, Browse Packages), under the name `Rattlery`:
 
 ```sh
