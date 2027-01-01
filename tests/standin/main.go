@@ -46,6 +46,7 @@ const (
 
 	versionField = "jsonrpc"
 	methodField  = "method"
+	executing    = "workspace/executeCommand"
 	paramsField  = "params"
 	rpcVersion   = "2.0"
 	listed       = `{"packages":[{"name":"github.com/rattlery/hex","version":"0.1.0","kind":"direct"},` +
@@ -367,7 +368,7 @@ func (s *server) take(got *message) {
 		s.ask("window/showMessageRequest", "ask.json")
 	case "textDocument/didOpen":
 		s.diagnose(got.Params)
-	case runTests, "workspace/executeCommand":
+	case runTests, executing:
 		if s.run(got) {
 			return
 		}
@@ -424,7 +425,7 @@ func (s *server) replaced(params json.RawMessage) {
 }
 
 func (s *server) reply(got *message) {
-	if got.Method == "workspace/executeCommand" {
+	if got.Method == executing {
 		s.replaced(got.Params)
 	}
 
@@ -601,7 +602,7 @@ func answer(method string, params json.RawMessage, conf config, root string) any
 			"capabilities": capabilities(commands),
 			"serverInfo":   map[string]any{nameKey: "rtly", versionKey: conf.Version},
 		}
-	case "workspace/executeCommand":
+	case executing:
 		return execute(params, root)
 	case "rattlery/view":
 		page, found := view(params, root)
