@@ -1,0 +1,46 @@
+*rattlery.txt*   Rattle and AnTT in Neovim, through rtly
+
+1. Install                                                  *rattlery-install*
+
+Needs Neovim 0.11.2 or later, |rtly| from https://rattlery.dev on PATH, and
+git and a C compiler for the colours. A plugin manager that runs build.lua
+builds the grammars. Otherwise run >vim
+    :Rattlery grammar
+<
+2. Trust                                                      *rattlery-trust*
+
+The first time a folder is opened, Neovim asks whether to trust it. Only a
+trusted folder is built or run. The answer is kept by |vim.secure|.
+`:Rattlery trust` asks again.
+
+3. Commands                                                       *:Rattlery*
+
+`:Rattlery project`, `packages`, `contracts`, `promises`, `modules`, `publish`
+        Open the view in a split.
+`:Rattlery goals`     Goals of the last check, following the cursor.
+`:Rattlery page` {package}@{version}     The page of a package.
+`:Rattlery check`, `build`, `run` [target]     Run rtly, errors in quickfix.
+`:Rattlery test` [target]     Run the tests. `:Rattlery tests` lists them.
+`:Rattlery grammar`   Build the grammars.
+`:checkhealth rattlery`
+
+4. Keys                                                        *rattlery-keys*
+
+In a source: `gd` definition, `grl` run the lens, and Neovim's own `K`, `grn`,
+`grr`, `gra`, `gO`. Text objects: `af` `if` function, `ac` `ic` contract.
+In a view: `<CR>` open, `<Tab>` show more, `a` actions, `K` details, `p` pin
+the goals, `R` refresh, `q` close.
+
+5. Settings                                                *rattlery-settings*
+>lua
+    vim.g.rattlery = {
+      path = "/path/to/rtly",
+      offline = false,
+      check = { on = "save", timeout = 0, threads = 0, arguments = {} },
+      hints = true,
+      lint = true,
+      prereleases = false,
+      language = "auto",
+    }
+<
+ vim:tw=78:ft=help:norl:

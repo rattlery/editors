@@ -29,6 +29,10 @@ code --install-extension rattlery-0.1.0.vsix
 A build from a clone carries no `rtly`: put [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH. The
 Zed extension in [`zed/`](zed/README.md) needs the same.
 
+From a clone, Neovim 0.11.2 or newer takes [`nvim/`](nvim/doc/rattlery.txt) on its `runtimepath`, and
+`:Rattlery grammar` builds the colours. Vim takes [`vim/`](vim/doc/rattlery.txt), whose help file has the settings for
+vim-lsp and coc.nvim.
+
 [Docs](https://rattlery.dev) · [rtly](https://github.com/rattlery/rtly) · [Security](.github/SECURITY.md) ·
 [Grammar notice](grammar/NOTICE)
 

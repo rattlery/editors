@@ -1,0 +1,60 @@
+*rattlery.txt*   Rattle and AnTT in Vim
+
+1. Install                                              *rattlery-vim-install*
+
+Put this folder on 'runtimepath', or copy it into a package folder such as
+~/.vim/pack/rattlery/start/rattlery. It gives the filetypes, colours,
+indenting and |:compiler| rtly. Get rtly from https://rattlery.dev.
+
+2. Check                                                    *rattlery-compiler*
+
+Open a file and run `:make`. It runs `rtly check` and fills the quickfix list.
+This builds the code of the project, so run it only where you trust the code.
+Checks need x86-64 Linux.
+
+3. Answers with vim-lsp                                      *rattlery-vim-lsp*
+
+Hover, jumps, uses, rename, completion and warnings come from `rtly lsp`. With
+https://github.com/prabirshrestha/vim-lsp put this in your vimrc: >vim
+    function! s:rattlery_root() abort
+      let l:markers = ['rtly.toml', 'rattlery.json', 'antt-project.json', 'MODULE.bazel']
+      let l:path = lsp#utils#find_nearest_parent_file_directory(lsp#utils#get_buffer_path(), l:markers)
+      return lsp#utils#path_to_uri(empty(l:path) ? expand('%:p:h') : l:path)
+    endfunction
+
+    augroup rattlery_lsp
+      autocmd!
+      autocmd User lsp_setup call lsp#register_server({
+            \ 'name': 'rtly',
+            \ 'cmd': {server_info -> ['rtly', 'lsp']},
+            \ 'root_uri': {server_info -> s:rattlery_root()},
+            \ 'allowlist': ['rattle', 'antt'],
+            \ })
+    augroup END
+<
+Then `:LspDefinition`, `:LspHover`, `:LspReferences`, `:LspRename` and the
+other commands of vim-lsp work.
+
+4. Answers with coc.nvim                                         *rattlery-coc*
+
+Put this in coc-settings.json (`:CocConfig`): >json
+    {
+      "languageserver": {
+        "rtly": {
+          "command": "rtly",
+          "args": ["lsp"],
+          "filetypes": ["rattle", "antt"],
+          "rootPatterns": ["rtly.toml", "rattlery.json", "antt-project.json", "MODULE.bazel"]
+        }
+      }
+    }
+<
+5. Trust                                                  *rattlery-vim-trust*
+
+rtly only reads the code until you trust its folder. Run `rtly editor trust`
+in a folder to let rtly build and check it.
+
+On Windows a bare `rtly` can start an rtly.exe that lies in the folder you
+opened. Give the full path to rtly in the settings above.
+
+ vim:tw=78:ft=help:norl:

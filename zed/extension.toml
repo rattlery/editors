@@ -12,7 +12,7 @@ rev = "6f8816a2555a7737bc4c9b9a77072359a57f411f"
 
 [grammars.antt]
 repository = "https://github.com/rattlery/editors"
-rev = "f23445d99e6cd8cb3d60c6563a0466e9cf367cfc"
+rev = "fa579aab7b515159a7bed10c55839d0ca3214c62"
 path = "zed/antt-parser"
 
 [language_servers.rattlery]
