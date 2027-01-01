@@ -16,7 +16,7 @@ const lensesOf = async (uri: vscode.Uri): Promise<readonly vscode.Command[]> => 
 const lens = async (
   uri: vscode.Uri,
   id: string,
-  line: number,
+  name: string,
 ): Promise<readonly unknown[] | undefined> => {
   let found: vscode.Command | undefined;
   await until(
@@ -24,7 +24,7 @@ const lens = async (
     async () => {
       const lenses = await lensesOf(uri);
       found = lenses.find(
-        (one) => one.command === id && JSON.stringify(one.arguments).includes(String(line)),
+        (one) => one.command === id && JSON.stringify(one.arguments).includes(`"name":"${name}"`),
       );
       return found !== undefined;
     },
@@ -71,13 +71,9 @@ const contractPage = (): boolean =>
 const contracts = async (document: vscode.TextDocument): Promise<void> => {
   await need('contractGaps', 'tryContract');
   const given: readonly unknown[] =
-    (await lens(
-      document.uri,
-      'rattlery.server.contractGaps',
-      lineOf(document, 'pub fn lighten'),
-    )) ?? [];
+    (await lens(document.uri, 'rattlery.server.contractGaps', 'brighter')) ?? [];
   const [args] = given;
-  assert.ok(typeof args === 'object' && args !== null, 'no lens above lighten');
+  assert.ok(typeof args === 'object' && args !== null, 'no lens above brighter');
   await vscode.commands.executeCommand('rattlery.server.contractGaps', args);
   await until('the contract page', contractPage, patience);
   const page = await vscode.commands.executeCommand<
