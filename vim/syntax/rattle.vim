@@ -17,7 +17,7 @@ syntax match rattleMacro "\<\h\w*!"
 syntax match rattleChar "b\='\%(\\.[^']*\|[^\\']\)'"
 syntax region rattleString start=+[bc]\="+ skip=+\\\\\|\\"+ end=+"+
 syntax region rattleString start=+[bc]\=r\z(#*\)"+ end=+"\z1+
-syntax region rattleAttribute start="#!\=\[" end="\]" contains=rattleString,rattleBrackets
+syntax region rattleAttribute matchgroup=rattleAttribute start="#!\=\[" end="\]" contains=rattleString,rattleBrackets
 syntax region rattleBrackets start="\[" end="\]" transparent contained contains=rattleString,rattleBrackets
 syntax match rattleComment "//.*$" contains=@Spell
 syntax match rattleDoc "//[/!]\%(/\)\@!.*$" contains=@Spell

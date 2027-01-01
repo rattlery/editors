@@ -51,10 +51,11 @@ local function view(id)
 end
 
 local function shows(id, needle)
-  wait(needle .. " in the " .. id .. " view", function()
+  local ok = pcall(wait, needle, function()
     local bufnr = view(id)
     return bufnr and text(bufnr):find(needle, 1, true)
   end)
+  assert(ok, "never saw " .. needle .. " in the " .. id .. " view:\n" .. (view(id) and text(view(id)) or "no view"))
 end
 
 local function open(file)
@@ -246,7 +247,11 @@ if phase == "standin" then
 
   check("checkhealth", function()
     vim.cmd("checkhealth rattlery")
-    local report = text()
+    local report = ""
+    vim.wait(20000, function()
+      report = text()
+      return report:find("x86-64", 1, true) ~= nil
+    end, 50)
     assert(report:find("rtly 0", 1, true) and report:find("rattle grammar and colours", 1, true), report)
     assert(not report:find("ERROR"), report)
   end)
@@ -254,7 +259,7 @@ else
   local seeds = copy(assert(vim.env.SEEDS), "seeds")
 
   check("definition, hover, uses, rename, completion and hints on a seed", function()
-    open(seeds .. "/hex/src/lib.rt")
+    open(seeds .. "/hex/src/all.rt")
     local used = at("encode_with(data, false)")
     vim.lsp.buf.definition()
     wait("the definition", function()

@@ -26,6 +26,10 @@ function! s:group(line, needle) abort
   return synIDattr(synIDtrans(synID(a:line, l:col, 1)), 'name')
 endfunction
 
+function! s:like(group) abort
+  return synIDattr(synIDtrans(hlID(a:group)), 'name')
+endfunction
+
 function! s:run() abort
   execute 'edit ' . fnameescape(s:repo . '/tests/projects/colours/src/lib.rt')
   call s:check('filetype', &filetype, 'rattle')
@@ -36,7 +40,7 @@ function! s:run() abort
         \ [19, '1000000', 'Constant'],
         \ ]
   for [l:line, l:needle, l:group] in l:want
-    call s:check('colour of ' . l:needle . ' on line ' . l:line, s:group(l:line, l:needle), l:group)
+    call s:check('colour of ' . l:needle . ' on line ' . l:line, s:group(l:line, l:needle), s:like(l:group))
   endfor
 
   let l:before = getline(1, '$')
@@ -46,7 +50,9 @@ function! s:run() abort
 
   compiler rtly
   let l:reply = json_decode(join(readfile(s:repo . '/tests/standin/recorded/check.json'), "\n"))
-  cgetexpr split(l:reply, "\n")
+  let l:output = tempname()
+  call writefile(split(l:reply, "\n"), l:output)
+  execute 'cgetfile ' . fnameescape(l:output)
   let l:first = getqflist()[0]
   call s:check('compiler line', l:first.lnum . ':' . l:first.col . ' ' . l:first.type, '13:1 E')
   call s:check('compiler file', fnamemodify(bufname(l:first.bufnr), ':t'), 'lib.rt')
@@ -56,9 +62,9 @@ function! s:run() abort
   call writefile(['-- a comment', 'data Nat : Type where', '  zero : Nat'], l:antt)
   execute 'edit ' . fnameescape(l:antt)
   call s:check('antt filetype', &filetype, 'antt')
-  call s:check('antt comment', s:group(1, '--'), 'Comment')
-  call s:check('antt keyword', s:group(2, 'data'), 'Statement')
-  call s:check('antt name', s:group(3, 'zero'), 'Function')
+  call s:check('antt comment', s:group(1, '--'), s:like('Comment'))
+  call s:check('antt keyword', s:group(2, 'data'), s:like('Statement'))
+  call s:check('antt name', s:group(3, 'zero'), s:like('Function'))
 
   let l:coc = matchstr(join(readfile(s:repo . '/vim/doc/rattlery.txt'), "\n"), '>json\n\zs\_.\{-}\ze\n<')
   call s:check('coc settings are JSON', json_decode(l:coc).languageserver.rtly.args, ['lsp'])
@@ -67,15 +73,21 @@ endfunction
 " The settings for vim-lsp are the ones the help file shows.
 function! s:answers() abort
   let l:help = join(readfile(s:repo . '/vim/doc/rattlery.txt'), "\n")
+  let g:lsp_log_file = tempname()
   let l:settings = tempname() . '.vim'
   call writefile(split(matchstr(l:help, '>vim\n\zs\_.\{-}\ze\n<'), "\n"), l:settings)
   execute 'source ' . fnameescape(l:settings)
   runtime! plugin/lsp.vim
   call lsp#enable()
-  execute 'edit! ' . fnameescape($SEEDS . '/hex/src/lib.rt')
+  execute 'edit! ' . fnameescape($SEEDS . '/hex/src/all.rt')
   doautocmd User lsp_setup
   call s:wait({-> lsp#get_server_status('rtly') ==# 'running'})
   call s:check('vim-lsp runs rtly', lsp#get_server_status('rtly'), 'running')
+  if lsp#get_server_status('rtly') !=# 'running'
+    for l:line in readfile(g:lsp_log_file)[-30:]
+      call s:say(l:line[:300])
+    endfor
+  endif
   call search('encode_with(data, false)', 'w')
   let l:used = line('.')
   LspDefinition
