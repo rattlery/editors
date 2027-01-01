@@ -4,6 +4,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
+import { LanguageClient } from './fake/client';
 import { Uri, commands, editor, fake, window, workspace } from './fake/vscode';
 import { bundle, seen, temp, until } from './helpers';
 
@@ -36,6 +37,12 @@ const initialised = (): string | undefined => {
   return first?.initializationOptions.check.on;
 };
 
+const told = (): string | undefined => {
+  const last = params('workspace/didChangeConfiguration').at(-1) as
+    { settings: { rattlery: Settings } } | undefined;
+  return last?.settings.rattlery.check.on;
+};
+
 const restart = async (shape: readonly string[]): Promise<void> => {
   const conf = JSON.stringify({ version: '0.19.0', log, commands: shape });
   writeFileSync(path.join(extensionDir, 'bin', 'standin.json'), conf);
@@ -55,9 +62,9 @@ test('a server that can takes typing and one function around the cursor', async 
     extension: { packageJSON: JSON.parse(readFileSync('package.json', 'utf8')) as unknown },
   } as unknown as ExtensionContext);
   await until(() => params('initialize').length === 1);
-  assert.equal(initialised(), 'typing');
-  assert.equal(context(), true);
-  assert.deepEqual(params('workspace/didChangeConfiguration'), []);
+  assert.deepEqual([initialised(), context()], ['save', true]);
+  await until(() => params('workspace/didChangeConfiguration').length === 1);
+  assert.equal(told(), 'typing');
 
   window.activeTextEditor = editor(source, 4);
   const said = fake.asked.length;
@@ -79,14 +86,20 @@ test('a refusal is said in the words of the server, and other files ask nothing'
   assert.equal(params('workspace/executeCommand').length, count);
 });
 
-test('a server from before typing hides the command and is told save', async () => {
+test('a server that crashed is told typing again once it is back', async () => {
+  const count = params('workspace/didChangeConfiguration').length;
+  await LanguageClient.latest?.crash();
+  await until(() => params('workspace/didChangeConfiguration').length > count);
+  assert.deepEqual([initialised(), told()], ['save', 'typing']);
+});
+
+test('a server from before typing hides the command and hears only save', async () => {
+  const before = params('workspace/didChangeConfiguration').length;
   await restart(['check']);
   assert.equal(context(), false);
-  await until(() => params('workspace/didChangeConfiguration').length === 1);
-  const [told] = params('workspace/didChangeConfiguration') as {
-    settings: { rattlery: Settings };
-  }[];
-  assert.equal(told?.settings.rattlery.check.on, 'save');
+  assert.equal(params('workspace/didChangeConfiguration').length, before);
+  await LanguageClient.latest?.crash();
+  assert.equal(params('workspace/didChangeConfiguration').length, before);
   const count = params('workspace/executeCommand').length;
   window.activeTextEditor = editor(source, 0);
   await check();
@@ -94,7 +107,7 @@ test('a server from before typing hides the command and is told save', async () 
 });
 
 test('a changed lint rule reaches the server, and a cleared one as an empty list', async () => {
-  const told = async (rules?: object): Promise<unknown> => {
+  const reached = async (rules?: object): Promise<unknown> => {
     const count = params('workspace/didChangeConfiguration').length;
     fake.settings.set('rattlery.lintRules', rules);
     await fake.configured.fire({
@@ -106,6 +119,6 @@ test('a changed lint rule reaches the server, and a cleared one as an empty list
     };
     return last.settings.rattlery.lintRules;
   };
-  assert.deepEqual(await told({ axiom: 'off' }), { axiom: 'off' });
-  assert.deepEqual(await told(), {});
+  assert.deepEqual(await reached({ axiom: 'off' }), { axiom: 'off' });
+  assert.deepEqual(await reached(), {});
 });

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
-import { LanguageClient } from 'vscode-languageclient/node';
+import { LanguageClient, State } from 'vscode-languageclient/node';
 import {
   type ServerSettings,
   type ViewChanged,
@@ -82,7 +82,8 @@ const languageClient = ({ rtly, output, others, version }: Served): LanguageClie
         { scheme: 'file', language: 'antt' },
       ],
       initializationOptions: {
-        ...serverSettings(),
+        // A server that cannot check while typing must never be told to: sent once it is known to.
+        ...serverSettings(false),
         trusted: vscode.workspace.isTrusted,
         others,
         ...own(version),
@@ -181,7 +182,7 @@ export class Session {
   private async fit(): Promise<void> {
     const offered = this.offers(checkFunctionCommand);
     await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', offered);
-    if (!offered && settings().check.on === 'typing') {
+    if (offered && settings().check.on === 'typing') {
       await this.sendSettings();
     }
   }
@@ -229,9 +230,7 @@ export class Session {
     this.client = client;
     try {
       await client.start();
-      client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
-        this.redraw(id);
-      });
+      this.follow(client);
       await this.fit();
       this.announce(client);
     } catch (error) {
@@ -239,6 +238,20 @@ export class Session {
       throw error;
     }
     return client;
+  }
+
+  // The library restarts a crashed server by itself, with the first options again.
+  private follow(client: LanguageClient): void {
+    client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
+      this.redraw(id);
+    });
+    client.onDidChangeState(({ newState }) => {
+      if (newState === State.Running) {
+        this.fit().catch((error: unknown) => {
+          this.output.appendLine(`rtly was not told the settings: ${String(error)}`);
+        });
+      }
+    });
   }
 
   private announce(client: LanguageClient): void {

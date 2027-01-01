@@ -25,6 +25,10 @@ interface Offered {
   executeCommandProvider?: { commands: string[] };
 }
 
+export const State = { Stopped: 1, Running: 2, Starting: 3 } as const;
+
+type Changed = (change: { newState: number }) => void;
+
 export class LanguageClient {
   public static latest: LanguageClient | undefined;
   public static failStart = false;
@@ -32,6 +36,7 @@ export class LanguageClient {
   private startFailed = false;
   private connection: MessageConnection | undefined;
   private child: ChildProcess | undefined;
+  private readonly changed: Changed[] = [];
 
   public constructor(
     public readonly id: string,
@@ -62,6 +67,20 @@ export class LanguageClient {
     });
     await this.connection.sendNotification('initialized', {});
     this.register();
+  }
+
+  public onDidChangeState(listener: Changed): void {
+    this.changed.push(listener);
+  }
+
+  // As the library does after a crash: a new process, the first options again, then "running".
+  public async crash(): Promise<void> {
+    this.child?.kill();
+    this.connection?.dispose();
+    await this.start();
+    for (const listener of this.changed) {
+      listener({ newState: State.Running });
+    }
   }
 
   public async sendRequest<T>(
