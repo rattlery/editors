@@ -84,7 +84,7 @@ function! s:answers() abort
   call s:wait({-> lsp#get_server_status('rtly') ==# 'running'})
   call s:check('vim-lsp runs rtly', lsp#get_server_status('rtly'), 'running')
   if lsp#get_server_status('rtly') !=# 'running'
-    for l:line in readfile(g:lsp_log_file)[-30:]
+    for l:line in (filereadable(g:lsp_log_file) ? readfile(g:lsp_log_file) : ['no log'])
       call s:say(l:line[:300])
     endfor
   endif

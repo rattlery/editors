@@ -19,7 +19,7 @@ https://github.com/prabirshrestha/vim-lsp put this in your vimrc: >vim
     function! s:rattlery_root() abort
       let l:markers = ['rtly.toml', 'rattlery.json', 'antt-project.json', 'MODULE.bazel']
       let l:path = lsp#utils#find_nearest_parent_file_directory(lsp#utils#get_buffer_path(), l:markers)
-      return lsp#utils#path_to_uri(l:path)
+      return lsp#utils#path_to_uri(empty(l:path) ? expand('%:p:h') : l:path)
     endfunction
 
     augroup rattlery_lsp

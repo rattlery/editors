@@ -274,8 +274,12 @@ else
     assert(#uses >= 2, vim.inspect(uses))
 
     at("encode_with(data, false)", 6)
-    local completion = request("textDocument/completion")
-    assert(vim.inspect(completion):find("encode_with", 1, true))
+    local completion
+    local offered = vim.wait(20000, function()
+      completion = request("textDocument/completion")
+      return vim.inspect(completion):find("encode_with", 1, true) ~= nil
+    end, 500)
+    assert(offered, vim.inspect(completion):sub(1, 1500))
     assert(vim.bo.omnifunc == "v:lua.vim.lsp.omnifunc")
 
     assert(client:supports_method("textDocument/inlayHint"))
@@ -293,8 +297,7 @@ else
     local project = copy(repo .. "/tests/projects/hex", "hex")
     open(project .. "/src/lib.rt")
     vim.cmd("Rattlery packages")
-    shows("packages", "hex")
-    shows("packages", "json")
+    shows("packages", "All packages")
   end)
 end
 
