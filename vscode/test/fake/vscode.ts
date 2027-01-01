@@ -80,6 +80,7 @@ export const fake = {
   changed: new Emitter<Uri>(),
   telemetry: new Emitter<boolean>(),
   progress: [] as unknown[],
+  reported: [] as unknown[],
   cancel: new Emitter<undefined>(),
   configured: new Emitter<{ affectsConfiguration: (key: string) => boolean }>(),
 };
@@ -191,7 +192,8 @@ export const window = {
       token.isCancellationRequested = true;
     });
     try {
-      return await run(undefined, token);
+      const progress = { report: (value: unknown): number => fake.reported.push(value) };
+      return await run(progress, token);
     } finally {
       subscription.dispose();
     }

@@ -6,6 +6,7 @@ import {
   StreamMessageWriter,
   createMessageConnection,
 } from 'vscode-jsonrpc/node';
+import type { ProgressType } from 'vscode-languageserver-protocol';
 import { commands } from './vscode';
 
 interface Options {
@@ -24,6 +25,8 @@ interface Options {
 interface Offered {
   executeCommandProvider?: { commands: string[] };
 }
+
+export { WorkDoneProgress } from 'vscode-languageserver-protocol';
 
 export const State = { Stopped: 1, Running: 2, Starting: 3 } as const;
 
@@ -94,6 +97,17 @@ export class LanguageClient {
     return token === undefined
       ? this.connection.sendRequest<T>(method, params)
       : this.connection.sendRequest<T>(method, params, token);
+  }
+
+  public onProgress<P>(
+    type: ProgressType<P>,
+    token: string,
+    handler: (value: P) => void,
+  ): { dispose: () => void } {
+    if (this.connection === undefined) {
+      throw new Error('not started');
+    }
+    return this.connection.onProgress(type, token, handler);
   }
 
   public onNotification(method: string, handler: (params: unknown) => void): void {

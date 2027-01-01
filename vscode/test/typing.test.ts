@@ -72,6 +72,7 @@ test('a server that can takes typing and one function around the cursor', async 
   assert.deepEqual(params('workspace/executeCommand').at(-1), {
     command: 'rattlery.server.checkFunction',
     arguments: [{ folder: source.toString(), query: '', limit: 5 }],
+    workDoneToken: 'rattlery-function-1',
   });
   assert.equal(fake.asked.length, said);
 });
@@ -86,8 +87,6 @@ test('a refusal is said in the words of the server, and other files ask nothing'
   assert.equal(params('workspace/executeCommand').length, count);
 });
 
-const stopped = 'The check of this function was stopped.';
-
 const noticed = {
   location: 15,
   title: 'Checking this function.',
@@ -99,7 +98,8 @@ test('a run shows that it runs, and one the server stopped says so', async () =>
   const before = fake.progress.length;
   await check();
   assert.deepEqual(fake.progress.slice(before), [noticed]);
-  assert.equal(fake.asked.at(-1)?.[0], stopped);
+  assert.deepEqual(fake.reported.at(-1), { message: 'Trying the function.' });
+  assert.equal(fake.asked.at(-1)?.[0], 'Stopped by a newer run or an edit.');
 });
 
 test('a run can be cancelled, from the lens too, and that is no error', async () => {
@@ -114,10 +114,7 @@ test('a run can be cancelled, from the lens too, and that is no error', async ()
   await fake.cancel.fire(undefined);
   await run;
   assert.equal(params('$/cancelRequest').length, count + 1);
-  assert.deepEqual(
-    fake.asked.slice(said).map(([message]) => message),
-    [stopped],
-  );
+  assert.equal(fake.asked.length, said);
 });
 
 test('a server that crashed is told typing again once it is back', async () => {

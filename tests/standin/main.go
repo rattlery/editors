@@ -397,7 +397,37 @@ func (s *server) start(params json.RawMessage) {
 		asked.Options.Language != "on" && len(asked.Options.Others) > 0
 }
 
+// A run that the server gives up says why where its progress ends.
+func (s *server) replaced(params json.RawMessage) {
+	var asked struct {
+		Token string `json:"workDoneToken"`
+	}
+
+	err := json.Unmarshal(params, &asked)
+	if err != nil {
+		panic(err)
+	}
+
+	if asked.Token == "" || !strings.Contains(string(params), `stopped.rt"`) {
+		return
+	}
+
+	for _, value := range []map[string]any{
+		{"kind": "report", messageField: "Trying the function."},
+		{"kind": "end", messageField: "Stopped by a newer run or an edit."},
+	} {
+		send(s.out, map[string]any{
+			versionField: rpcVersion, methodField: "$/progress",
+			paramsField: map[string]any{"token": asked.Token, "value": value},
+		})
+	}
+}
+
 func (s *server) reply(got *message) {
+	if got.Method == "workspace/executeCommand" {
+		s.replaced(got.Params)
+	}
+
 	reply := response(got, s.conf, s.root)
 	if s.silent && strings.HasPrefix(got.Method, "textDocument/") {
 		reply["result"] = nil
