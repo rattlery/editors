@@ -18,6 +18,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.JDialog
 
+private const val SEED = "src/lib.rt"
+
 private const val ANSWER_MILLIS = 60_000L
 
 private const val HOVER_MILLIS = 5_000L
@@ -66,7 +68,7 @@ internal class Tour(
     // The first start on a machine with no rtly: the notice, and one click on its button.
     fun firstStart() {
         fill()
-        open("src/lib.rt")
+        open(SEED)
         waitFor("the notice") { placeOf("Install rtly") != null }
         display.shot("first-start-notice")
         display.click(checkNotNull(placeOf("Install rtly")))
@@ -137,7 +139,7 @@ internal class Tour(
     private fun themed(theme: String) {
         val suffix = theme.lowercase()
         look(theme)
-        val editor = open("src/lib.rt")
+        val editor = open(SEED)
         pause()
         display.shot("code-$suffix")
         hover(editor, "join_nibbles", "hover-$suffix")
@@ -147,7 +149,7 @@ internal class Tour(
 
     fun everything() {
         fill()
-        open("src/lib.rt")
+        open(SEED)
         pause(ANSWER_MILLIS)
         display.shot("consent-notice")
         placeOf("No")?.let { display.click(it) }

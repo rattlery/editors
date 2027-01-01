@@ -146,12 +146,17 @@ jobs:
       - name: Test against the real rtly
         working-directory: jetbrains
         run: |
+          status=0
           RATTLERY_REAL_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_REAL_PROJECT="$HOME/code/colours" \
-            gradle test --tests dev.rattlery.jetbrains.RealTest --no-daemon
+            gradle test --tests dev.rattlery.jetbrains.RealTest --no-daemon || status=$?
+          cat build/reports/real.txt || true
+          exit "$status"
       - name: Build the plugins
         if: ${{ !cancelled() }}
         working-directory: jetbrains
-        run: gradle buildPlugin screensJar
+        run: |
+          gradle buildPlugin screensJar
+          unzip -p build/libs/rattlery-screens.jar META-INF/plugin.xml | grep -F '<id>dev.rattlery.screens</id>'
       - name: Download the open-source IDE and LSP4IJ and check them
         if: ${{ !cancelled() }}
         run: |

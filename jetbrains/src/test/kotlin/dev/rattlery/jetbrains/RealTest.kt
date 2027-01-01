@@ -2,6 +2,7 @@ package dev.rattlery.jetbrains
 
 import com.google.gson.JsonObject
 import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.util.io.FileUtil
@@ -14,23 +15,32 @@ import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import com.redhat.devtools.lsp4ij.LanguageServerItem
 import com.redhat.devtools.lsp4ij.LanguageServerManager
 import com.redhat.devtools.lsp4ij.features.rename.LSPRenameUnitTestMode
+import org.eclipse.lsp4j.HoverParams
 import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.ReferenceContext
 import org.eclipse.lsp4j.ReferenceParams
 import org.eclipse.lsp4j.RenameParams
 import org.eclipse.lsp4j.TextDocumentIdentifier
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import javax.swing.tree.DefaultMutableTreeNode
 
 private const val SLOW_SECONDS = 600
+private const val TRACE = 8
 
-private const val USE = "\npub fn twice(a: u8) -> u8 {\n    brighter(a, a)\n}\n"
+private const val USE = """
+pub fn twice(a: u8) -> u8 {
+    brighter(a, a)
+}
+"""
 
 // The real rtly on a project with a real lock file. Runs only where CI made both.
 class RealTest : UsefulTestCase() {
     private lateinit var fixture: CodeInsightTestFixture
     private lateinit var source: VirtualFile
+    private val said = mutableListOf<String>()
+    private val failed = mutableListOf<String>()
 
     override fun setUp() {
         super.setUp()
@@ -46,7 +56,7 @@ class RealTest : UsefulTestCase() {
             checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.toPath().resolve("src/lib.rt")))
         fixture.openFileInEditor(source)
         fixture.editor.document.let { document ->
-            com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(fixture.project) {
+            WriteCommandAction.runWriteCommandAction(fixture.project) {
                 document.insertString(document.textLength, USE)
             }
             FileDocumentManager.getInstance().saveDocument(document)
@@ -86,10 +96,32 @@ class RealTest : UsefulTestCase() {
 
     private fun report(
         what: String,
-        answer: Any?,
-    ) = println("REAL $what: $answer")
+        answer: Any,
+    ) {
+        said.add("$what: $answer")
+    }
+
+    // One failed answer does not hide the others, since a run in CI is slow.
+    private fun attempt(check: () -> Unit) {
+        runCatching(check).onFailure {
+            failed.add(
+                it
+                    .stackTraceToString()
+                    .lineSequence()
+                    .take(TRACE)
+                    .joinToString("\n"),
+            )
+        }
+    }
 
     private fun checkHoverUsesAndCompletion() {
+        val at = fixture.editor.offsetToLogicalPosition(offsetOf("join_nibbles"))
+        val asked =
+            HoverParams(
+                TextDocumentIdentifier(source.toNioPath().toUri().toString()),
+                Position(at.line, at.column),
+            )
+        report("hover of rtly", await(server().server.textDocumentService.hover(asked)).toString())
         val hover = hoverAt(fixture, offsetOf("join_nibbles"))
         report("hover", hover)
         assertTrue(hover, hover.contains("join_nibbles"))
@@ -109,7 +141,7 @@ class RealTest : UsefulTestCase() {
             fixture.editor.document.text
                 .lineSequence()
                 .first { it.startsWith("    br") }
-        report("completion", offered ?: line)
+        report("completion", offered?.toString() ?: line)
         assertTrue(offered.toString(), offered?.contains("brighter") ?: line.startsWith("    brighter"))
     }
 
@@ -144,7 +176,7 @@ class RealTest : UsefulTestCase() {
             warned = fixture.doHighlighting().mapNotNull { it.description }
             warned.any { "goal" in it }
         }
-        report("warnings", warned)
+        report("warnings", warned.toString())
     }
 
     private fun checkViews() {
@@ -184,10 +216,14 @@ class RealTest : UsefulTestCase() {
 
     fun testRealRtly() {
         server()
-        checkHoverUsesAndCompletion()
-        checkRename()
-        checkViews()
-        checkWarnings()
-        checkDefinition()
+        attempt(::checkHoverUsesAndCompletion)
+        attempt(::checkRename)
+        attempt(::checkViews)
+        attempt(::checkWarnings)
+        attempt(::checkDefinition)
+        val report = Path.of(System.getProperty("rattlery.real"))
+        Files.createDirectories(report.parent)
+        Files.writeString(report, (said + failed).joinToString("\n") + "\n")
+        assertTrue(failed.joinToString("\n"), failed.isEmpty())
     }
 }

@@ -23,6 +23,20 @@ cat > "$state/idea.vmoptions" <<END
 -Djb.privacy.policy.text=<!--999.999-->
 END
 
-RATTLERY_SHOTS="$RUNNER_TEMP/shots" RATTLERY_TOUR="$tour" \
-    IDEA_PROPERTIES="$state/idea.properties" IDEA_VM_OPTIONS="$state/idea.vmoptions" \
-    timeout 900 xvfb-run -a -s "-screen 0 1600x1000x24" "$RUNNER_TEMP/idea/bin/idea.sh" "$HOME/code/colours"
+export RATTLERY_SHOTS="$RUNNER_TEMP/shots" RATTLERY_TOUR="$tour"
+export IDEA_PROPERTIES="$state/idea.properties" IDEA_VM_OPTIONS="$state/idea.vmoptions"
+
+# The whole screen is pictured after a while too, which shows what an IDE that hangs is waiting for.
+cat > "$state/run.sh" <<END
+(sleep 150 && import -window root "$RUNNER_TEMP/shots/screen-$tour.png") &
+timeout 600 "$RUNNER_TEMP/idea/bin/idea.sh" "$HOME/code/colours"
+END
+
+rm -f "$RUNNER_TEMP/shots/failed.txt"
+status=0
+xvfb-run -a -s "-screen 0 1600x1000x24" bash "$state/run.sh" || status=$?
+if [ "$status" -ne 0 ] || [ -f "$RUNNER_TEMP/shots/failed.txt" ]; then
+    tail -n 60 "$state/log/idea.log" || true
+    cat "$RUNNER_TEMP/shots/failed.txt" || true
+    exit 1
+fi

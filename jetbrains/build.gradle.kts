@@ -92,8 +92,10 @@ tasks {
         }
     }
 
-    register<Jar>("screensJar") {
+    // A Jar task would take the shipped plugin.xml, which the IntelliJ plugin puts into every one.
+    register<Zip>("screensJar") {
         archiveFileName = "rattlery-screens.jar"
+        destinationDirectory = layout.buildDirectory.dir("libs")
         from(screens.output)
     }
 
@@ -112,6 +114,13 @@ tasks {
             "rattlery.tests",
             layout.projectDirectory
                 .dir("../tests")
+                .asFile.path,
+        )
+        systemProperty(
+            "rattlery.real",
+            layout.buildDirectory
+                .file("reports/real.txt")
+                .get()
                 .asFile.path,
         )
         testLogging {

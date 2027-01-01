@@ -12,14 +12,12 @@ internal fun hoverAt(
     fixture: CodeInsightTestFixture,
     offset: Int,
 ): String {
-    val targets =
-        IdeDocumentationTargetProvider
-            .getInstance(fixture.project)
-            .documentationTargets(fixture.editor, fixture.file, offset)
+    val documentation = IdeDocumentationTargetProvider.getInstance(fixture.project)
     var shown = ""
     PlatformTestUtil.waitWithEventsDispatching(
         "no hover",
         {
+            val targets = documentation.documentationTargets(fixture.editor, fixture.file, offset)
             shown =
                 targets.joinToString("") { target ->
                     when (target) {

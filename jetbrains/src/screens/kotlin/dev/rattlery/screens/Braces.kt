@@ -8,7 +8,9 @@ import com.intellij.openapi.project.Project
 import java.nio.file.Files
 import java.nio.file.Path
 
-private class Typing(
+private const val HEAD = "fn a() "
+
+private data class Typing(
     val before: String,
     val after: String,
     val typed: String,
@@ -16,10 +18,10 @@ private class Typing(
 
 private val cases =
     listOf(
-        Typing("fn a() ", "", "{"),
-        Typing("fn a() ", "", "{}"),
-        Typing("fn a() ", "}", "{"),
-        Typing("fn a() ", "\n", "{}"),
+        Typing(HEAD, "", "{"),
+        Typing(HEAD, "", "{}"),
+        Typing(HEAD, "}", "{"),
+        Typing(HEAD, "\n", "{}"),
     )
 
 private fun shown(text: String): String = text.replace("\n", "\\n")

@@ -62,6 +62,12 @@ private fun textOf(component: Component): String? =
         else -> null
     }
 
+private fun middle(found: Component): Point {
+    val point = Point(found.width / 2, found.height / 2)
+    SwingUtilities.convertPointToScreen(point, found)
+    return point
+}
+
 // The middle of the link or button with this text, wherever a window shows it.
 internal fun placeOf(text: String): Point? =
     onScreen {
@@ -71,7 +77,5 @@ internal fun placeOf(text: String): Point? =
             .filter { it.isShowing }
             .flatMap { within(it) }
             .firstOrNull { it.isShowing && textOf(it) == text }
-            ?.let { found ->
-                Point(found.width / 2, found.height / 2).also { SwingUtilities.convertPointToScreen(it, found) }
-            }
+            ?.let { middle(it) }
     }
