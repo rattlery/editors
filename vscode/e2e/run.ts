@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { runTests } from '@vscode/test-electron';
+import { hidden } from './hidden';
 import { neighbour, project, userData, withStandin } from './standin';
 
 const root = path.resolve(__dirname, '..', '..');
@@ -51,6 +52,9 @@ const main = async (): Promise<void> => {
   }
   for (const one of packaged ? [{ scenario: 'packaged', folder: 'hex' }] : launches) {
     await launch(one);
+  }
+  if (!packaged) {
+    await hidden();
   }
 };
 
