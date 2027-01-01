@@ -1,5 +1,7 @@
 <!-- The store prints the name above this page. --> <!-- markdownlint-disable-file MD041 -->
 
+Highlighting, completion, hover, lint, rename, goals and proof state, tests, builds and packages for Rattle.
+
 In Rattle, a function states what it needs and gives back, and the compiler proves that the code keeps it. Rattlery shows that promise and its proof state where you call it.
 
 ![Hover on a call to a hex function: its contract, and that it is proved, also said beside the call](https://github.com/rattlery/editors/raw/HEAD/vscode/media/proof-hover.png)
@@ -9,6 +11,8 @@ In Rattle, a function states what it needs and gives back, and the compiler prov
 **Errors, goals, proofs, tests and running code need x86-64 Linux, also through WSL or Remote SSH. The rest works on Windows, Mac and Linux.**
 
 ## Start
+
+Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=rattlery.rattlery) or [with one click](https://vscode.dev/redirect?url=vscode:extension/rattlery.rattlery), or run `ext install rattlery.rattlery` in Quick Open (Ctrl+P).
 
 Run **Rattlery: New project**, or open a folder with an `rtly.toml`. Trust the folder, or you get colours only. Then run **Rattlery: Add package**.
 

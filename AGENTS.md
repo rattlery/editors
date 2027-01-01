@@ -24,6 +24,14 @@ Editor packages for `rtly lsp`.
 
 - `make gate` runs every check.- In `vscode/`: `npm test` (no editor, safe anywhere), `npm run e2e` (starts VS Code, CI only).
 
+## Release
+
+1. Set the version in `vscode/package.json` and its lock file on main, then push the tag `vX.Y.Z`.
+2. `release.yml` packs, tests and leaves a draft release.
+3. Put the release notes on the draft. Then, in an rtly checkout on main, run `go run ./cmd/rootsign release -product editors vX.Y.Z`. It signs and publishes.
+4. `publish.yml` sends the files to both stores with OIDC. The Visual Studio Marketplace created the extension on the first such upload.
+5. Open VSX cannot create an extension that way, so its step fails until a first version is there. Upload it once with an access token, register the trusted publisher and run the job again.
+
 ## Hard rules
 
 - The extension holds no knowledge and no words about packages. They live in `rtly lsp`.

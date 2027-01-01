@@ -1,9 +1,9 @@
 {
   "name": "rattlery",
-  "displayName": "Rattle Packages and Proofs (Rattlery)",
+  "displayName": "Rattle Language Support",
   "publisher": "rattlery",
-  "description": "See what each Rattle call promises and whether it is proved. In Rattle, functions state what they need and give back, and the compiler proves it.",
-  "version": "0.1.0",
+  "description": "Rattle highlighting, completion, hover, lint, rename, goals, proof state, tests, builds and packages. See what each call promises and whether it is proved.",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "repository": {
@@ -23,8 +23,11 @@
   ],
   "keywords": [
     "rattle",
+    "rattle language",
     "rattle-lang",
+    ".rt",
     "antt",
+    "proof",
     "proofs",
     "contracts",
     "formal verification",

@@ -1,4 +1,4 @@
-# Rattle Packages and Proofs (Rattlery) for Zed
+# Rattle Language Support for Zed
 
 Rattle and AnTT in Zed, with `rtly` behind it. The knowledge is in `rtly`, so Zed says what every editor says.
 Unofficial: not made by Anthropic or the Rattle Foundation.
