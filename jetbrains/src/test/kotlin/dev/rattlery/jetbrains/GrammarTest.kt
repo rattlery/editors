@@ -36,11 +36,15 @@ class GrammarTest : StandinTestCase() {
         assertTrue("the control has no run mark: $offered", offered[1] > 0)
     }
 
+    fun testOneCloserAtTheEndOfAFile() {
+        listOf("{" to "{}", "{}" to "{}", "(" to "()", "[" to "[]").forEach { (typed, held) ->
+            fixture.configureByText("a.rt", "fn a() <caret>")
+            fixture.type(typed)
+            assertEquals(typed, "fn a() $held", fixture.editor.document.text)
+        }
+    }
+
     fun testCommentsBracketsAndFolding() {
-        // With nothing after the caret, the platform's TextMate handler does not see a bracket that is already there.
-        fixture.configureByText("a.rt", "fn a() <caret>\n")
-        fixture.type("{")
-        assertEquals("fn a() {}\n", fixture.editor.document.text)
         fixture.configureByText("b.rt", "<caret>fn b() {}\n")
         fixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
         assertTrue(

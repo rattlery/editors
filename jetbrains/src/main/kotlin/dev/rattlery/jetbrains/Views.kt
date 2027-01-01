@@ -118,6 +118,15 @@ private class Cells : ColoredTreeCellRenderer() {
     }
 }
 
+// A change of theme gives a text area its monospaced font back.
+private class Note : JBTextArea() {
+    override fun updateUI() {
+        super.updateUI()
+        font = UIUtil.getLabelFont()
+        background = UIUtil.getPanelBackground()
+    }
+}
+
 // One view of rtly: a tree of rows under a note.
 internal class View(
     private val project: Project,
@@ -126,7 +135,7 @@ internal class View(
     val root = DefaultMutableTreeNode()
     private val model = DefaultTreeModel(root)
     private val tree = Tree(model)
-    private val note = JBTextArea()
+    private val note = Note()
     val text: String
         get() = note.text
 
@@ -134,8 +143,6 @@ internal class View(
         note.isEditable = false
         note.lineWrap = true
         note.wrapStyleWord = true
-        note.font = UIUtil.getLabelFont()
-        note.background = UIUtil.getPanelBackground()
         note.border = JBUI.Borders.empty(NOTE_GAP)
         tree.isRootVisible = false
         tree.showsRootHandles = true
@@ -283,7 +290,7 @@ internal class View(
         nodes: List<Node>,
         text: String,
     ) {
-        note.text = text
+        note.text = text.trim()
         note.isVisible = text.isNotEmpty()
         tree.emptyText.text = if (text.isEmpty()) "Nothing to show" else ""
         root.removeAllChildren()
