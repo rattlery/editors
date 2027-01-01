@@ -76,6 +76,7 @@ function M.config()
     before_init = function(params, config)
       params.initializationOptions =
         vim.tbl_extend("force", params.initializationOptions or {}, options(config.root_dir))
+      config.init_options = params.initializationOptions
     end,
     settings = { rattlery = M.settings() },
     handlers = {

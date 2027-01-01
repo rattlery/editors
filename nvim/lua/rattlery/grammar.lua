@@ -45,7 +45,7 @@ end
 
 local function parser(lang, pin, compiler)
   local out = M.plugin .. "/parser/" .. lang .. ".so"
-  local stamp = M.plugin .. "/parser/" .. lang .. ".rev"
+  local stamp = M.plugin .. "/build/" .. lang .. ".rev"
   if vim.uv.fs_stat(out) and vim.uv.fs_stat(stamp) and vim.fn.readfile(stamp)[1] == pin.rev then
     return
   end
@@ -65,6 +65,7 @@ local function parser(lang, pin, compiler)
   end
   vim.fn.mkdir(M.plugin .. "/parser", "p")
   run(command, source)
+  vim.fn.mkdir(M.plugin .. "/build", "p")
   vim.fn.writefile({ pin.rev }, stamp)
   vim.fn.delete(source, "rf")
 end
