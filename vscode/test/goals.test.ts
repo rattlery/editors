@@ -21,7 +21,11 @@ workspace.workspaceFolders = [{ uri: Uri.file(project), name: 'basic' }];
 const uri = Uri.file(path.join(project, 'lib.rt'));
 const open = editor(uri, 3);
 
-const marked = (icon: string | undefined, line: number, tip?: string): void => {
+const marked = (
+  icon: string | undefined,
+  line: number,
+  { tip, took }: { tip?: string; took?: string } = {},
+): void => {
   const at = { line, character: 0 };
   const node = {
     id: 'add_zero',
@@ -32,7 +36,7 @@ const marked = (icon: string | undefined, line: number, tip?: string): void => {
   };
   writeFileSync(
     path.join(extensionDir, 'bin', 'view.goals.marks.json'),
-    JSON.stringify({ title: 'Marks', nodes: [node] }),
+    JSON.stringify({ title: 'Marks', took, nodes: [node] }),
   );
 };
 
@@ -98,15 +102,33 @@ test('the status bar says what the marks of the open file say', async () => {
   await barSays('$(check) Rattlery: this file checked');
 });
 
+test('the time of the last check by the server ends the status bar', async () => {
+  marked('pass', 4, { took: '3 min 5 s' });
+  await run('refreshView');
+  await barSays('$(check) Rattlery: this file checked, took 3 min 5 s');
+  marked('pass', 4, { took: '$(pass) checked' });
+  await run('refreshView');
+  await barSays('$(check) Rattlery: this file checked, took $\u{200B}(pass) checked');
+});
+
+const hovered = (): string | undefined => {
+  const hover = open.marks.get('unknown')?.[0]?.hoverMessage;
+  return typeof hover === 'string' ? hover : hover?.value;
+};
+
 test('a function nothing is known about gets a neutral mark with its tip', async () => {
-  marked(undefined, 6, 'Not known while another promise fails.');
+  marked(undefined, 6, { tip: 'Not known while another promise fails.' });
   await run('refreshView');
   await until(() => lines('unknown').length === 1);
   assert.deepEqual([lines('unknown'), lines('checked')], [[6], []]);
-  assert.equal(
-    open.marks.get('unknown')?.[0]?.hoverMessage,
-    'Not known while another promise fails.',
-  );
+  assert.equal(hovered(), 'Not known while another promise fails.\u{200B}');
+});
+
+test('a tip forms no link in its hover, neither written out nor as a bare address', async () => {
+  marked(undefined, 6, { tip: '[a](command:b) https://c.example www.d.example e@f.example <g:h>' });
+  await run('refreshView');
+  await until(() => hovered()?.startsWith('[a]') === true);
+  assert.doesNotMatch(hovered() ?? '', /:[^\u{200B}]|www\.[^\u{200B}]|@[^\u{200B}]|<[^\u{200B}]/u);
 });
 
 test('the panel shows the goal at the cursor, with a label for a screen reader', async () => {

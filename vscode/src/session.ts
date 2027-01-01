@@ -1,37 +1,41 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
-import { LanguageClient } from 'vscode-languageclient/node';
+import { LanguageClient, State } from 'vscode-languageclient/node';
 import {
-  type CommandArgs,
-  type Reply,
   type ServerSettings,
   type ViewChanged,
+  checkFunctionCommand,
   methods,
   serverCommand,
   settingsSection,
 } from './contract';
-import { sayError } from './compiler';
 import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
-import { commandName, sayDone } from './said';
+import { guard, plain } from './plain';
+import { relay } from './relay';
+import { watched } from './functionCheck';
+import type { CheckTime } from './took';
 
 export interface Settings extends ServerSettings {
   readonly path: string;
 }
 
-export const serverSettings = (): ServerSettings => {
+// A server from before "typing" would check on nothing at all, so it is told "save".
+export const serverSettings = (typing = true): ServerSettings => {
   const read = vscode.workspace.getConfiguration(settingsSection);
+  const on = read.get<ServerSettings['check']['on']>('check.on', 'save');
   return {
     offline: read.get('offline', false),
     language: read.get('codeSupport', 'auto'),
     check: {
-      on: read.get('check.on', 'save'),
+      on: on === 'typing' && !typing ? 'save' : on,
       timeout: read.get('check.timeout', 0),
       threads: read.get('check.threads', 0),
       arguments: read.get('check.arguments', []),
     },
     hints: read.get('hints', true),
     lint: read.get('lint', true),
+    lintRules: read.get('lintRules', {}),
     prereleases: read.get('prereleases', false),
   };
 };
@@ -49,56 +53,6 @@ export const environment = (): Record<string, string> => ({
   ...(settings().offline ? { RTLY_OFFLINE: '1' } : {}),
 });
 
-const indent = 2;
-
-// A quick fix runs a server command past our own commands, so its answer is said here.
-const isArgs = (value: unknown): value is CommandArgs =>
-  typeof value === 'object' && value !== null && 'folder' in value;
-
-const isReply = (value: unknown): value is Reply => typeof value === 'object' && value !== null;
-
-const answered = async (
-  output: vscode.LogOutputChannel,
-  { id, args, reply }: { readonly id: string; readonly args: unknown; readonly reply: unknown },
-): Promise<void> => {
-  const command = commandName(id);
-  if (command === undefined || !isArgs(args) || !isReply(reply)) {
-    return;
-  }
-  output.appendLine(`rtly ${command}: ${JSON.stringify(reply, undefined, indent)}`);
-  if (reply.error !== undefined) {
-    await sayError(reply.error.message);
-  } else if (args.dryRun !== true) {
-    await sayDone(output, { command, args, reply });
-  }
-};
-
-interface Sent {
-  readonly command: string;
-  readonly args: unknown[];
-}
-
-// The client library words a refused request itself, so the server's message is said here.
-const relay = async (
-  output: vscode.LogOutputChannel,
-  { command, args }: Sent,
-  next: (command: string, args: unknown[]) => unknown,
-): Promise<unknown> => {
-  const log = (error: unknown): void => {
-    output.appendLine(String(error));
-  };
-  try {
-    const reply: unknown = await next(command, args);
-    answered(output, { id: command, args: args[0], reply }).catch(log);
-    return reply;
-  } catch (error) {
-    log(error);
-    const message = error instanceof Error ? error.message : String(error);
-    sayError(message).catch(log);
-    return undefined;
-  }
-};
-
 // The server names the editor and this version in its request line, unless telemetry is off.
 const own = (version: string | undefined): { extension?: string } =>
   vscode.env.isTelemetryEnabled && version !== undefined ? { extension: version } : {};
@@ -110,8 +64,8 @@ interface Served {
   readonly others: readonly string[];
 }
 
-const languageClient = ({ rtly, output, others, version }: Served): LanguageClient =>
-  new LanguageClient(
+const languageClient = ({ rtly, output, others, version }: Served): LanguageClient => {
+  const client: LanguageClient = new LanguageClient(
     'rattlery',
     'Rattlery',
     async () =>
@@ -129,19 +83,29 @@ const languageClient = ({ rtly, output, others, version }: Served): LanguageClie
         { scheme: 'file', language: 'antt' },
       ],
       initializationOptions: {
-        ...serverSettings(),
+        // A server that cannot check while typing must never be told to: sent once it is known to.
+        ...serverSettings(false),
         trusted: vscode.workspace.isTrusted,
         others,
         ...own(version),
       },
+      connectionOptions: { messageStrategy: guard },
       diagnosticCollectionName: 'rtly',
       outputChannel: output,
       middleware: {
         executeCommand: async (command, args: unknown[], next): Promise<unknown> =>
-          relay(output, { command, args }, next),
+          relay(
+            output,
+            { command, args },
+            command === checkFunctionCommand
+              ? async (id, given): Promise<unknown> => watched(client, { command: id, args: given })
+              : next,
+          ),
       },
     },
   );
+  return client;
+};
 
 export class Session {
   public rtly: Rtly | undefined;
@@ -149,6 +113,7 @@ export class Session {
   public others: readonly string[] = [];
   // The marks of each file in view, as the gutter last drew them.
   public readonly marks = new Map<string, readonly (string | undefined)[]>();
+  public readonly took = new Map<string, CheckTime>();
   private readonly drawn = new vscode.EventEmitter<undefined>();
   private readonly started = new vscode.EventEmitter<LanguageClient>();
   private readonly stale = new vscode.EventEmitter<string | undefined>();
@@ -181,9 +146,17 @@ export class Session {
     return this.drawn.event;
   }
 
-  public mark(uri: string, icons: readonly (string | undefined)[]): void {
+  public mark(uri: string, icons: readonly (string | undefined)[], took?: CheckTime): void {
     this.marks.set(uri, icons);
+    if (took !== undefined) {
+      this.took.set(uri, took);
+    }
     this.drawn.fire(undefined);
+  }
+
+  public offers(command: string): boolean {
+    const offered = this.client?.initializeResult?.capabilities.executeCommandProvider;
+    return offered?.commands.includes(command) === true;
   }
 
   public redraw(id?: string): void {
@@ -210,13 +183,22 @@ export class Session {
 
   public async sendSettings(): Promise<void> {
     await this.client?.sendNotification('workspace/didChangeConfiguration', {
-      settings: { [settingsSection]: serverSettings() },
+      settings: { [settingsSection]: serverSettings(this.offers(checkFunctionCommand)) },
     });
+  }
+
+  // The server that checks one function is the one that checks while you type.
+  private async fit(): Promise<void> {
+    const offered = this.offers(checkFunctionCommand);
+    await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', offered);
+    if (offered && settings().check.on === 'typing') {
+      await this.sendSettings();
+    }
   }
 
   private async next(step: () => Promise<void>): Promise<void> {
     this.queue = this.queue.then(step).catch((error: unknown) => {
-      this.notice = `rtly did not start: ${String(error)}`;
+      this.notice = plain(`rtly did not start: ${String(error)}`);
       this.output.appendLine(this.notice);
     });
     return this.queue;
@@ -257,11 +239,9 @@ export class Session {
     this.client = client;
     try {
       await client.start();
-      client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
-        this.redraw(id);
-      });
-      this.started.fire(client);
-      this.redraw();
+      this.follow(client);
+      await this.fit();
+      this.announce(client);
     } catch (error) {
       this.client = undefined;
       throw error;
@@ -269,8 +249,27 @@ export class Session {
     return client;
   }
 
+  // The library restarts a crashed server by itself, with the first options again.
+  private follow(client: LanguageClient): void {
+    client.onNotification(methods.viewChanged, ({ id }: ViewChanged) => {
+      this.redraw(id);
+    });
+    client.onDidChangeState(({ newState }) => {
+      if (newState === State.Running) {
+        this.fit().catch((error: unknown) => {
+          this.output.appendLine(`rtly was not told the settings: ${String(error)}`);
+        });
+      }
+    });
+  }
+
+  private announce(client: LanguageClient): void {
+    this.started.fire(client);
+    this.redraw();
+  }
+
   private say(line: string): void {
-    this.notice = line;
+    this.notice = plain(line);
     this.output.appendLine(line);
   }
 
@@ -280,6 +279,7 @@ export class Session {
     this.rtly = undefined;
     this.notice = undefined;
     this.marks.clear();
+    await vscode.commands.executeCommand('setContext', 'rattlery.canCheckFunction', false);
     try {
       await client?.stop();
     } catch (error) {

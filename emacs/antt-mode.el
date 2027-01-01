@@ -1,7 +1,7 @@
 ;;; antt-mode.el --- Mode for AnTT, the proof language of Rattle -*- lexical-binding: t; -*-
 
 ;; Author: Rattlery <info@rattlery.dev>
-;; Version: 0.1.1
+;; Version: 0.2.0
 ;; Package-Requires: ((emacs "31.1"))
 ;; Keywords: languages
 ;; URL: https://github.com/rattlery/editors

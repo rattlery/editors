@@ -1,7 +1,9 @@
 import path from 'node:path';
 import * as vscode from 'vscode';
 import type { Node } from '../contract';
+import { unlinked } from '../plain';
 import { type Session, serverSettings } from '../session';
+import type { CheckTime } from '../took';
 import { askView } from '../views/tree';
 
 export const languages: readonly string[] = ['rattle', 'antt'];
@@ -20,6 +22,10 @@ const off = ({ others }: Session): boolean => {
   return language === 'off' || (language === 'auto' && others.length > 0);
 };
 
+// The tip is the server's words, and VS Code draws a hover as Markdown.
+const hover = (tip: string): vscode.MarkdownString =>
+  new vscode.MarkdownString().appendText(unlinked(tip));
+
 const here = (nodes: readonly Node[], uri: string): Node[] =>
   nodes.flatMap((node) => [
     ...(node.open !== undefined && vscode.Uri.parse(node.open.uri).toString() === uri
@@ -28,15 +34,21 @@ const here = (nodes: readonly Node[], uri: string): Node[] =>
     ...here(node.children ?? [], uri),
   ]);
 
-const marksOf = async (session: Session, uri: string): Promise<Node[]> => {
+interface Answer {
+  readonly nodes: Node[];
+  readonly took?: CheckTime | undefined;
+}
+
+const marksOf = async (session: Session, uri: string): Promise<Answer> => {
   if (off(session)) {
-    return [];
+    return { nodes: [] };
   }
   try {
     const page = await askView(session, { id: 'goals', node: 'marks', uri });
-    return here(page.nodes ?? [], uri);
+    const { nodes = [], took, tookAt: at } = page;
+    return { nodes: here(nodes, uri), ...(took !== undefined && { took: { took, at } }) };
   } catch {
-    return [];
+    return { nodes: [] };
   }
 };
 
@@ -70,12 +82,13 @@ export class Marks implements vscode.Disposable {
     await Promise.all(
       editors.map(async (editor) => {
         const uri = editor.document.uri.toString();
-        const nodes = await marksOf(this.session, uri);
+        const { nodes, took } = await marksOf(this.session, uri);
         if (round === this.round) {
           this.put(editor, nodes);
           this.session.mark(
             uri,
             nodes.map((node) => node.icon),
+            took,
           );
         }
       }),
@@ -101,7 +114,7 @@ export class Marks implements vscode.Disposable {
                 // The whole line, so that pointing at it reads the mark's words.
                 {
                   range: new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER),
-                  hoverMessage: icon === '' ? (node.tip ?? says) : says,
+                  hoverMessage: icon === '' && node.tip !== undefined ? hover(node.tip) : says,
                 },
               ];
         }),

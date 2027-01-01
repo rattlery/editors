@@ -80,6 +80,10 @@ const titles = {
   stopProtecting: 'Stop protecting',
   plantMistakes: 'Plant mistakes',
   packageActions: 'Package actions',
+  checkFunction: 'Check this function',
+  tryInputs: 'Try inputs',
+  showUnfinished: 'Show unfinished proofs',
+  showAllGoals: 'Show goals at the cursor',
 };
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
@@ -131,12 +135,13 @@ test('the side bar, the settings and the untrusted limits are as planned', () =>
     'check.arguments',
     'hints',
     'lint',
+    'lintRules',
     'prereleases',
   ]);
   const restricted = new Set(manifest.capabilities.untrustedWorkspaces.restrictedConfigurations);
   assert.ok(
     names
-      .filter((one) => one === 'lint' || one.startsWith('check.'))
+      .filter((one) => one.startsWith('lint') || one.startsWith('check.'))
       .every((one) => restricted.has(`rattlery.${one}`)),
   );
 });

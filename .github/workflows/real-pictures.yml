@@ -1,17 +1,21 @@
-name: real pictures
+name: real server
 on:
   workflow_dispatch:
+    inputs:
+      rtly:
+        description: Branch, tag or commit of rattlery/rtly
+        default: main
 permissions: {}
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.rtly }}
   cancel-in-progress: true
 env:
   BUNDLE_URL: https://github.com/apenugon/maraca/releases/download/v0.1.0/rattle-0.1.0-x86_64-linux.tar.zst
   BUNDLE_SHA256: 3a69602cbbcfee15125c1b9cb9fac5641c5845fc4d87d48b7c32155366984bc9
   RTLY_NO_STATS: "1"
 jobs:
-  pictures:
-    name: pictures of the real server
+  real:
+    name: tests and pictures against the real server
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -27,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: rattlery/rtly
-          ref: main
+          ref: ${{ inputs.rtly }}
           path: rtly-src
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +79,13 @@ jobs:
           "$RUNNER_TEMP/bin/rtly" add github.com/rattlery/hex@0.3.4
           "$RUNNER_TEMP/bin/rtly" check || true
           git -C "$GITHUB_WORKSPACE/rtly-src" log -1 --oneline
+      - name: Test the extension against it
+        run: |
+          RATTLERY_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_PROJECT="$HOME/code/colours" \
+            xvfb-run -a npm run e2e
+        working-directory: vscode
       - name: Picture it
+        if: ${{ !cancelled() }}
         run: |
           RATTLERY_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_PROJECT="$HOME/code/colours" \
             xvfb-run -a -s "-screen 0 1600x1000x24" npm run shots

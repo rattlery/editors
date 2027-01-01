@@ -6,8 +6,12 @@ import { logged } from './standin';
 const attempts = 300;
 const pause = 100;
 
-export const until = async (what: string, met: () => Promise<boolean> | boolean): Promise<void> => {
-  for (let tried = 0; tried < attempts; tried += 1) {
+export const until = async (
+  what: string,
+  met: () => Promise<boolean> | boolean,
+  tries = attempts,
+): Promise<void> => {
+  for (let tried = 0; tried < tries; tried += 1) {
     if (await met()) {
       return;
     }

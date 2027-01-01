@@ -5,13 +5,14 @@ export interface ServerSettings {
   readonly offline: boolean;
   readonly language: 'auto' | 'on' | 'off';
   readonly check: {
-    readonly on: 'save' | 'demand' | 'off';
+    readonly on: 'save' | 'typing' | 'demand' | 'off';
     readonly timeout: number;
     readonly threads: number;
     readonly arguments: readonly string[];
   };
   readonly hints: boolean;
   readonly lint: boolean;
+  readonly lintRules: Readonly<Record<string, 'off' | 'hint' | 'warning'>>;
   readonly prereleases: boolean;
 }
 
@@ -63,6 +64,9 @@ export interface Page {
   readonly title: string;
   readonly markdown?: string;
   readonly asOf?: string;
+  readonly took?: string;
+  // Unix time in milliseconds at which the check that took so long ended.
+  readonly tookAt?: number;
   readonly nodes?: readonly Node[];
 }
 
@@ -104,6 +108,26 @@ export const serverCommands = {
   fetch: 'rattlery.server.fetch',
   verify: 'rattlery.server.verify',
 } as const;
+
+export const checkFunctionCommand = 'rattlery.server.checkFunction';
+export const contractGapsCommand = 'rattlery.server.contractGaps';
+export const tryContractCommand = 'rattlery.server.tryContract';
+
+// What the lens above a function hands over.
+export interface ContractArgs {
+  readonly uri: string;
+  readonly name: string;
+  readonly container?: string;
+}
+
+export interface Parameter {
+  readonly name: string;
+  readonly type: string;
+}
+
+export interface ContractPage extends Page {
+  readonly params?: readonly Parameter[];
+}
 
 export interface CommandArgs {
   readonly folder: string;

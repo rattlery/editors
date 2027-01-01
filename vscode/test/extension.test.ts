@@ -33,8 +33,7 @@ const nth =
   (index: number) =>
   (items: unknown): unknown =>
     (items as unknown[])[index];
-const first = nth(0);
-const third = nth(2);
+const [first, third] = [nth(0), nth(2)];
 
 const onPlatform = async (
   platform: string,
@@ -100,10 +99,11 @@ test('trusting the folder starts the server for our files only', async () => {
     check: { on: 'save', timeout: 0, threads: 0, arguments: [] },
     hints: true,
     lint: true,
+    lintRules: {},
     prereleases: false,
     trusted: true,
     others: [],
-    extension: '0.1.1',
+    extension: '0.2.0',
   });
 });
 
@@ -221,8 +221,8 @@ test('an edit made while a check runs never ends as checked', async () => {
   const uri = Uri.file(path.join(project, 'lib.rt'));
   const typed = async (): Promise<void> =>
     fake.typedText.fire({ document: { uri }, contentChanges: [{}] });
-  assert.match(await during(async () => fake.changed.fire(uri)), /changed since$/u);
-  assert.match(await during(typed), /changed since$/u);
+  assert.match(await during(async () => fake.changed.fire(uri)), /changed since, took \d\.\d s$/u);
+  assert.match(await during(typed), /changed since, took \d\.\d s$/u);
   assert.match(await during(async () => Promise.resolve()), /all proofs checked/u);
 });
 

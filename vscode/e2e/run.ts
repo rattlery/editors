@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { runTests } from '@vscode/test-electron';
-import { neighbour, project, userData, withStandin } from './standin';
+import { hidden } from './hidden';
+import { bundled } from './installed';
+import { links } from './links';
+import { neighbour, project, unbundled, userData, withStandin } from './standin';
 
 const root = path.resolve(__dirname, '..', '..');
 
@@ -26,6 +29,30 @@ const launches: readonly Launch[] = [
   { scenario: 'neighbour', folder: 'hex', beside: [neighbour()] },
 ];
 
+// Set to test a real rtly in a real project in place of the stand-in.
+const { RATTLERY_RTLY: rtly, RATTLERY_PROJECT: ready = '' } = process.env;
+
+const withReal = (binary: string): string => {
+  const dir = unbundled();
+  bundled(path.join(dir, 'bin'), binary);
+  return dir;
+};
+
+const against = async (binary: string): Promise<void> => {
+  await runTests({
+    extensionDevelopmentPath: withReal(binary),
+    extensionTestsPath: path.join(__dirname, 'suite.js'),
+    extensionTestsEnv: { E2E_SCENARIO: 'real' },
+    launchArgs: [
+      ready,
+      '--disable-extensions',
+      '--disable-workspace-trust',
+      '--user-data-dir',
+      userData({ 'rattlery.check.on': 'typing' }),
+    ],
+  });
+};
+
 const launch = async ({
   scenario,
   folder,
@@ -44,13 +71,25 @@ const launch = async ({
   });
 };
 
-const main = async (): Promise<void> => {
-  const packaged = process.env['EXTENSION_DIR'] !== undefined;
+const build = (packaged: boolean): void => {
   if (!packaged) {
     execFileSync(process.execPath, ['build.mjs'], { cwd: root, stdio: 'inherit' });
   }
+};
+
+const main = async (): Promise<void> => {
+  const packaged = process.env['EXTENSION_DIR'] !== undefined;
+  build(packaged);
+  if (rtly !== undefined) {
+    await against(rtly);
+    return;
+  }
   for (const one of packaged ? [{ scenario: 'packaged', folder: 'hex' }] : launches) {
     await launch(one);
+  }
+  if (!packaged) {
+    await hidden();
+    await links();
   }
 };
 

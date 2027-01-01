@@ -3,7 +3,7 @@
   "displayName": "Rattle Language Support",
   "publisher": "rattlery",
   "description": "Rattle highlighting, completion, hover, lint, rename, goals, proof state, tests, builds and packages. See what each call promises and whether it is proved.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "repository": {
@@ -62,7 +62,8 @@
         "rattlery.check.timeout",
         "rattlery.check.threads",
         "rattlery.check.arguments",
-        "rattlery.lint"
+        "rattlery.lint",
+        "rattlery.lintRules"
       ]
     },
     "virtualWorkspaces": {
@@ -355,6 +356,29 @@
         "command": "rattlery.packageActions",
         "title": "Package actions",
         "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.checkFunction",
+        "title": "Check this function",
+        "category": "Rattlery",
+        "enablement": "editorLangId == rattle"
+      },
+      {
+        "command": "rattlery.tryInputs",
+        "title": "Try inputs",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.showUnfinished",
+        "title": "Show unfinished proofs",
+        "category": "Rattlery",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "rattlery.showAllGoals",
+        "title": "Show goals at the cursor",
+        "category": "Rattlery",
+        "icon": "$(filter-filled)"
       }
     ],
     "configuration": {
@@ -385,11 +409,12 @@
           "type": "string",
           "enum": [
             "save",
+            "typing",
             "demand",
             "off"
           ],
           "default": "save",
-          "markdownDescription": "When the compiler checks your code."
+          "markdownDescription": "When the compiler checks your code. typing also shows compiler errors shortly after you stop typing, without saving. Saving still runs the full check."
         },
         "rattlery.check.timeout": {
           "type": "integer",
@@ -420,6 +445,62 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Warn about weak contracts, unsafe code and open proofs."
+        },
+        "rattlery.lintRules": {
+          "type": "object",
+          "properties": {
+            "always_true": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "no_result": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "contradiction": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "unsafe_code": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "axiom": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            },
+            "open_proof": {
+              "type": "string",
+              "enum": [
+                "off",
+                "hint",
+                "warning"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "default": {},
+          "markdownDescription": "Your own severity for one lint rule. It wins over [lint] in rtly.toml. Nothing is shown while `#rattlery.lint#` is off."
         },
         "rattlery.prereleases": {
           "type": "boolean",
@@ -454,6 +535,22 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "rattlery.showUnfinished",
+          "when": "false"
+        },
+        {
+          "command": "rattlery.showAllGoals",
+          "when": "false"
+        },
+        {
+          "command": "rattlery.checkFunction",
+          "when": "editorLangId == rattle && rattlery.canCheckFunction && isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.tryInputs",
+          "when": "activeWebviewPanelId == rattlery.contract && rattlery.canTryInputs && isWorkspaceTrusted"
+        },
         {
           "command": "rattlery.packageActions",
           "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted"
@@ -551,7 +648,19 @@
           "when": "false"
         }
       ],
+      "editor/context": [
+        {
+          "command": "rattlery.checkFunction",
+          "when": "editorLangId == rattle && rattlery.canCheckFunction && isWorkspaceTrusted",
+          "group": "rattlery@1"
+        }
+      ],
       "editor/title": [
+        {
+          "command": "rattlery.tryInputs",
+          "when": "activeWebviewPanelId == rattlery.contract && rattlery.canTryInputs && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
         {
           "command": "rattlery.packageActions",
           "when": "activeWebviewPanelId == rattlery.page && isWorkspaceTrusted",
@@ -601,6 +710,16 @@
         }
       ],
       "view/title": [
+        {
+          "command": "rattlery.showUnfinished",
+          "when": "view == rattlery.goals && rattlery.canShowUnfinished && !rattlery.unfinishedOnly",
+          "group": "navigation"
+        },
+        {
+          "command": "rattlery.showAllGoals",
+          "when": "view == rattlery.goals && rattlery.unfinishedOnly",
+          "group": "navigation"
+        },
         {
           "command": "rattlery.refreshView",
           "when": "view =~ /^rattlery\\./",

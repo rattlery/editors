@@ -6,10 +6,12 @@ import {
   StreamMessageWriter,
   createMessageConnection,
 } from 'vscode-jsonrpc/node';
+import type { ProgressType } from 'vscode-languageserver-protocol';
 import { commands } from './vscode';
 
 interface Options {
   initializationOptions: unknown;
+  connectionOptions?: object;
   documentSelector: unknown[];
   middleware: {
     executeCommand: (
@@ -24,6 +26,12 @@ interface Offered {
   executeCommandProvider?: { commands: string[] };
 }
 
+export { WorkDoneProgress } from 'vscode-languageserver-protocol';
+
+export const State = { Stopped: 1, Running: 2, Starting: 3 } as const;
+
+type Changed = (change: { newState: number }) => void;
+
 export class LanguageClient {
   public static latest: LanguageClient | undefined;
   public static failStart = false;
@@ -31,6 +39,7 @@ export class LanguageClient {
   private startFailed = false;
   private connection: MessageConnection | undefined;
   private child: ChildProcess | undefined;
+  private readonly changed: Changed[] = [];
 
   public constructor(
     public readonly id: string,
@@ -51,6 +60,8 @@ export class LanguageClient {
     this.connection = createMessageConnection(
       new StreamMessageReader(child.stdout),
       new StreamMessageWriter(child.stdin),
+      undefined,
+      this.clientOptions.connectionOptions,
     );
     this.connection.listen();
     this.initializeResult = await this.connection.sendRequest('initialize', {
@@ -59,6 +70,20 @@ export class LanguageClient {
     });
     await this.connection.sendNotification('initialized', {});
     this.register();
+  }
+
+  public onDidChangeState(listener: Changed): void {
+    this.changed.push(listener);
+  }
+
+  // As the library does after a crash: a new process, the first options again, then "running".
+  public async crash(): Promise<void> {
+    this.child?.kill();
+    this.connection?.dispose();
+    await this.start();
+    for (const listener of this.changed) {
+      listener({ newState: State.Running });
+    }
   }
 
   public async sendRequest<T>(
@@ -72,6 +97,17 @@ export class LanguageClient {
     return token === undefined
       ? this.connection.sendRequest<T>(method, params)
       : this.connection.sendRequest<T>(method, params, token);
+  }
+
+  public onProgress<P>(
+    type: ProgressType<P>,
+    token: string,
+    handler: (value: P) => void,
+  ): { dispose: () => void } {
+    if (this.connection === undefined) {
+      throw new Error('not started');
+    }
+    return this.connection.onProgress(type, token, handler);
   }
 
   public onNotification(method: string, handler: (params: unknown) => void): void {

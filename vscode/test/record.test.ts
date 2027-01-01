@@ -204,7 +204,7 @@ test('planting picks a function, runs under a cancellable notice and stops on ca
   assert.deepEqual(sent(), server('plantMistakes', { folder, name: 'src/lib.rt::sub' }));
   assert.deepEqual(fake.progress.at(-1), {
     location: 15,
-    title: 'Plant mistakes in [sub] (command:workbench.action.terminal.new)',
+    title: 'Plant mistakes in [sub]\u{200B}(command:workbench.action.terminal.new)',
     cancellable: true,
   });
   await fake.cancel.fire(undefined);

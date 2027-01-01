@@ -35,6 +35,15 @@ export interface Folder {
   readonly name: string;
 }
 
+export class MarkdownString {
+  public value = '';
+
+  public appendText(text: string): this {
+    this.value += text;
+    return this;
+  }
+}
+
 interface Provider {
   onDidChangeMcpServerDefinitions: unknown;
   provideMcpServerDefinitions: () => Promise<object[]>;
@@ -71,6 +80,7 @@ export const fake = {
   changed: new Emitter<Uri>(),
   telemetry: new Emitter<boolean>(),
   progress: [] as unknown[],
+  reported: [] as unknown[],
   cancel: new Emitter<undefined>(),
   configured: new Emitter<{ affectsConfiguration: (key: string) => boolean }>(),
 };
@@ -146,9 +156,11 @@ export const window = {
     fake.views.set(id, view);
     return view;
   },
-  createWebviewPanel: (_type: string, title: string, _column: number, options: unknown) => {
+  createWebviewPanel: (type: string, title: string, column: number, options: unknown) => {
     const panel = {
       ...nothing,
+      type,
+      column,
       title,
       options,
       webview: { html: '' },
@@ -180,7 +192,8 @@ export const window = {
       token.isCancellationRequested = true;
     });
     try {
-      return await run(undefined, token);
+      const progress = { report: (value: unknown): number => fake.reported.push(value) };
+      return await run(progress, token);
     } finally {
       subscription.dispose();
     }

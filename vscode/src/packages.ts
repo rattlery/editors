@@ -10,6 +10,7 @@ import {
 } from './contract';
 import { sayError } from './compiler';
 import { list } from './list';
+import { plain } from './plain';
 import { sayDone } from './said';
 import type { Session } from './session';
 
@@ -171,7 +172,7 @@ export class Packages {
       error: { message: `rtly list failed: ${String(error)}` },
     }));
     if (reply.error !== undefined) {
-      await vscode.window.showErrorMessage(reply.error.message);
+      await vscode.window.showErrorMessage(plain(reply.error.message));
       return undefined;
     }
     return (reply.packages ?? []).filter((one) => one.kind !== 'transitive');
@@ -203,9 +204,11 @@ export class Packages {
     }
     const picked = await vscode.window.showQuickPick(
       (reply.packages ?? []).map((one) => ({
-        label: `${one.owner}/${one.name}`,
-        description: one.latest,
-        detail: [one.description, one.proof, one.trust, one.recheck].filter(Boolean).join(' · '),
+        label: plain(`${one.owner}/${one.name}`),
+        description: plain(one.latest),
+        detail: plain(
+          [one.description, one.proof, one.trust, one.recheck].filter(Boolean).join(' · '),
+        ),
         package: one,
       })),
       {

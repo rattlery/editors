@@ -1,7 +1,7 @@
 id = "rattlery-lsp"
 name = "Rattle Language Support"
 description = "Rattle and AnTT highlighting and outline, proof tasks, and packages with their proof state through rtly. Unofficial."
-version = "0.1.1"
+version = "0.2.0"
 schema_version = 1
 authors = ["Rattlery <info@rattlery.dev>"]
 repository = "https://github.com/rattlery/editors"

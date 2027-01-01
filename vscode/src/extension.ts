@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { settingsSection } from './contract';
+import { checkFunctionCommand, settingsSection } from './contract';
 import { showMenu } from './menu';
 import { Packages, projectFolder } from './packages';
 import { parts as features } from './parts';
@@ -77,6 +77,18 @@ const checkProofs = async (running: Session): Promise<void> => {
   }
 };
 
+// The server takes the function around the line and says the answer itself.
+const checkFunction = async (running: Session): Promise<void> => {
+  const editor = vscode.window.activeTextEditor;
+  if (editor?.document.languageId === 'rattle' && running.offers(checkFunctionCommand)) {
+    await vscode.commands.executeCommand(checkFunctionCommand, {
+      folder: editor.document.uri.toString(),
+      query: '',
+      limit: editor.selection.active.line + 1,
+    });
+  }
+};
+
 type Command = (argument?: unknown) => Promise<void> | void;
 
 interface Parts {
@@ -106,6 +118,7 @@ const commandsFor = ({
   ...packageCommands(packages),
   showMenu: async () => showMenu(running),
   checkProofs: async () => checkProofs(running),
+  checkFunction: async () => checkFunction(running),
   runTests: async (aimed) => job(running, 'test', aimed),
   build: async (aimed) => job(running, 'build', aimed),
   stopCheck: async (): Promise<void> => {

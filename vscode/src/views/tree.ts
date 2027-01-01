@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { type Act, type Location, type Node, type Page, type ViewAsk, methods } from '../contract';
+import { plain } from '../plain';
 import type { Session } from '../session';
 import { plant } from './plant';
 
@@ -64,7 +65,7 @@ interface Choice {
 
 const choicesFor = (session: Session, { open, acts = [] }: Node): Choice[] => [
   ...acts.map((act) => ({
-    label: act.title,
+    label: plain(act.title),
     run: async (): Promise<void> => runAct(session, act),
   })),
   ...(open === undefined
@@ -76,7 +77,9 @@ export const clickNode = async (session: Session, node: Node): Promise<void> => 
   const choices = choicesFor(session, node);
   const [first, ...rest] = choices;
   const picked =
-    rest.length === 0 ? first : await vscode.window.showQuickPick(choices, { title: node.label });
+    rest.length === 0
+      ? first
+      : await vscode.window.showQuickPick(choices, { title: plain(node.label) });
   await picked?.run();
 };
 
@@ -127,11 +130,13 @@ const note = ({ markdown, asOf }: Page): string =>
     .filter((line) => line !== undefined && line !== '')
     .join('\n');
 
-export type Where = () => Pick<ViewAsk, 'uri' | 'position'>;
+export type Where = () => Pick<ViewAsk, 'uri' | 'position' | 'node'>;
 
 export interface Drawn {
   readonly where?: Where;
   readonly buttons?: boolean;
+  // Told of every top page once it is shown.
+  readonly drawn?: (page: Page, view: vscode.TreeView<Node>) => void;
 }
 
 export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
@@ -141,17 +146,19 @@ export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
   private readonly id: string;
   private readonly where: Where;
   private readonly buttons: boolean;
+  private readonly drawn: Drawn['drawn'];
   private rows: readonly Node[] = [];
 
   public constructor(
     session: Session,
     id: string,
-    { where = (): ReturnType<Where> => ({}), buttons = false }: Drawn = {},
+    { where = (): ReturnType<Where> => ({}), buttons = false, drawn }: Drawn = {},
   ) {
     this.session = session;
     this.id = id;
     this.where = where;
     this.buttons = buttons;
+    this.drawn = drawn;
     this.view = vscode.window.createTreeView(`${prefix}${id}`, { treeDataProvider: this });
   }
 
@@ -183,8 +190,7 @@ export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
         ...(node === undefined ? {} : { node: node.id }),
       });
       if (node === undefined) {
-        this.view.message = note(page);
-        this.rows = page.nodes ?? [];
+        this.show(page);
       }
       return [...(page.nodes ?? [])];
     } catch (error) {
@@ -196,5 +202,11 @@ export class Tree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
   public dispose(): void {
     this.view.dispose();
     this.changed.dispose();
+  }
+
+  private show(page: Page): void {
+    this.view.message = note(page);
+    this.rows = page.nodes ?? [];
+    this.drawn?.(page, this.view);
   }
 }

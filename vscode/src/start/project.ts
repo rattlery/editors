@@ -3,6 +3,7 @@ import { projectFolder } from '../packages';
 import { ask } from './ask';
 import { newProject } from './create';
 import { canProve } from '../proofs';
+import { plain } from '../plain';
 import { sayError } from '../compiler';
 import type { Session } from '../session';
 import { reopenElsewhere } from './reopen';
@@ -154,7 +155,9 @@ const cleanCache = async (session: Session): Promise<void> => {
   const reply = await ask<Cleaned>(session, 'cacheClean', { folder });
   if (reply !== undefined && !(await failed(reply))) {
     await vscode.window.showInformationMessage(
-      `Deleted ${String(reply.files)} files, ${String(reply.bytes)} bytes, from ${reply.dir}.`,
+      plain(
+        `Deleted ${String(reply.files)} files, ${String(reply.bytes)} bytes, from ${reply.dir}.`,
+      ),
     );
   }
 };

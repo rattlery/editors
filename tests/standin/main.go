@@ -45,6 +45,9 @@ const (
 	cancelled    = -32800
 
 	versionField = "jsonrpc"
+	methodField  = "method"
+	executing    = "workspace/executeCommand"
+	paramsField  = "params"
 	rpcVersion   = "2.0"
 	listed       = `{"packages":[{"name":"github.com/rattlery/hex","version":"0.1.0","kind":"direct"},` +
 		`{"name":"github.com/rattlery/json","version":"0.2.0","kind":"transitive"}]}`
@@ -342,7 +345,8 @@ func (s *server) run(got *message) bool {
 		s.notify("rattlery/viewChanged", "changed.record.json")
 	default:
 		slow = strings.Contains(sent, "rattlery.server.plantMistakes") &&
-			!strings.Contains(sent, `"refused"`)
+			!strings.Contains(sent, `"refused"`) ||
+			strings.Contains(sent, `"slow"`)
 	}
 
 	if s.conf.Hold && slow {
@@ -360,9 +364,11 @@ func (s *server) take(got *message) {
 		s.start(got.Params)
 	case "initialized":
 		s.notify("rattlery/viewChanged", "changed.json")
+		s.notify("window/showMessage", "shown.json")
+		s.ask("window/showMessageRequest", "ask.json")
 	case "textDocument/didOpen":
 		s.diagnose(got.Params)
-	case runTests, "workspace/executeCommand":
+	case runTests, executing:
 		if s.run(got) {
 			return
 		}
@@ -397,7 +403,37 @@ func (s *server) start(params json.RawMessage) {
 		asked.Options.Language != "on" && len(asked.Options.Others) > 0
 }
 
+// A run that the server gives up says why where its progress ends.
+func (s *server) replaced(params json.RawMessage) {
+	var asked struct {
+		Token string `json:"workDoneToken"`
+	}
+
+	err := json.Unmarshal(params, &asked)
+	if err != nil {
+		panic(err)
+	}
+
+	if asked.Token == "" || !strings.Contains(string(params), `stopped.rt"`) {
+		return
+	}
+
+	for _, value := range []map[string]any{
+		{"kind": "report", messageField: "Trying the function."},
+		{"kind": "end", messageField: "Stopped by a newer run or an edit."},
+	} {
+		send(s.out, map[string]any{
+			versionField: rpcVersion, methodField: "$/progress",
+			paramsField: map[string]any{"token": asked.Token, "value": value},
+		})
+	}
+}
+
 func (s *server) reply(got *message) {
+	if got.Method == executing {
+		s.replaced(got.Params)
+	}
+
 	reply := response(got, s.conf, s.root)
 	if s.silent && strings.HasPrefix(got.Method, "textDocument/") {
 		reply["result"] = nil
@@ -462,8 +498,8 @@ func (s *server) diagnose(params json.RawMessage) {
 	found, has := data("diagnostics.json", s.root)
 	if has && !s.silent && manifest(s.root) && strings.HasSuffix(uri, "/lib.rt") {
 		send(s.out, map[string]any{
-			versionField: rpcVersion, "method": "textDocument/publishDiagnostics",
-			"params": map[string]any{"uri": uri, "diagnostics": found},
+			versionField: rpcVersion, methodField: "textDocument/publishDiagnostics",
+			paramsField: map[string]any{"uri": uri, "diagnostics": found},
 		})
 	}
 }
@@ -480,7 +516,25 @@ func (s *server) notify(method, file string) {
 	}
 
 	for _, params := range all {
-		send(s.out, map[string]any{versionField: rpcVersion, "method": method, "params": params})
+		send(
+			s.out,
+			map[string]any{versionField: rpcVersion, methodField: method, paramsField: params},
+		)
+	}
+}
+
+func (s *server) ask(method, file string) {
+	params, found := data(file, s.root)
+	if found {
+		send(
+			s.out,
+			map[string]any{
+				versionField: rpcVersion,
+				"id":         file,
+				methodField:  method,
+				paramsField:  params,
+			},
+		)
 	}
 }
 
@@ -495,9 +549,18 @@ func send(out io.Writer, content map[string]any) {
 
 func response(got *message, conf config, root string) map[string]any {
 	reply := map[string]any{versionField: rpcVersion, "id": got.ID}
-	if strings.Contains(string(got.Params), `"refused"`) {
+	sent := string(got.Params)
+
+	switch {
+	case strings.Contains(sent, `"refused"`):
+		// A value that cannot be read, which another value mends.
 		reply["error"] = map[string]any{codeField: -32602, messageField: "nothing was run: refused"}
-	} else {
+	case strings.Contains(sent, `"closed"`):
+		// Nothing a value can mend.
+		reply["error"] = map[string]any{codeField: -32803, messageField: "the file is not open"}
+	case strings.Contains(sent, `stopped.rt"`):
+		reply["result"] = map[string]bool{"stopped": true}
+	default:
 		reply["result"] = answer(got.Method, got.Params, conf, root)
 	}
 
@@ -523,6 +586,7 @@ func capabilities(commands []string) map[string]any {
 		"textDocument/documentSymbol": "documentSymbolProvider",
 		"textDocument/foldingRange":   "foldingRangeProvider",
 		"textDocument/codeLens":       "codeLensProvider",
+		"textDocument/formatting":     "documentFormattingProvider",
 		"textDocument/definition":     "definitionProvider",
 		"textDocument/references":     "referencesProvider",
 		"textDocument/rename":         "renameProvider",
@@ -551,7 +615,7 @@ func answer(method string, params json.RawMessage, conf config, root string) any
 			"capabilities": capabilities(commands),
 			"serverInfo":   map[string]any{nameKey: "rtly", versionKey: conf.Version},
 		}
-	case "workspace/executeCommand":
+	case executing:
 		return execute(params, root)
 	case "rattlery/view":
 		page, found := view(params, root)

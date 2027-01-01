@@ -25,6 +25,8 @@ New to proofs? **Rattlery: First steps** goes from an empty folder to a first sm
 - **As you type** a call, see its parameters, `requires` and `ensures`.
 - **Before you update**, see which calls lose a promise or must meet a new condition.
 - **Before you release**, see which promises you dropped and which version number fits.
+- **Above a function**, see one other answer its contract would also accept, if one turns up. Click it, then **Try inputs** with your own values. This reads simple functions only.
+- **On a local**, hover to see its type.
 
 ## Prove, run and test
 
@@ -32,14 +34,17 @@ The extension can install the compiler and pin its version.
 
 ![The Rattlery side bar with project, packages, contracts and goals, next to code with one function that fails on a named value and one open goal](https://github.com/rattlery/editors/raw/HEAD/vscode/media/goals.png)
 
-- Errors on their lines, on save or on demand.
-- Open goals, the facts known at each and the values that break them.
-- Marks in the margin show what is checked, open or failed.
+- Errors on their lines, on save or on demand. In a Bazel project also while you type, if you set `rattlery.check.on` to `typing`.
+- **Check this function** tries one function by itself, in a Bazel project.
+- Open goals, the facts known at each and the values that break them. One button lists the unfinished AnTT proofs instead.
+- Marks in the margin show what is checked, open or failed. The status bar says how long the last check or build took.
+- Projects for `cargo rattle` are checked into the same goals view.
+- The Record view keeps your checks. Accept a state as reviewed and see what changed since, plant small mistakes to find out whether a check catches them, or write a proof report.
 - Where your `BUILD` file has a target, code lenses run and build `main` and run each test. The Test view lists the tests.
 
 ## Write and read
 
-Completion that adds the `use` line, snippets, go to definition, references and callers, rename with a preview, quick fixes and lint. Inlay hints name parameters. Type `\to` and a space for `→`. Syntax highlighting for Rattle and AnTT.
+Completion that adds the `use` line, snippets, go to definition, references and callers, rename with a preview, quick fixes and lint, with your own severity for each rule. Refactorings extract, inline, move an item or change a signature along with its calls, and you can open what the macros expand to. Formatting uses the Rattle formatter you have installed. In `.antt` files you get what `antt` says. Inlay hints name parameters. Type `\to` and a space for `→`. Syntax highlighting for Rattle and AnTT.
 
 ## Packages
 

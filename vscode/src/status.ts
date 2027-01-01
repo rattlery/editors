@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs';
 import * as vscode from 'vscode';
+import { plain } from './plain';
 import {
   type Record,
   type Run,
@@ -13,6 +14,7 @@ import {
 import { languages } from './goals/marks';
 import type { Session } from './session';
 import { taskType } from './tasks';
+import { Took } from './took';
 
 export const neighbours = ['RattleFoundation.rattle', 'ohernandezdev.rattle-language-support'];
 
@@ -38,6 +40,7 @@ const writtenBefore = (file: string, since: number | undefined): boolean => {
 export class Status implements vscode.Disposable {
   private readonly records = new Map<string, Record>();
   private readonly runs = new Map<string, Run>();
+  private readonly took = new Took();
   private readonly item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
   private readonly session: Session;
 
@@ -45,6 +48,7 @@ export class Status implements vscode.Disposable {
     this.session = session;
     this.item.command = 'rattlery.showMenu';
     session.onMarks(() => {
+      this.heard();
       this.draw();
     });
     this.draw();
@@ -56,12 +60,17 @@ export class Status implements vscode.Disposable {
     const folder =
       (open && vscode.workspace.getWorkspaceFolder(open)) ?? vscode.workspace.workspaceFolders?.[0];
     const record = folder && this.records.get(folder.uri.toString());
-    const { icon, text: said } = this.say(record);
+    const { icon, text } = this.say(record);
+    const took = folder && this.took.of(folder.uri.toString());
+    const said = [text, ...(took === undefined ? [] : [`took ${plain(took)}`])]
+      .filter((part) => part !== '')
+      .join(', ');
     this.item.text = said === '' ? `${icon} Rattlery` : `${icon} Rattlery: ${said}`;
     this.item.tooltip = this.session.notice ?? 'Rattle Language Support';
   }
 
   public started(event: vscode.TaskProcessStartEvent): void {
+    this.took.started(event);
     const folder = checked(event.execution.task);
     if (folder !== undefined) {
       this.runs.set(folder, { since: Date.now(), edited: false });
@@ -96,6 +105,9 @@ export class Status implements vscode.Disposable {
   }
 
   public ended(event: vscode.TaskProcessEndEvent): void {
+    if (this.took.ended(event)) {
+      this.draw();
+    }
     const folder = checked(event.execution.task);
     if (folder === undefined) {
       return;
@@ -110,6 +122,15 @@ export class Status implements vscode.Disposable {
 
   public dispose(): void {
     this.item.dispose();
+  }
+
+  private heard(): void {
+    for (const [uri, took] of this.session.took) {
+      const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.parse(uri));
+      if (folder !== undefined) {
+        this.took.heard(uri, folder.uri.toString(), took);
+      }
+    }
   }
 
   // An open Rattle file is spoken for by its marks, and only they may say checked.
