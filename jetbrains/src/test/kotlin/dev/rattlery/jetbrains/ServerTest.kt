@@ -90,6 +90,12 @@ class ServerTest : StandinTestCase() {
         fixture.editor.caretModel.moveToOffset(fixture.editor.document.textLength)
         val offered = fixture.completeBasic().orEmpty().map { it.lookupString }
         assertContainsElements(offered, "clamp", "triangle")
+        waitFor("the folds of rtly") {
+            fixture.doHighlighting()
+            fixture.editor.foldingModel.allFoldRegions.any {
+                fixture.editor.document.getLineNumber(it.startOffset) == 5
+            }
+        }
     }
 
     fun testHelpInTheManifest() {

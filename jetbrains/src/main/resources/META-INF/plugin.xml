@@ -16,6 +16,7 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <textmate.bundleProvider implementation="dev.rattlery.jetbrains.Grammar"/>
+        <lang.foldingBuilder language="textmate" implementationClass="dev.rattlery.jetbrains.Folding"/>
         <applicationConfigurable parentId="tools" id="dev.rattlery.jetbrains.settings" displayName="Rattlery"
                                  instance="dev.rattlery.jetbrains.SettingsPage"/>
         <notificationGroup id="Rattlery" displayType="STICKY_BALLOON"/>

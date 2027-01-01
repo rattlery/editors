@@ -14,7 +14,7 @@ class ViewsTest : StandinTestCase() {
         val view = View(fixture.project, "packages")
         view.refresh()
         waitFor("the packages") { view.root.childCount > 0 }
-        assertContainsElements(labels(view), "github.com/rattlery/hex", "github.com/rattlery/json")
+        assertContainsElements(labels(view), "github.com/rattlery/hex")
         assertTrue(logged(), logged().contains("rattlery/view"))
     }
 

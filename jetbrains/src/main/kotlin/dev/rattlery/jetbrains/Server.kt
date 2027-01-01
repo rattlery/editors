@@ -19,6 +19,7 @@ import org.eclipse.lsp4j.ExecuteCommandParams
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.Location
 import org.eclipse.lsp4j.Position
+import org.eclipse.lsp4j.WorkspaceFolder
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import org.eclipse.lsp4j.jsonrpc.services.JsonRequest
 import org.eclipse.lsp4j.services.LanguageServer
@@ -120,6 +121,13 @@ private class Features : LSPClientFeatures() {
     // rtly knows an editor by this name.
     override fun initializeParams(initializeParams: InitializeParams) {
         initializeParams.clientInfo = ClientInfo("JetBrains", ApplicationInfo.getInstance().fullVersion)
+        // A project without a content root has no folder to send, and rtly looks for rtly.toml in it.
+        if (initializeParams.workspaceFolders.isNullOrEmpty()) {
+            project.basePath?.let {
+                val uri = Path.of(it).toUri().toString()
+                initializeParams.workspaceFolders = listOf(WorkspaceFolder(uri.removeSuffix("/"), project.name))
+            }
+        }
     }
 }
 

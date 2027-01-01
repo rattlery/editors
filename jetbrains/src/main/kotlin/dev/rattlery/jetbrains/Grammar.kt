@@ -15,12 +15,12 @@ internal fun pluginOf(type: Class<*>): PluginDescriptor? =
 class Grammar :
     TextMateBundleProvider,
     PluginAware {
-    private lateinit var plugin: PluginDescriptor
+    private var plugin: PluginDescriptor? = null
 
     override fun setPluginDescriptor(pluginDescriptor: PluginDescriptor) {
         plugin = pluginDescriptor
     }
 
     override fun getBundles(): List<TextMateBundleProvider.PluginBundle> =
-        listOf(TextMateBundleProvider.PluginBundle("rattle", plugin.pluginPath.resolve("textmate")))
+        listOf(TextMateBundleProvider.PluginBundle("rattle", checkNotNull(plugin).pluginPath.resolve("textmate")))
 }

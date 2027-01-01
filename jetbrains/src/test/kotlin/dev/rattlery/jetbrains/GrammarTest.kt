@@ -37,7 +37,7 @@ class GrammarTest : StandinTestCase() {
             fixture.editor.document.text
                 .startsWith("//"),
         )
-        fixture.configureByText("c.rt", "fn c() {\n    let x = 1;\n    x\n}")
+        fixture.configureByText("c.rt", listOf("fn c() {", "    let x = 1;", "    x", "}").joinToString("\n"))
         EditorTestUtil.buildInitialFoldingsInBackground(fixture.editor)
         assertTrue(
             "no fold region",
