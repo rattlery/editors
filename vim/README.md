@@ -37,7 +37,14 @@ Plug 'rattlery/editors', { 'rtp': 'vim' }
 Open a `.rt` file and you have colours. Run `:make` to check the project. It builds the project's code even in a
 folder you have not trusted, so run it only on code you trust.
 
-Checks need x86-64 Linux with AVX2, where rtly fetches the Rattle compiler if it is missing.
+Checks need x86-64 Linux with AVX2 and the Rattle compiler. rtly downloads it only once you have said yes, and `:make`
+cannot ask. Run this once in a terminal, in your project folder:
+
+```sh
+rtly toolchain install
+```
+
+Without it, `:make` stops and names that command.
 
 ## Answers and trust
 

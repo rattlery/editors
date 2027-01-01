@@ -42,7 +42,15 @@ before, delete the `plugin/rattlery.lua` it wrote into your Neovim config.
 Open a `.rt` file. `:checkhealth rattlery` says what is missing. `:Rattlery packages` shows the packages of the
 project, `:Rattlery goals` the goals of the last check, and `:Rattlery check` runs one.
 
-Checks, builds and tests need x86-64 Linux with AVX2, where rtly fetches the Rattle compiler if it is missing.
+Checks, builds and tests need x86-64 Linux with AVX2 and the Rattle compiler. rtly downloads it only once you have said
+yes, so run this once in a terminal, in your project folder:
+
+```sh
+rtly toolchain install
+```
+
+The **Rattle toolchain** row in `:Rattlery project` does the same and asks first. Without a compiler, `:Rattlery check`
+stops and names that command, and saving a file checks nothing. `:Rattlery goals` says why.
 
 ## Trust
 
