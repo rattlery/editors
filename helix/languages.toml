@@ -40,4 +40,4 @@ source = { git = "https://github.com/IVRZ-da/tree-sitter-rattle", rev = "6f8816a
 
 [[grammar]]
 name = "antt"
-source = { git = "https://github.com/rattlery/editors", rev = "f23445d99e6cd8cb3d60c6563a0466e9cf367cfc", subpath = "zed/antt-parser" }
+source = { git = "https://github.com/rattlery/editors", rev = "fa579aab7b515159a7bed10c55839d0ca3214c62", subpath = "zed/antt-parser" }
