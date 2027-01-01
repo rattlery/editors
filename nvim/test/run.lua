@@ -487,7 +487,7 @@ else
   check("the packages view lists what rtly add locked", function()
     local project = work .. "/added"
     vim.fn.mkdir(project .. "/src", "p")
-    vim.fn.writefile({ 'name = "github.com/example/added"', 'version = "0.1.0"' }, project .. "/rtly.toml")
+    vim.fn.writefile({ "dependencies = []" }, project .. "/rtly.toml")
     vim.fn.writefile({ "pub fn one() -> u64 {", "  1", "}" }, project .. "/src/lib.rt")
     local done = vim.system({ vim.env.RTLY, "add", "github.com/rattlery/hex" }, { cwd = project, text = true }):wait()
     assert(done.code == 0, done.stdout .. done.stderr)
