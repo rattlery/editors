@@ -3,6 +3,8 @@
 `rattle-mode` for Rattle, `antt-mode` for AnTT, and `rtly lsp` through Eglot: hover, definition, completion, code
 actions, diagnostics, inlay hints and colours from the server.
 
+`antt-mode` is in its own file, `antt-mode.el`. It comes with `(require 'rattle-mode)`.
+
 ## Set up
 
 You need Emacs 31.1 or later and [rtly](https://github.com/rattlery/rtly) in your PATH. From a copy of this repository:
