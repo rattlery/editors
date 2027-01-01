@@ -47,7 +47,7 @@ class GrammarTest : StandinTestCase() {
     fun testRattleFilesCarryOurIcon() {
         val drawn =
             listOf("c.rt", "d.antt", "e.txt").map { name ->
-                Icons().getIcon(fixture.addFileToProject(name, "").virtualFile, 0, project) != null
+                Icons().getIcon(fixture.addFileToProject(name, "").virtualFile, 0, fixture.project) != null
             }
         assertEquals(listOf(true, true, false), drawn)
     }
