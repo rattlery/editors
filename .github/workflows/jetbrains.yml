@@ -48,7 +48,7 @@ jobs:
           gradle-version: 9.9.4
       - name: Lint
         working-directory: jetbrains
-        run: gradle ktlintCheck detektMain detektTest --continue
+        run: gradle ktlintCheck detektMain detektTest detektScreens --continue
       - name: Test
         if: ${{ !cancelled() }}
         working-directory: jetbrains
@@ -65,3 +65,126 @@ jobs:
             jetbrains/build/distributions/*.zip
             jetbrains/build/reports
           if-no-files-found: ignore
+
+  real:
+    name: real rtly and IDE
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BUNDLE_URL: https://github.com/apenugon/maraca/releases/download/v0.1.0/rattle-0.1.0-x86_64-linux.tar.zst
+      BUNDLE_SHA256: 3a69602cbbcfee15125c1b9cb9fac5641c5845fc4d87d48b7c32155366984bc9
+      IDEA_URL: https://github.com/JetBrains/intellij-community/releases/download/idea/2026.3.2/idea-2026.3.2.tar.gz
+      IDEA_SHA256: e30fbeb02124debc3018b68ab1b272943e8ccbd48e5ac466d0bfefca190717b5
+      LSP4IJ_URL: https://plugins.jetbrains.com/plugin/download?pluginId=com.redhat.devtools.lsp4ij&version=0.31.2
+      LSP4IJ_SHA256: af53ed730f9ee6f0f3b4460458d2b3b14b7a7fc831e56adf7cb53666aa35d1f1
+      RTLY_NO_STATS: "1"
+      RTLY_LOCAL_COMPILER: "1"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the pinned rtly version
+        id: pin
+        run: echo "rtly=$(cat rtly.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rattlery/rtly
+          ref: ${{ steps.pin.outputs.rtly }}
+          path: rtly-src
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: rattle-src/upstream
+          sparse-checkout: x86-model
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: rtly-src/go.mod
+          cache: false
+      - name: Download the toolchain bundle and check it
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/rattle.tar.zst"
+          curl -fsSL --retry 3 -o "$f" "$BUNDLE_URL"
+          echo "$BUNDLE_SHA256  $f" | sha256sum -c -
+          mkdir -p rattle-src/rattle
+          tar --zstd -xf "$f" -C rattle-src/rattle
+          rm -f "$f"
+          : > rattle-src/rattle/user.bazelrc
+          mv rattle-src/upstream/x86-model rattle-src/x86-model
+          mkdir -p "$HOME/.rattle/bin"
+          ln -sf "$PWD/rattle-src/rattle/build/cargo/release/antt" "$HOME/.rattle/bin/antt"
+          echo "$HOME/.rattle/bin" >> "$GITHUB_PATH"
+          echo "RATTLE_HOME=$PWD/rattle-src" >> "$GITHUB_ENV"
+      - name: Build rtly
+        working-directory: rtly-src
+        run: go build -o "$RUNNER_TEMP/bin/rtly" ./cmd/rtly
+      - name: Make the project and check it once
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/code"
+          cd "$HOME/code"
+          "$RUNNER_TEMP/bin/rtly" version
+          "$RUNNER_TEMP/bin/rtly" new --no-agents github.com/example/colours
+          cp "$GITHUB_WORKSPACE/tests/projects/colours/src/lib.rt" colours/src/lib.rt
+          cd colours
+          "$RUNNER_TEMP/bin/rtly" add github.com/rattlery/hex@0.3.4
+          "$RUNNER_TEMP/bin/rtly" check || true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: 9.9.4
+      - name: Test against the real rtly
+        working-directory: jetbrains
+        run: |
+          RATTLERY_REAL_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_REAL_PROJECT="$HOME/code/colours" \
+            gradle test --tests dev.rattlery.jetbrains.RealTest --no-daemon
+      - name: Build the plugins
+        if: ${{ !cancelled() }}
+        working-directory: jetbrains
+        run: gradle buildPlugin screensJar
+      - name: Download the open-source IDE and LSP4IJ and check them
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/idea.tar.gz" "$IDEA_URL"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lsp4ij.zip" "$LSP4IJ_URL"
+          echo "$IDEA_SHA256  $RUNNER_TEMP/idea.tar.gz" | sha256sum -c -
+          echo "$LSP4IJ_SHA256  $RUNNER_TEMP/lsp4ij.zip" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/idea" "$RUNNER_TEMP/plugins"
+          tar -xzf "$RUNNER_TEMP/idea.tar.gz" -C "$RUNNER_TEMP/idea" --strip-components=1
+          rm "$RUNNER_TEMP/idea.tar.gz"
+          unzip -q "$RUNNER_TEMP/lsp4ij.zip" -d "$RUNNER_TEMP/plugins"
+          unzip -q jetbrains/build/distributions/*.zip -d "$RUNNER_TEMP/plugins"
+          cp jetbrains/build/libs/rattlery-screens.jar "$RUNNER_TEMP/plugins/"
+          sudo apt-get install -y -q xvfb > /dev/null
+      - name: Picture the first start, and click Install
+        if: ${{ !cancelled() }}
+        run: |
+          rm -f "$HOME/.local/bin/rtly"
+          bash jetbrains/src/screens/ide.sh first
+          "$HOME/.local/bin/rtly" version
+      - name: Picture everything with the real rtly
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          cp "$RUNNER_TEMP/bin/rtly" "$HOME/.local/bin/rtly"
+          bash jetbrains/src/screens/ide.sh all
+          cat "$RUNNER_TEMP/shots/braces.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: rattlery-jetbrains-shots
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/ide-*/log/idea.log
+            jetbrains/build/reports
+          if-no-files-found: ignore
+          retention-days: 7

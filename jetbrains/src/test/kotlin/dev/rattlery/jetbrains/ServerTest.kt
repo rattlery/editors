@@ -2,14 +2,10 @@ package dev.rattlery.jetbrains
 
 import com.intellij.codeInsight.codeVision.CodeVisionState
 import com.intellij.codeInsight.codeVision.ui.model.TextCodeVisionEntry
-import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.platform.backend.documentation.DocumentationData
 import com.intellij.psi.PsiDocumentManager
 import com.redhat.devtools.lsp4ij.features.codeLens.LSPCodeLensProvider
-import com.redhat.devtools.lsp4ij.features.documentation.LSPDocumentationTarget
-import com.redhat.devtools.lsp4ij.features.documentation.LSPPendingHoverDocumentationTarget
 import com.redhat.devtools.lsp4ij.features.rename.LSPRenameUnitTestMode
 import org.eclipse.lsp4j.RenameParams
 
@@ -19,30 +15,7 @@ class ServerTest : StandinTestCase() {
         val offset =
             fixture.editor.document.text
                 .indexOf("zero")
-        val targets =
-            IdeDocumentationTargetProvider
-                .getInstance(fixture.project)
-                .documentationTargets(fixture.editor, fixture.file, offset)
-        var shown = ""
-        waitFor("the hover") {
-            shown =
-                targets.joinToString { target ->
-                    when (target) {
-                        is LSPDocumentationTarget -> {
-                            (target.computeDocumentation() as? DocumentationData)?.html.orEmpty()
-                        }
-
-                        is LSPPendingHoverDocumentationTarget -> {
-                            target.html.orEmpty()
-                        }
-
-                        else -> {
-                            ""
-                        }
-                    }
-                }
-            shown.isNotEmpty()
-        }
+        val shown = hoverAt(fixture, offset)
         assertTrue(shown, shown.contains("clamp"))
     }
 

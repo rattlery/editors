@@ -17,6 +17,12 @@ repositories {
 
 val ktlint = configurations.create("ktlint")
 
+// A plugin of its own that drives the real IDE in CI, never part of what ships.
+val screens =
+    sourceSets.create("screens") {
+        compileClasspath += sourceSets.main.get().compileClasspath
+    }
+
 dependencies {
     intellijPlatform {
         // The oldest supported IDE, which has no installer to download.
@@ -86,7 +92,16 @@ tasks {
         }
     }
 
+    register<Jar>("screensJar") {
+        archiveFileName = "rattlery-screens.jar"
+        from(screens.output)
+    }
+
     test {
+        // The real rtly and its project exist only in CI.
+        if (System.getenv("RATTLERY_REAL_PROJECT") == null) {
+            exclude("**/RealTest*")
+        }
         systemProperty(
             "rattlery.standin",
             layout.projectDirectory
