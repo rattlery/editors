@@ -55,7 +55,7 @@ internal fun server(
             if (failure != null) {
                 say(project, failure.cause?.message ?: failure.message.orEmpty(), NotificationType.ERROR)
             } else {
-                answered(project, command, args, Gson().toJsonTree(reply))
+                answered(project, command, args, whole(Gson().toJsonTree(reply)))
             }
             redraw(project, null)
         }

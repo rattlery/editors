@@ -1,7 +1,9 @@
 package dev.rattlery.jetbrains
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 
 private fun list(
     reply: JsonObject,
@@ -76,6 +78,26 @@ private fun unchanged(
 
         else -> {
             null
+        }
+    }
+
+// The protocol library reads every number as a fraction, and the counts of rtly are whole.
+internal fun whole(read: JsonElement): JsonElement =
+    when {
+        read is JsonObject -> {
+            JsonObject().also { made -> read.entrySet().forEach { made.add(it.key, whole(it.value)) } }
+        }
+
+        read is JsonArray -> {
+            JsonArray().also { made -> read.forEach { made.add(whole(it)) } }
+        }
+
+        read is JsonPrimitive && read.isNumber && read.asDouble % 1 == 0.0 -> {
+            JsonPrimitive(read.asLong)
+        }
+
+        else -> {
+            read
         }
     }
 

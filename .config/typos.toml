@@ -6,3 +6,7 @@ extend-exclude = ["go.sum", "go.mod", "package-lock.json", "grammar/", "zed/antt
 # The name of a selene lint.
 [default.extend-words]
 parenthese = "parenthese"
+
+# LafManager is the platform's own name for its themes.
+[default.extend-identifiers]
+LafManager = "LafManager"

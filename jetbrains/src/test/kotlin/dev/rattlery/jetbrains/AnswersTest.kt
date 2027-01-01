@@ -69,7 +69,7 @@ class AnswersTest : StandinTestCase() {
         waitFor("the $id view") { view.root.childCount > 0 }
         return view.root
             .depthFirstEnumeration()
-            .toList()
+            .asSequence()
             .filterIsInstance<DefaultMutableTreeNode>()
             .mapNotNull { nodeOf(it) }
             .flatMap { node -> node.acts.orEmpty() }
@@ -78,7 +78,7 @@ class AnswersTest : StandinTestCase() {
 
     fun testAQuickFixIsAnswered() {
         click("rattlery.server.verify", "{}", LSPCommandContext.ExecutedBy.CODE_ACTION)
-        told("done rattlery.server.verify")
+        told("No packages to verify.")
     }
 
     fun testAnAuditNamesItsPackages() {
