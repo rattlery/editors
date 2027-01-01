@@ -1,0 +1,32 @@
+# All rules are on. Each one set to false says why.
+config:
+  warningsAsErrors: true
+
+comments:
+  # The project writes no doc comments.
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+
+complexity:
+  # Naming every argument of a short call says each word twice.
+  NamedArguments:
+    active: false
+
+naming:
+  # The names are those of the server's fields and of the VS Code settings.
+  BooleanPropertyNaming:
+    active: false
+
+potential-bugs:
+  # Naming every argument of a short call says each word twice.
+  UnnamedParameterUse:
+    active: false
+
+style:
+  # The small types of one protocol or one view read best together.
+  OneTopLevelClassOrObjectPerFile:
+    active: false

@@ -1,0 +1,78 @@
+<idea-plugin>
+    <id>dev.rattlery.jetbrains</id>
+    <name>Rattlery</name>
+    <vendor url="https://rattlery.dev">Rattlery</vendor>
+    <description><![CDATA[
+        <p>Rattle packages and proofs in your IDE, from Rattlery.</p>
+        <p>Colours, navigation and warnings for .rt and .antt files, help in rtly.toml, a tool window for packages,
+        contracts, promises, goals and publishing, and Run and Test lines. Built on <code>rtly lsp</code>.
+        Needs <a href="https://rattlery.dev/getting-started">rtly</a>.</p>
+        <p>Unofficial: not made by Anthropic or the Rattle Foundation.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.redhat.devtools.lsp4ij</depends>
+    <depends>org.jetbrains.plugins.textmate</depends>
+    <depends optional="true" config-file="rattlery-sh.xml">com.jetbrains.sh</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <textmate.bundleProvider implementation="dev.rattlery.jetbrains.Grammar"/>
+        <lang.foldingBuilder language="textmate" implementationClass="dev.rattlery.jetbrains.Folding"/>
+        <applicationConfigurable parentId="tools" id="dev.rattlery.jetbrains.settings" displayName="Rattlery"
+                                 instance="dev.rattlery.jetbrains.SettingsPage"/>
+        <fileIconProvider implementation="dev.rattlery.jetbrains.Icons"/>
+        <notificationGroup id="Rattlery" displayType="STICKY_BALLOON"/>
+        <typedHandler implementation="dev.rattlery.jetbrains.Closing" order="first"/>
+        <toolWindow id="Rattlery" anchor="right" icon="AllIcons.Nodes.PpLib"
+                    factoryClass="dev.rattlery.jetbrains.Views"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server id="rtly" name="Rattlery" factoryClass="dev.rattlery.jetbrains.ServerFactory">
+            <description><![CDATA[rtly lsp: Rattle code, rtly.toml and packages.]]></description>
+        </server>
+        <fileNamePatternMapping patterns="*.rt;*.rti" serverId="rtly" languageId="rattle"/>
+        <fileNamePatternMapping patterns="*.antt" serverId="rtly" languageId="antt"/>
+        <fileNamePatternMapping patterns="rtly.toml;rtly.lock" serverId="rtly" languageId="toml"/>
+    </extensions>
+
+    <projectListeners>
+        <listener class="dev.rattlery.jetbrains.Greeting"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="rattlery.run" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.build" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.runTests" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.showGoals" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.pinGoals" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.copyGoal" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.openPage" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.addPackage" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.add" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.remove" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.update" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.audit" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.fetch" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.verify" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.check" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.stopCheck" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.conditions" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.comparePromises" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.trustFolder" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.newProject" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.toolchainInstall" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.toolchainPin" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.doctor" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.sbom" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.vendor" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.cacheClean" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.login" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.loginOpen" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.logout" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.dryRun" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.ciPreview" class="dev.rattlery.jetbrains.LensAction"/>
+        <action id="rattlery.server.ciWrite" class="dev.rattlery.jetbrains.LensAction"/>
+    </actions>
+</idea-plugin>

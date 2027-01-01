@@ -25,7 +25,8 @@ VS Code: get it from the [Visual Studio Marketplace](https://marketplace.visuals
 ext install rattlery.rattlery
 ```
 
-The [Zed extension](zed/README.md) needs [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH.
+The [Zed extension](zed/README.md) and the plugin for JetBrains IDEs in [`jetbrains/`](jetbrains/README.md) need
+[rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH.
 
 From a clone, Neovim 0.11.2 or newer takes [`nvim/`](nvim/doc/rattlery.txt) on its `runtimepath`, and
 `:Rattlery grammar` builds the colours. Vim takes [`vim/`](vim/doc/rattlery.txt), whose help file has the settings for

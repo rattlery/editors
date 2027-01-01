@@ -1,0 +1,12 @@
+<idea-plugin>
+    <id>dev.rattlery.screens</id>
+    <name>Rattlery screens</name>
+    <vendor>Rattlery</vendor>
+    <description>Test only: takes pictures of the Rattlery plugin in a real IDE under a virtual display.</description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="dev.rattlery.screens.Screens"/>
+    </extensions>
+</idea-plugin>
