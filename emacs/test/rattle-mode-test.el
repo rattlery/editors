@@ -108,9 +108,9 @@
             (xref-location-line place)))))
 
 (ert-deftest rattle-test-definition-on-a-seed ()
-  (rattle-test-in-file "RATTLE_SEED" "hex/src/lib.rt"
+  (rattle-test-in-file "RATTLE_SEED" "hex/src/all.rt"
     (should (equal (rattle-test-definition "encode_with(data, false)" 0)
-                   (cons (buffer-file-name) 22)))))
+                   (cons (buffer-file-name) 28)))))
 
 (ert-deftest rattle-test-names-of-a-package ()
   (rattle-test-served
