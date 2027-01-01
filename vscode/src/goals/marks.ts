@@ -2,6 +2,7 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 import type { Node } from '../contract';
 import { type Session, serverSettings } from '../session';
+import type { CheckTime } from '../took';
 import { askView } from '../views/tree';
 
 export const languages: readonly string[] = ['rattle', 'antt'];
@@ -30,7 +31,7 @@ const here = (nodes: readonly Node[], uri: string): Node[] =>
 
 interface Answer {
   readonly nodes: Node[];
-  readonly took?: string | undefined;
+  readonly took?: CheckTime | undefined;
 }
 
 const marksOf = async (session: Session, uri: string): Promise<Answer> => {
@@ -39,7 +40,8 @@ const marksOf = async (session: Session, uri: string): Promise<Answer> => {
   }
   try {
     const page = await askView(session, { id: 'goals', node: 'marks', uri });
-    return { nodes: here(page.nodes ?? [], uri), took: page.took };
+    const { nodes = [], took, tookAt: at } = page;
+    return { nodes: here(nodes, uri), ...(took !== undefined && { took: { took, at } }) };
   } catch {
     return { nodes: [] };
   }

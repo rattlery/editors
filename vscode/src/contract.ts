@@ -65,6 +65,8 @@ export interface Page {
   readonly markdown?: string;
   readonly asOf?: string;
   readonly took?: string;
+  // Unix time in milliseconds at which the check that took so long ended.
+  readonly tookAt?: number;
   readonly nodes?: readonly Node[];
 }
 

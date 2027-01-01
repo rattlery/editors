@@ -34,12 +34,36 @@ test('only checks and builds of rtly are timed', () => {
 
 test('the later of a task and the check of the server is the one said', () => {
   const took = new Took();
-  took.heard('file:///lib.rt', folder, '12 s');
+  took.heard('file:///lib.rt', folder, { took: '12 s' });
   const check = run('check');
   took.started(check);
   took.ended(check);
-  took.heard('file:///lib.rt', folder, '12 s');
+  took.heard('file:///lib.rt', folder, { took: '12 s' });
   assert.notEqual(took.of(folder), '12 s');
-  took.heard('file:///lib.rt', folder, '13 s');
+  took.heard('file:///lib.rt', folder, { took: '13 s' });
+  assert.equal(took.of(folder), '13 s');
+});
+
+const built = (took: Took): string | undefined => {
+  const build = run('build');
+  took.started(build);
+  took.ended(build);
+  return took.of(folder);
+};
+
+test('a check heard again from another file leaves the newer build', () => {
+  const took = new Took();
+  took.heard('file:///lib.rt', folder, { took: '12 s' });
+  const newest = built(took);
+  took.heard('file:///other.rt', folder, { took: '12 s' });
+  assert.equal(took.of(folder), newest);
+});
+
+test('a check the server dates before the build leaves the newer build', () => {
+  const took = new Took();
+  const newest = built(took);
+  took.heard('file:///lib.rt', folder, { took: '12 s', at: Date.now() - 60_000 });
+  assert.equal(took.of(folder), newest);
+  took.heard('file:///lib.rt', folder, { took: '13 s', at: Date.now() + 60_000 });
   assert.equal(took.of(folder), '13 s');
 });
