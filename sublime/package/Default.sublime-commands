@@ -1,0 +1,20 @@
+[
+    { "caption": "Rattlery: Goals", "command": "rattlery_view", "args": { "id": "goals" } },
+    { "caption": "Rattlery: Packages", "command": "rattlery_view", "args": { "id": "packages" } },
+    { "caption": "Rattlery: Project", "command": "rattlery_view", "args": { "id": "project" } },
+    { "caption": "Rattlery: Contracts", "command": "rattlery_view", "args": { "id": "contracts" } },
+    { "caption": "Rattlery: Promises", "command": "rattlery_view", "args": { "id": "promises" } },
+    { "caption": "Rattlery: Modules", "command": "rattlery_view", "args": { "id": "modules" } },
+    { "caption": "Rattlery: Publish", "command": "rattlery_view", "args": { "id": "publish" } },
+    { "caption": "Rattlery: Record", "command": "rattlery_view", "args": { "id": "record" } },
+    { "caption": "Rattlery: Search packages", "command": "rattlery_server", "args": { "name": "search" } },
+    { "caption": "Rattlery: Add a package", "command": "rattlery_server", "args": { "name": "add" } },
+    { "caption": "Rattlery: Remove a package", "command": "rattlery_server", "args": { "name": "remove" } },
+    { "caption": "Rattlery: Update packages", "command": "rattlery_server", "args": { "name": "update" } },
+    { "caption": "Rattlery: Audit", "command": "rattlery_server", "args": { "name": "audit" } },
+    { "caption": "Rattlery: Fetch packages", "command": "rattlery_server", "args": { "name": "fetch" } },
+    { "caption": "Rattlery: Verify packages", "command": "rattlery_server", "args": { "name": "verify" } },
+    { "caption": "Rattlery: Check", "command": "rattlery_server", "args": { "name": "check" } },
+    { "caption": "Rattlery: Trust this folder", "command": "rattlery_server", "args": { "name": "trustFolder" } },
+    { "caption": "Rattlery: Doctor", "command": "rattlery_server", "args": { "name": "doctor" } }
+]

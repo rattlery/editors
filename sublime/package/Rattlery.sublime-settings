@@ -1,0 +1,7 @@
+{
+    "command": ["rtly", "lsp"],
+    "selector": "source.rattle | source.antt | source.toml",
+    "schemes": ["file"],
+    "initialization_options": {},
+    "settings": {}
+}

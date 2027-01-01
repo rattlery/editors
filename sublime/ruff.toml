@@ -1,0 +1,30 @@
+target-version = "py38"
+line-length = 120
+
+[lint]
+select = ["ALL"]
+ignore = [
+    "D101", "D102", "D103", "D104", "D105", "D106", "D107", # the code takes no docstrings
+    "D203", "D213", # each clashes with its twin rule
+    "COM812", # clashes with the formatter
+    "CPY001", # the licence file covers every file
+    "UP", # Sublime Text runs plugins on Python 3.8
+]
+
+[lint.isort]
+force-single-line = true
+
+[lint.per-file-ignores]
+"tests/syntax_test_*" = ["ALL"] # not Python
+"tests/smoke.py" = [
+    "S101", "TRY003", "EM101", "EM102", # a test that fails by raising
+    "BLE001", # every fault goes into the result file
+    "ANN", # test helpers
+    "INP001", # a Sublime Text package takes no __init__
+    "PLR2004", # the expected lines of the seed project
+]
+"package/plugin.py" = [
+    "ANN", # Sublime Text and LSP call these with their own types
+    "A002", # "id" is the name of rtly's view argument
+    "INP001", # a Sublime Text package takes no __init__
+]

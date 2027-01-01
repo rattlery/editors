@@ -1,0 +1,10 @@
+{
+    "selector": "source.rattle, source.antt",
+    "cmd": ["rtly", "check"],
+    "working_dir": "${folder:${file_path}}",
+    "file_regex": "^\\s*--> (.+):(\\d+):(\\d+)\\s*$",
+    "variants": [
+        { "name": "Build", "cmd": ["rtly", "build"] },
+        { "name": "Test", "cmd": ["rtly", "test"] }
+    ]
+}

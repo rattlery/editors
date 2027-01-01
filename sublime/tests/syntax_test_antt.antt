@@ -1,0 +1,8 @@
+-- SYNTAX TEST "Packages/Rattlery/AnTT.sublime-syntax"
+   data Nat where -- numbers
+-- ^^^^ keyword.control.antt
+--      ^^^ entity.name.type.antt
+--          ^^^^^ keyword.control.antt
+--                ^^^^^^^^^^ comment.line.double-dash.antt
+   {- a {- b -} c -}
+--              ^ comment.block.antt

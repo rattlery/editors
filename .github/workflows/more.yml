@@ -118,3 +118,86 @@ jobs:
         run: >-
           emacs -Q --batch -L emacs -l emacs/test/rattle-mode-test.el
           -f ert-run-tests-batch-and-exit
+  sublime:
+    name: sublime
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sublimelsp/LSP
+          ref: b51e5d8aadec452ff61275d4d6e34f697302201c # 4070-2.16.0
+          path: lsp
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install rtly and make a project with a seed package
+        run: |
+          set -euo pipefail
+          version="$(cat rtly.version)"
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/rattlery/rtly/cmd/rtly@$version"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/bin/rtly" new --no-agents github.com/example/colours
+          cp "$GITHUB_WORKSPACE/tests/projects/colours/src/lib.rt" colours/src/lib.rt
+          cd colours
+          "$RUNNER_TEMP/bin/rtly" add github.com/rattlery/hex@0.3.4
+      - name: Build the package
+        run: |
+          set -euo pipefail
+          go test -count=1 -v -run '^TestSublime' ./sublime/...
+          go run ./sublime/build -out "$RUNNER_TEMP/Rattlery"
+      - name: Fetch Sublime Text and its syntax tests
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          host=https://download.sublimetext.com
+          curl -fsSLO "$host/sublime_text_build_4215_x64.tar.xz"
+          curl -fsSLO "$host/st_syntax_tests_build_4215_x64.tar.xz"
+          sha256sum -c <<'SUMS'
+          c153f418d3ab26b90ecce8c02a82e4e961025ed7a65f7e25060a5457d43e88d9  sublime_text_build_4215_x64.tar.xz
+          09a22c261f3ff7e71a857386ea6f56f9e0ab4893fe2db22e1b1cf50a188be78f  st_syntax_tests_build_4215_x64.tar.xz
+          SUMS
+          tar -xf sublime_text_build_4215_x64.tar.xz
+          tar -xf st_syntax_tests_build_4215_x64.tar.xz
+      - name: Test the syntaxes
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          packages=st_syntax_tests/Data/Packages
+          cp -R Rattlery "$packages/Rattlery"
+          cp "$GITHUB_WORKSPACE"/sublime/tests/syntax_test_* "$packages/Rattlery/"
+          st_syntax_tests/syntax_tests
+      - name: Drive the package in Sublime Text
+        env:
+          RATTLE_PROJECT: ${{ runner.temp }}/colours
+          RATTLERY_RESULT: ${{ runner.temp }}/result.txt
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq xvfb > /dev/null
+          data="$HOME/.config/sublime-text"
+          mkdir -p "$data/Packages/User" "$data/Packages/RattlerySmoke" "$data/Lib/python314"
+          cp -R "$RUNNER_TEMP/Rattlery" "$data/Packages/Rattlery"
+          cp -R lsp "$data/Packages/LSP"
+          cp sublime/tests/smoke.py "$data/Packages/RattlerySmoke/"
+          echo 3.8 > "$data/Packages/RattlerySmoke/.python-version"
+          echo '{"update_check": false, "hot_exit": "disabled"}' > "$data/Packages/User/Preferences.sublime-settings"
+          python3 -m pip install -q --target "$data/Lib/python314" --python-version 3.14 \
+            --only-binary=:all: --no-deps --require-hashes -r sublime/tests/libs.txt
+          xvfb-run -a "$RUNNER_TEMP/sublime_text/sublime_text" > "$RUNNER_TEMP/sublime.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 120); do
+            [ -f "$RATTLERY_RESULT" ] && break
+            sleep 3
+          done
+          kill "$pid" || true
+          cat "$RUNNER_TEMP/sublime.log"
+          cat "$RATTLERY_RESULT"
+          grep -q '^PASSED$' "$RATTLERY_RESULT"
