@@ -35,6 +35,15 @@ export interface Folder {
   readonly name: string;
 }
 
+export class MarkdownString {
+  public value = '';
+
+  public appendText(text: string): this {
+    this.value += text;
+    return this;
+  }
+}
+
 interface Provider {
   onDidChangeMcpServerDefinitions: unknown;
   provideMcpServerDefinitions: () => Promise<object[]>;

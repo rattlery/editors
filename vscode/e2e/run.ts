@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { runTests } from '@vscode/test-electron';
 import { hidden } from './hidden';
+import { links } from './links';
 import { neighbour, project, userData, withStandin } from './standin';
 
 const root = path.resolve(__dirname, '..', '..');
@@ -55,6 +56,7 @@ const main = async (): Promise<void> => {
   }
   if (!packaged) {
     await hidden();
+    await links();
   }
 };
 

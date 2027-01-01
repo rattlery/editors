@@ -3,6 +3,10 @@ import type { Message, MessageStrategy } from 'vscode-languageclient/node';
 // VS Code draws [text](command:id) as a link, and drops $(icon) first in places, so neither may form.
 export const plain = (text: string): string => text.replaceAll(/(?<=[\]$])\(/gu, '\u{200B}(');
 
+// A hover is Markdown, which also turns a bare address into a link.
+export const unlinked = (text: string): string =>
+  text.replaceAll(/(?<mark>[.:@<])/gu, '$<mark>\u{200B}');
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
