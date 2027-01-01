@@ -29,14 +29,8 @@ jobs:
           package-manager-cache: false
       - run: npm ci
         working-directory: vscode
-      - name: Publish to the Visual Studio Marketplace
-        run: go run ./scripts/store "$TAG" microsoft
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
-      - name: Publish to Open VSX
-        if: ${{ !cancelled() }}
-        run: go run ./scripts/store "$TAG" openvsx
+      - name: Publish the files of this release
+        run: go run ./scripts/store "$TAG"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
