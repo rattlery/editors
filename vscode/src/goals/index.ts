@@ -4,6 +4,7 @@ import type { Part } from '../parts';
 import type { Session } from '../session';
 import { Tree, type Where } from '../views/tree';
 import { Marks, languages } from './marks';
+import { Unfinished } from './unfinished';
 
 const rest = 150;
 const flashTime = 5000;
@@ -111,6 +112,29 @@ const watch = (session: Session, marks: Marks): vscode.Disposable[] => {
   ];
 };
 
+// The unfinished proofs are those of the whole project, so the cursor is left out.
+const goalsTree = (
+  session: Session,
+  cursor: Cursor,
+): { readonly tree: Tree; readonly filter: Unfinished } => {
+  const filter = new Unfinished(session);
+  const tree = new Tree(session, 'goals', {
+    where: (): ReturnType<Where> => (filter.on ? filter.ask : (cursor.place ?? {})),
+    drawn: (page, view): void => {
+      filter.drawn(page, view).catch(() => undefined);
+    },
+  });
+  filter.onChange(() => {
+    tree.refresh();
+  });
+  return { tree, filter };
+};
+
+const filters = (filter: Unfinished): vscode.Disposable[] => [
+  vscode.commands.registerCommand('rattlery.showUnfinished', async () => filter.show(true)),
+  vscode.commands.registerCommand('rattlery.showAllGoals', async () => filter.show(false)),
+];
+
 const commandsFor = (cursor: Cursor, tree: Tree): vscode.Disposable[] => [
   vscode.commands.registerCommand('rattlery.showGoals', async () =>
     vscode.commands.executeCommand('rattlery.goals.focus'),
@@ -125,9 +149,7 @@ const commandsFor = (cursor: Cursor, tree: Tree): vscode.Disposable[] => [
 const start = (context: vscode.ExtensionContext, session: Session): void => {
   const cursor = new Cursor();
   cursor.follow(vscode.window.activeTextEditor);
-  const tree = new Tree(session, 'goals', {
-    where: (): ReturnType<Where> => cursor.place ?? {},
-  });
+  const { tree, filter } = goalsTree(session, cursor);
   const marks = new Marks(session, context.extensionPath);
   context.subscriptions.push(
     tree,
@@ -135,6 +157,7 @@ const start = (context: vscode.ExtensionContext, session: Session): void => {
     ...follow(cursor, tree),
     ...watch(session, marks),
     ...commandsFor(cursor, tree),
+    ...filters(filter),
     session.onRedraw((id) => {
       if (id === undefined || id === 'goals') {
         tree.refresh();

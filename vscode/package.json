@@ -366,6 +366,18 @@
         "command": "rattlery.tryInputs",
         "title": "Try inputs",
         "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.showUnfinished",
+        "title": "Show unfinished proofs",
+        "category": "Rattlery",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "rattlery.showAllGoals",
+        "title": "Show goals at the cursor",
+        "category": "Rattlery",
+        "icon": "$(filter-filled)"
       }
     ],
     "configuration": {
@@ -466,6 +478,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "rattlery.showUnfinished",
+          "when": "false"
+        },
+        {
+          "command": "rattlery.showAllGoals",
+          "when": "false"
+        },
         {
           "command": "rattlery.checkFunction",
           "when": "editorLangId == rattle && rattlery.canCheckFunction && isWorkspaceTrusted"
@@ -633,6 +653,16 @@
         }
       ],
       "view/title": [
+        {
+          "command": "rattlery.showUnfinished",
+          "when": "view == rattlery.goals && rattlery.canShowUnfinished && !rattlery.unfinishedOnly",
+          "group": "navigation"
+        },
+        {
+          "command": "rattlery.showAllGoals",
+          "when": "view == rattlery.goals && rattlery.unfinishedOnly",
+          "group": "navigation"
+        },
         {
           "command": "rattlery.refreshView",
           "when": "view =~ /^rattlery\\./",

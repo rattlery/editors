@@ -82,6 +82,8 @@ const titles = {
   packageActions: 'Package actions',
   checkFunction: 'Check this function',
   tryInputs: 'Try inputs',
+  showUnfinished: 'Show unfinished proofs',
+  showAllGoals: 'Show goals at the cursor',
 };
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
