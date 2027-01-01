@@ -18,6 +18,14 @@
      (with-current-buffer (find-file-noselect path)
        ,@body)))
 
+(defun rattle-test-wait (ready)
+  "Call READY until it returns non-nil, for a minute at most."
+  (let ((end (time-add nil 60))
+        found)
+    (while (and (not (setq found (funcall ready))) (time-less-p nil end))
+      (accept-process-output nil 0.5))
+    found))
+
 (ert-deftest rattle-test-modes ()
   (rattle-test-in "a.rt" "" (should (eq major-mode 'rattle-mode)))
   (rattle-test-in "a.antt" "" (should (eq major-mode 'antt-mode)))
@@ -27,6 +35,7 @@
   (rattle-test-in "a.rt" "fn f() {\n/* a /* b */ c */\nx\n}\n"
     (indent-region (point-min) (point-max))
     (should (equal (buffer-string) "fn f() {\n    /* a /* b */ c */\n    x\n}\n"))
+    (goto-char (point-max))
     (search-backward "c")
     (should (nth 4 (syntax-ppss))))
   (rattle-test-in "a.antt" "{- a -} b -- c\n"
@@ -42,6 +51,10 @@
     (compilation-mode)
     (let ((inhibit-read-only t))
       (compilation--ensure-parse (point-max)))
+    (goto-char (point-min))
+    (while (< (point) (point-max))
+      (message "parsed: %S %S" (thing-at-point 'line t) (text-properties-at (point)))
+      (forward-line 1))
     (goto-char (point-min))
     (let (found)
       (while (< (point) (point-max))
@@ -82,8 +95,10 @@
   (rattle-test-served
     (search-forward "join_nibbles(high")
     (search-backward "join_nibbles")
-    (let* ((items (xref-backend-definitions
-                   (xref-find-backend) (thing-at-point 'symbol)))
+    (let* ((items (rattle-test-wait
+                   (lambda ()
+                     (xref-backend-definitions
+                      (xref-find-backend) (thing-at-point 'symbol)))))
            (file (xref-location-group (xref-item-location (car items)))))
       (message "definition: %s" file)
       (should (string-match-p "hex" file))
@@ -92,6 +107,7 @@
 (ert-deftest rattle-test-packages-and-goals-in-buffers ()
   (rattle-test-served
     (with-current-buffer (rattle-packages)
+      (rattle-test-wait (lambda () (string-match-p "rattlery/hex" (buffer-string))))
       (message "%s" (buffer-string))
       (should (string-match-p "rattlery/hex" (buffer-string))))
     (search-forward "wrapping_add")
