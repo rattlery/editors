@@ -3,6 +3,7 @@
 ;;; Commentary:
 
 ;; RATTLE_PROJECT names a copy of tests/projects/colours with its packages.
+;; RATTLE_SEED names a copy of github.com/rattlery/seeds.
 
 ;;; Code:
 
@@ -17,6 +18,11 @@
      (write-region ,text nil path)
      (with-current-buffer (find-file-noselect path)
        ,@body)))
+
+(defmacro rattle-test-served (&rest body)
+  "Run BODY in the library of RATTLE_PROJECT."
+  `(rattle-test-in-file "RATTLE_PROJECT" "src/lib.rt"
+     ,@body))
 
 (defun rattle-test-wait (ready)
   "Call READY until it returns non-nil, for a minute at most."
@@ -50,28 +56,18 @@
             "warning: unused\n --> src/other.rt:3:1\n")
     (compilation-mode)
     (let ((inhibit-read-only t))
-      (compilation-parse-errors (point-min) (point-max)))
-    (goto-char (point-min))
-    (message "parsed re: %S %S %S"
-             (re-search-forward (cadr (assq 'rattle compilation-error-regexp-alist-alist)) nil t)
-             (memq 'rattle compilation-error-regexp-alist)
-             (buffer-local-value 'compilation-error-regexp-alist (current-buffer)))
-    (goto-char (point-min))
-    (while (< (point) (point-max))
-      (message "parsed: %S %S" (thing-at-point 'line t) (text-properties-at (point)))
-      (forward-line 1))
-    (goto-char (point-min))
-    (let (found)
-      (while (< (point) (point-max))
-        (when-let* ((message (get-text-property (point) 'compilation-message)))
-          (let* ((place (compilation--message->loc message))
-                 (file (caar (compilation--loc->file-struct place))))
-            (push (list file (compilation--loc->line place)
+      (compilation--ensure-parse (point-max)))
+    (let ((at (point-min))
+          found)
+      (while (setq at (next-single-property-change at 'compilation-message))
+        (when-let* ((message (get-text-property at 'compilation-message)))
+          (let ((place (compilation--message->loc message)))
+            (push (list (caar (compilation--loc->file-struct place))
+                        (compilation--loc->line place)
                         (compilation--message->type message))
-                  found)))
-        (forward-line 1))
-      (should (member '("src/lib.rt" 12 2) found))
-      (should (member '("src/other.rt" 3 1) found)))))
+                  found))))
+      (should (equal (nreverse found)
+                     '(("src/lib.rt" 12 2) ("src/other.rt" 3 1)))))))
 
 (ert-deftest rattle-test-lens-jobs ()
   (let (ran)
@@ -83,12 +79,13 @@
     (should (equal (nreverse ran)
                    '("rtly test -- //src\\:round_trip" "rtly run --bin main")))))
 
-(defmacro rattle-test-served (&rest body)
-  "Run BODY in the library of RATTLE_PROJECT, with the server connected."
-  `(let ((project (getenv "RATTLE_PROJECT")))
-     (unless project
-       (ert-skip "RATTLE_PROJECT is not set"))
-     (with-current-buffer (find-file-noselect (expand-file-name "src/lib.rt" project))
+(defmacro rattle-test-in-file (variable name &rest body)
+  "Run BODY in the file NAME under VARIABLE, with the server connected."
+  (declare (indent 2))
+  `(let ((folder (getenv ,variable)))
+     (unless folder
+       (ert-skip (concat ,variable " is not set")))
+     (with-current-buffer (find-file-noselect (expand-file-name ,name folder))
        (let ((eglot-sync-connect 30))
          (unless (eglot-current-server)
            (apply #'eglot--connect (eglot--guess-contact))))
@@ -96,39 +93,32 @@
        (goto-char (point-min))
        ,@body)))
 
+(defun rattle-test-definition (text offset)
+  "The file and line of the definition of the name OFFSET into TEXT."
+  (goto-char (point-min))
+  (search-forward text)
+  (goto-char (+ (match-beginning 0) offset))
+  (let ((items (rattle-test-wait
+                (lambda ()
+                  (xref-backend-definitions
+                   (xref-find-backend) (thing-at-point 'symbol))))))
+    (should items)
+    (let ((place (xref-item-location (car items))))
+      (cons (expand-file-name (xref-location-group place))
+            (xref-location-line place)))))
+
 (ert-deftest rattle-test-definition-on-a-seed ()
+  (rattle-test-in-file "RATTLE_SEED" "hex/src/lib.rt"
+    (should (equal (rattle-test-definition "encode_with(data, false)" 0)
+                   (cons (buffer-file-name) 22)))))
+
+(ert-deftest rattle-test-names-of-a-package ()
   (rattle-test-served
-    (search-forward "join_nibbles(high")
-    (search-backward "join_nibbles")
-    (let ((ask (lambda (method)
-                 (jsonrpc-request (eglot-current-server) method
-                                  (list :textDocument (list :uri (eglot-path-to-uri (buffer-file-name)))
-                                        :position (eglot--pos-to-lsp-position))))))
-      (message "definition raw: %S" (funcall ask :textDocument/definition))
-      (message "definition hover: %S" (funcall ask :textDocument/hover))
-      (save-excursion
-        (search-forward "high, low)")
-        (search-backward "high")
-        (message "definition local: %S" (funcall ask :textDocument/definition))))
-    (save-excursion
-      (goto-char (point-min))
-      (search-forward "join_nibbles")
-      (backward-char 3)
-      (message "definition on use: %S" (jsonrpc-request (eglot-current-server) :textDocument/definition
-                                  (list :textDocument (list :uri (eglot-path-to-uri (buffer-file-name)))
-                                        :position (eglot--pos-to-lsp-position)))))
-    (message "definition symbol: %S" (jsonrpc-request (eglot-current-server) :workspace/symbol '(:query "join_nibbles")))
-    (let ((default-directory (getenv "RATTLE_PROJECT")))
-      (message "definition disk: %s" (shell-command-to-string "cat rtly.toml rtly.lock | head -40; find .rtly -maxdepth 6 -ls | head -30")))
-    (message "definition files: %S" (directory-files-recursively (getenv "RATTLE_PROJECT") ""))
-    (let* ((items (rattle-test-wait
-                   (lambda ()
-                     (xref-backend-definitions
-                      (xref-find-backend) (thing-at-point 'symbol)))))
-           (file (xref-location-group (xref-item-location (car items)))))
-      (message "definition: %s" file)
-      (should (string-match-p "hex" file))
-      (should-not (equal (expand-file-name file) (buffer-file-name))))))
+    (should (equal (cdr (rattle-test-definition "join_nibbles(high, low)" 13)) 25))
+    (let ((found (xref-backend-apropos (xref-find-backend) "join_nibbles")))
+      (should (string-match-p
+               "rattlery/hex"
+               (xref-location-group (xref-item-location (car found))))))))
 
 (ert-deftest rattle-test-packages-and-goals-in-buffers ()
   (rattle-test-served
