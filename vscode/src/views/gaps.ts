@@ -14,11 +14,11 @@ import { said } from './tree';
 
 export const contractCommand = 'rattlery.openContract';
 
-// The server answers "request failed" for a value it cannot read. No other refusal is mended by one.
-const requestFailed = -32_803;
+// The server answers "invalid params" for a value the user can correct. No value mends another refusal.
+const invalidParams = -32_602;
 
 const isRefused = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === requestFailed;
+  typeof error === 'object' && error !== null && 'code' in error && error.code === invalidParams;
 
 const isParameter = (value: unknown): value is Parameter =>
   typeof value === 'object' &&
