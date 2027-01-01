@@ -4,6 +4,7 @@
 !LICENSE
 !dist/**
 !grammar/**
+!snippets/**
 !media/icon.png
 !media/side.svg
 !media/file-*.svg

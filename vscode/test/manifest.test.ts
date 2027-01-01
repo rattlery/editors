@@ -44,6 +44,8 @@ const titles = {
   audit: 'Audit packages',
   fetch: 'Fetch packages',
   verify: 'Verify packages',
+  whyHere: 'Why is this package here',
+  showOutdated: 'What is outdated',
   checkProofs: 'Check proofs',
   runTests: 'Run tests',
   restartServer: 'Restart rtly',

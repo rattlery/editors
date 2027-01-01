@@ -32,9 +32,11 @@ const context = (): unknown =>
     .filter(([id, key]) => id === 'setContext' && key === 'rattlery.canCheckFunction')
     .at(-1)?.[2];
 
-const initialised = (): string | undefined => {
-  const [first] = params('initialize') as { initializationOptions: Settings }[];
-  return first?.initializationOptions.check.on;
+const initialised = (): unknown[] => {
+  const [first] = params('initialize') as {
+    initializationOptions: Settings & { ownSnippets?: boolean };
+  }[];
+  return [first?.initializationOptions.check.on, first?.initializationOptions.ownSnippets];
 };
 
 const told = (): string | undefined => {
@@ -62,7 +64,7 @@ test('a server that can takes typing and one function around the cursor', async 
     extension: { packageJSON: JSON.parse(readFileSync('package.json', 'utf8')) as unknown },
   } as unknown as ExtensionContext);
   await until(() => params('initialize').length === 1);
-  assert.deepEqual([initialised(), context()], ['save', true]);
+  assert.deepEqual([...initialised(), context()], ['save', true, true]);
   await until(() => params('workspace/didChangeConfiguration').length === 1);
   assert.equal(told(), 'typing');
 
@@ -121,7 +123,7 @@ test('a server that crashed is told typing again once it is back', async () => {
   const count = params('workspace/didChangeConfiguration').length;
   await LanguageClient.latest?.crash();
   await until(() => params('workspace/didChangeConfiguration').length > count);
-  assert.deepEqual([initialised(), told()], ['save', 'typing']);
+  assert.deepEqual([initialised()[0], told()], ['save', 'typing']);
 });
 
 test('a server from before typing hides the command and hears only save', async () => {

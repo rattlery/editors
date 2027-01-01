@@ -21,6 +21,7 @@ New to proofs? **Rattlery: First steps** goes from an empty folder to a first sm
 ## Contracts and proof state
 
 - **Hover** to read a contract and whether your package version is proved.
+- **Hover a rule** such as `requires` or `ensures` to read it in plain words.
 - **Beside a call:** proved or not for a package, stated for your own, or no contract. Then the conditions.
 - **As you type** a call, see its parameters, `requires` and `ensures`.
 - **Before you update**, see which calls lose a promise or must meet a new condition.
@@ -52,6 +53,7 @@ Completion that adds the `use` line, snippets, go to definition, references and 
 
 - Search by name or by what a contract says, and see the proof state before you add.
 - Add, update, remove, audit, verify and vendor. See the dependency tree or an SBOM.
+- Ask why a package is in your project and what is outdated.
 - In `rtly.toml`: completion, newer versions, and fixes for yanked or vulnerable packages.
 - Check installed files against the public log. On Linux, prove a package again yourself.
 

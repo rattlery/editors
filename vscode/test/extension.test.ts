@@ -103,6 +103,7 @@ test('trusting the folder starts the server for our files only', async () => {
     prereleases: false,
     trusted: true,
     others: [],
+    ownSnippets: true,
     extension: '0.2.0',
   });
 });
@@ -287,7 +288,6 @@ test('the stand-in answers a view and its lazy child', async () => {
   const child = await asked().sendRequest<Page>(methods.view, { id: 'packages', node: 'hex' });
   assert.equal(child.nodes?.[0]?.id, 'json');
 });
-
 test('the stand-in lists tests and reports a run as events', async () => {
   const { tests } = await asked().sendRequest<TestsReply>(methods.tests, { uri: 'file:///x' });
   assert.equal(tests[0]?.state, 'notRun');
