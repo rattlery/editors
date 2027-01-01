@@ -4,7 +4,6 @@ import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
-import com.intellij.ui.dsl.builder.COLUMNS_SHORT
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindIntText
 import com.intellij.ui.dsl.builder.bindItem
@@ -16,6 +15,7 @@ import com.intellij.ui.dsl.builder.toNullableProperty
 
 // Wider comments and fields push the page past the settings dialog at its first size.
 private const val COMMENT_WIDTH = 45
+private const val FIELD_COLUMNS = 14
 
 class SettingsPage : BoundConfigurable("Rattlery") {
     private val options = Settings.options()
@@ -35,7 +35,7 @@ class SettingsPage : BoundConfigurable("Rattlery") {
     private fun Panel.program() {
         row("rtly program:") {
             textField()
-                .columns(COLUMNS_SHORT)
+                .columns(FIELD_COLUMNS)
                 .bindText(options::path)
                 .align(AlignX.FILL)
                 .comment("Empty: the rtly on PATH, or where its installer puts it.", COMMENT_WIDTH)
@@ -61,7 +61,7 @@ class SettingsPage : BoundConfigurable("Rattlery") {
             intTextField(0..Int.MAX_VALUE).bindIntText(options::checkThreads)
         }
         row("Extra check arguments, one per line:") {
-            textArea().columns(COLUMNS_SHORT).bindText(options::checkArguments).align(AlignX.FILL)
+            textArea().columns(FIELD_COLUMNS).bindText(options::checkArguments).align(AlignX.FILL)
         }
         row { checkBox("Show parameter names and other hints").bindSelected(options::hints) }
         row { checkBox("Warn about weak contracts, unsafe code and open proofs").bindSelected(options::lint) }
