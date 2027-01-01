@@ -17,12 +17,17 @@ from LSP.plugin import text_document_position_params
 log = []
 
 
+def note(line):
+    log.append(line)
+    Path(os.environ["RATTLERY_RESULT"]).write_text("\n".join(log) + "\n", encoding="utf-8")
+
+
 def wait(ready, what):
     end = time.time() + 90
     while time.time() < end:
         found = ready()
         if found:
-            log.append("ok " + what)
+            note("ok " + what)
             return found
         time.sleep(0.5)
     raise AssertionError("timed out: " + what)
@@ -70,7 +75,7 @@ def run():
         window.focus_view(view)
         window.run_command("rattlery_view", {"id": name})
         wait(partial(shows, plugin, name, want), "the " + name + " sheet")
-        log.append(plugin.sheets[name]["html"][:600])
+        note(plugin.sheets[name]["html"][:600])
 
     window.focus_view(view)
     window.run_command(
@@ -97,18 +102,18 @@ def run():
         said = shown.substr(sublime.Region(0, shown.size()))
         return said if said and "lib.rt:12:5" not in said else None
 
-    log.append(wait(output, "the test lens runs rtly")[:400])
+    note(wait(output, "the test lens runs rtly")[:400])
 
 
 def main():
     try:
         run()
-        log.append("PASSED")
+        note("PASSED")
     except Exception:
-        log.append(traceback.format_exc())
-        log.append("FAILED")
-    Path(os.environ["RATTLERY_RESULT"]).write_text("\n".join(log) + "\n", encoding="utf-8")
+        note(traceback.format_exc())
+        note("FAILED")
 
 
 def plugin_loaded():
+    note("loaded")
     sublime.set_timeout_async(main, 5000)

@@ -191,13 +191,15 @@ jobs:
           echo '{"update_check": false, "hot_exit": "disabled"}' > "$data/Packages/User/Preferences.sublime-settings"
           python3 -m pip install -q --target "$data/Lib/python314" --python-version 3.14 \
             --only-binary=:all: --no-deps --require-hashes -r sublime/tests/libs.txt
-          xvfb-run -a "$RUNNER_TEMP/sublime_text/sublime_text" > "$RUNNER_TEMP/sublime.log" 2>&1 &
+          xvfb-run -a "$RUNNER_TEMP/sublime_text/sublime_text" --debug --wait "$RUNNER_TEMP/colours/src/lib.rt" \
+            > "$RUNNER_TEMP/sublime.log" 2>&1 &
           pid=$!
-          for _ in $(seq 120); do
-            [ -f "$RATTLERY_RESULT" ] && break
+          for _ in $(seq 100); do
+            grep -qE '^(PASSED|FAILED)$' "$RATTLERY_RESULT" 2> /dev/null && break
             sleep 3
           done
+          pgrep -af 'sublime|plugin_host|rtly' || true
           kill "$pid" || true
-          cat "$RUNNER_TEMP/sublime.log"
-          cat "$RATTLERY_RESULT"
+          tail -n 150 "$RUNNER_TEMP/sublime.log"
+          cat "$RATTLERY_RESULT" || true
           grep -q '^PASSED$' "$RATTLERY_RESULT"
