@@ -219,6 +219,22 @@ if phase == "standin" then
     assert(items[1].text:find("triangle"), items[1].text)
   end)
 
+  check("build runs rtly for the project or for one program", function()
+    vim.cmd("only")
+    vim.cmd("edit " .. source)
+    local runs = vim.fs.dirname(require("rattlery.client").program()) .. "/runs"
+    local function ran(line)
+      wait("rtly " .. line, function()
+        return table.concat(vim.fn.readfile(runs), "\n"):find('"method":"' .. line .. '"', 1, true)
+      end)
+    end
+    vim.cmd("Rattlery build")
+    ran("build")
+    vim.cmd("Rattlery build //:hex")
+    ran("build --bin hex")
+    vim.cmd("cclose")
+  end)
+
   check("tests are listed and run", function()
     vim.cmd("only")
     vim.cmd("edit " .. source)
