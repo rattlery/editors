@@ -69,7 +69,7 @@ The extension sends nothing of its own. The rtly it runs talks to the Rattlery r
 - **Use and sharing:** to run the registry, check who may publish, stop abuse and count use. Nothing is sold or given to advertisers. The companies that host and deliver the registry handle it, and GitHub handles sign-in.
 - **Kept:** IP addresses and request lines for 30 days. Account records, activity logs and encrypted backups with no set end date. Publish records for good, in a public log.
 - **Where:** the registry runs in Switzerland. Requests and downloads pass a worldwide network, so they can go through any country. Backups are kept in Switzerland and on that network. A check can also download build tools from other sites, which see your IP address.
-- **Anonymised:** server logs are not. Usage totals hold no address, login or package name.
+- **Anonymised:** server logs are not. Usage totals hold no address or login.
 - **Turning it off:** the `rattlery.offline` setting stops requests to the registry. With VS Code's telemetry off, they say the rtly version but not your system, CI service, command or editor. Searches and package names are still sent.
 
 Apache-2.0. Grammar by the Rattle Foundation contributors and Anthropic. Not made by Anthropic or the Rattle Foundation.
