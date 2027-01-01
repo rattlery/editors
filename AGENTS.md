@@ -9,6 +9,7 @@ Editor packages for `rtly lsp`.
 | vscode/ | The VS Code extension, one source for both stores. TypeScript, esbuild. |
 | nvim/ | The Neovim plugin, Lua: filetypes, `rtly lsp`, views, runs and tests. Copies queries/ at build. |
 | vim/ | The Vim package: colours, indent, compiler file, and vim-lsp and coc.nvim settings in its help. |
+| jetbrains/ | The plugin for JetBrains IDEs. Kotlin on LSP4IJ, checked by the jetbrains workflow. |
 | zed/ | The Zed extension, Rust built to wasm: Rattle and AnTT languages, tasks, `rtly lsp` and `rtly mcp`. |
 | helix/ | Helix: languages.toml and queries. `go run ./helix/build -out <dir>` writes the folder, copying queries/. |
 | emacs/ | `rattle-mode` and `antt-mode`, with `rtly lsp` through Eglot, and views in buffers. |
@@ -22,7 +23,9 @@ Editor packages for `rtly lsp`.
 
 ## Commands
 
-- `make gate` runs every check.- In `vscode/`: `npm test` (no editor, safe anywhere), `npm run e2e` (starts VS Code, CI only).
+- `make gate` runs every check.
+- In `jetbrains/`: `gradle check test verifyPlugin` (Java 21, CI only). The workflow names what it needs first.
+- In `vscode/`: `npm test` (no editor, safe anywhere), `npm run e2e` (starts VS Code, CI only).
 
 ## Release
 
@@ -42,4 +45,5 @@ Editor packages for `rtly lsp`.
 - The stores get only the files of a published release. They are never ahead of GitHub.
 - zed/ downloads no program: it finds the user's rtly. Its grammars are pinned by commit in `zed/extension.toml`.
 - zed/antt-parser/ is generated, its NOTICE says from what. Never edit it.
+- jetbrains/ sets `stats` and `extension` for rtly only after the user said yes to naming the IDE.
 - TypeScript stays on 6.0 until typescript-eslint accepts 7.

@@ -388,6 +388,11 @@ func (s *server) take(got *message) {
 func (s *server) start(params json.RawMessage) {
 	asked := opened(params)
 	s.root = asked.RootURI
+
+	if len(asked.Folders) > 0 {
+		s.root = asked.Folders[0].URI
+	}
+
 	s.silent = asked.Options.Language == "off" ||
 		asked.Options.Language != "on" && len(asked.Options.Others) > 0
 }
@@ -410,8 +415,13 @@ type options struct {
 	Others   []string `json:"others"`
 }
 
+type folder struct {
+	URI string `json:"uri"`
+}
+
 type document struct {
 	RootURI      string       `json:"rootUri"`
+	Folders      []folder     `json:"workspaceFolders"`
 	TextDocument textDocument `json:"textDocument"`
 	Options      options      `json:"initializationOptions"`
 }
@@ -513,6 +523,9 @@ func capabilities(commands []string) map[string]any {
 		"textDocument/documentSymbol": "documentSymbolProvider",
 		"textDocument/foldingRange":   "foldingRangeProvider",
 		"textDocument/codeLens":       "codeLensProvider",
+		"textDocument/definition":     "definitionProvider",
+		"textDocument/references":     "referencesProvider",
+		"textDocument/rename":         "renameProvider",
 	} {
 		if _, found := data(recorded(method), ""); found {
 			offered[provider] = map[string]any{}

@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <runMarkerContributionAdditionalCondition implementation="dev.rattlery.jetbrains.NotAScript"/>
+    </extensions>
+</idea-plugin>
