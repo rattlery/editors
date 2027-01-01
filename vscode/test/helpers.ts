@@ -21,6 +21,7 @@ export interface Shape {
   readonly noLsp?: boolean;
   readonly commands?: readonly string[];
   readonly log?: string;
+  readonly hold?: boolean;
 }
 
 export const standin = (dir: string, shape: Shape = {}): string => {

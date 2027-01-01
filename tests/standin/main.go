@@ -81,6 +81,7 @@ func view(params json.RawMessage, root string) (any, bool) {
 	var ask struct {
 		ID   string `json:"id"`
 		Node string `json:"node"`
+		URI  string `json:"uri"`
 	}
 
 	err := json.Unmarshal(params, &ask)
@@ -88,8 +89,20 @@ func view(params json.RawMessage, root string) (any, bool) {
 		return nil, false
 	}
 
+	// The record's buttons send back the uri that was asked about.
+	if ask.ID == "record" {
+		quoted, err := json.Marshal(ask.URI)
+		if err != nil {
+			return nil, false
+		}
+
+		root = strings.Trim(string(quoted), `"`)
+	}
+
 	if ask.Node != "" {
-		if found, has := data("view."+ask.ID+"."+ask.Node+".json", root); has || ask.ID != "page" {
+		// A Windows file name cannot hold the colon of a row id.
+		node := strings.ReplaceAll(ask.Node, ":", "-")
+		if found, has := data("view."+ask.ID+"."+node+".json", root); has || ask.ID != "page" {
 			return found, has
 		}
 	}
@@ -130,7 +143,8 @@ func load() config {
 			"search", "searchContracts", "add", "remove", "update", "audit", "fetch", "verify",
 			"newProject", "toolchainInstall", "toolchainPin", "doctor", "sbom", "vendor",
 			"cacheClean", "login", "loginOpen", "logout", "dryRun", "ciPreview", "ciWrite",
-			"check", "stopCheck",
+			"check", "stopCheck", "acceptState", "protectFile", "unprotectFile",
+			"plantMistakes", "proofReport",
 		},
 	}
 
@@ -316,6 +330,30 @@ func serve(input *bufio.Reader, out io.Writer, conf config) {
 	}
 }
 
+// run reports whether the answer to got is held back.
+func (s *server) run(got *message) bool {
+	sent := string(got.Params)
+	slow := got.Method == runTests
+
+	switch {
+	case slow:
+		s.notify("rattlery/testEvent", "events.json")
+	case strings.Contains(sent, "rattlery.server.acceptState"):
+		s.notify("rattlery/viewChanged", "changed.record.json")
+	default:
+		slow = strings.Contains(sent, "rattlery.server.plantMistakes") &&
+			!strings.Contains(sent, `"refused"`)
+	}
+
+	if s.conf.Hold && slow {
+		s.held = got.ID
+
+		return true
+	}
+
+	return false
+}
+
 func (s *server) take(got *message) {
 	switch got.Method {
 	case "initialize":
@@ -324,12 +362,8 @@ func (s *server) take(got *message) {
 		s.notify("rattlery/viewChanged", "changed.json")
 	case "textDocument/didOpen":
 		s.diagnose(got.Params)
-	case runTests:
-		s.notify("rattlery/testEvent", "events.json")
-
-		if s.conf.Hold {
-			s.held = got.ID
-
+	case runTests, "workspace/executeCommand":
+		if s.run(got) {
 			return
 		}
 	case "$/cancelRequest":

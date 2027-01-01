@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import type { Node, Position } from '../contract';
 import type { Part } from '../parts';
 import type { Session } from '../session';
-import { Tree } from '../views/tree';
+import { Tree, type Where } from '../views/tree';
 import { Marks, languages } from './marks';
 
 const rest = 150;
@@ -125,7 +125,9 @@ const commandsFor = (cursor: Cursor, tree: Tree): vscode.Disposable[] => [
 const start = (context: vscode.ExtensionContext, session: Session): void => {
   const cursor = new Cursor();
   cursor.follow(vscode.window.activeTextEditor);
-  const tree = new Tree(session, 'goals', () => cursor.place ?? {});
+  const tree = new Tree(session, 'goals', {
+    where: (): ReturnType<Where> => cursor.place ?? {},
+  });
   const marks = new Marks(session, context.extensionPath);
   context.subscriptions.push(
     tree,

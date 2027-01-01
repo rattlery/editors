@@ -317,6 +317,41 @@
         "category": "Rattlery"
       },
       {
+        "command": "rattlery.showRecord",
+        "title": "Show record",
+        "category": "Rattlery"
+      },
+      {
+        "command": "rattlery.acceptReviewed",
+        "title": "Accept as reviewed",
+        "category": "Rattlery",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "rattlery.writeProofReport",
+        "title": "Write proof report",
+        "category": "Rattlery",
+        "icon": "$(output)"
+      },
+      {
+        "command": "rattlery.protectFile",
+        "title": "Protect this file",
+        "category": "Rattlery",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "rattlery.stopProtecting",
+        "title": "Stop protecting",
+        "category": "Rattlery",
+        "icon": "$(unlock)"
+      },
+      {
+        "command": "rattlery.plantMistakes",
+        "title": "Plant mistakes",
+        "category": "Rattlery",
+        "icon": "$(beaker)"
+      },
+      {
         "command": "rattlery.packageActions",
         "title": "Package actions",
         "category": "Rattlery"
@@ -490,6 +525,30 @@
         {
           "command": "rattlery.openGuide",
           "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "rattlery.showRecord",
+          "when": "isWorkspaceTrusted && rattlery.record"
+        },
+        {
+          "command": "rattlery.acceptReviewed",
+          "when": "isWorkspaceTrusted && rattlery.record"
+        },
+        {
+          "command": "rattlery.writeProofReport",
+          "when": "isWorkspaceTrusted && rattlery.record"
+        },
+        {
+          "command": "rattlery.protectFile",
+          "when": "isWorkspaceTrusted && rattlery.record"
+        },
+        {
+          "command": "rattlery.stopProtecting",
+          "when": "false"
+        },
+        {
+          "command": "rattlery.plantMistakes",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -563,6 +622,31 @@
           "command": "rattlery.pinGoals",
           "when": "view == rattlery.goals && viewItem =~ /\\brattlery\\.pinGoals\\b/",
           "group": "inline@2"
+        },
+        {
+          "command": "rattlery.acceptReviewed",
+          "when": "view == rattlery.record && viewItem =~ /\\brattlery\\.server\\.acceptState\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "rattlery.protectFile",
+          "when": "view == rattlery.record && viewItem =~ /\\brattlery\\.server\\.protectFile\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "rattlery.stopProtecting",
+          "when": "view == rattlery.record && viewItem =~ /\\brattlery\\.server\\.unprotectFile\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "rattlery.plantMistakes",
+          "when": "view == rattlery.record && viewItem =~ /\\brattlery\\.server\\.plantMistakes\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "rattlery.writeProofReport",
+          "when": "view == rattlery.record && viewItem =~ /\\brattlery\\.server\\.proofReport\\b/",
+          "group": "inline"
         }
       ]
     },
@@ -669,6 +753,12 @@
           "name": "Modules",
           "visibility": "collapsed",
           "when": "isWorkspaceTrusted"
+        },
+        {
+          "id": "rattlery.record",
+          "name": "Record",
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted && rattlery.record"
         },
         {
           "id": "rattlery.publish",

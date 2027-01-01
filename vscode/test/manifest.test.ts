@@ -73,6 +73,12 @@ const titles = {
   reopenElsewhere: 'Reopen in WSL, a container or over SSH',
   useForAll: 'Use Rattlery for all',
   openGuide: 'First steps',
+  showRecord: 'Show record',
+  acceptReviewed: 'Accept as reviewed',
+  writeProofReport: 'Write proof report',
+  protectFile: 'Protect this file',
+  stopProtecting: 'Stop protecting',
+  plantMistakes: 'Plant mistakes',
   packageActions: 'Package actions',
 };
 
@@ -112,7 +118,7 @@ test('the side bar, the settings and the untrusted limits are as planned', () =>
   const { views, configuration } = manifest.contributes;
   assert.deepEqual(
     views.rattlery.map((one) => one.id.replace('rattlery.', '')),
-    ['project', 'packages', 'contracts', 'goals', 'promises', 'modules', 'publish'],
+    ['project', 'packages', 'contracts', 'goals', 'promises', 'modules', 'record', 'publish'],
   );
   const names = Object.keys(configuration.properties).map((one) => one.replace('rattlery.', ''));
   assert.deepEqual(names, [

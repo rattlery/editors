@@ -38,6 +38,14 @@ const main: Window = {
       await source(page);
       await views(page, ['publish']);
     },
+    viewsRecord: async (page) => {
+      await source(page);
+      await views(page, ['record']);
+      await page.locator('.sidebar .monaco-list-row', { hasText: 'Reviewed state' }).click();
+      await page.locator('.sidebar .monaco-list-row', { hasText: 'Protected files' }).click();
+      await page.locator('.sidebar .monaco-list-row', { hasText: 'Planted mistakes' }).click();
+      await settle();
+    },
     codeGoals: async (page) => {
       await source(page, '17:5');
       await views(page, ['contracts']);
