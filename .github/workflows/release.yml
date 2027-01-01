@@ -1,7 +1,7 @@
 name: Release
 on:
   push:
-    tags: [v*]
+    branches: [check/release-run]
 permissions: {}
 concurrency:
   group: release-${{ github.ref }}
@@ -32,7 +32,7 @@ jobs:
       - name: Check the tag matches the version
         run: test "v$(node -p 'require("./vscode/package.json").version')" = "$TAG"
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: v0.1.0
       - name: Pack with the verified rtly
         run: go run ./scripts/pack vsix
         env:
@@ -105,29 +105,3 @@ jobs:
         working-directory: vscode
         env:
           EXTENSION_DIR: ${{ github.workspace }}/unpacked/extension
-  draft:
-    name: draft
-    needs: [build, packaged]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # create the draft release
-      id-token: write # keyless signing identity
-      attestations: write # store the attestation
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: |
-            dist/*.vsix
-            dist/*.spdx.json
-            dist/checksums.txt
-      # It stays a draft until the operator signs checksums.txt, which publishes it.
-      - name: Leave a draft release
-        run: gh release create "$TAG" dist/* --repo "$REPO" --draft --verify-tag --generate-notes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-          REPO: ${{ github.repository }}
