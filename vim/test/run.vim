@@ -80,7 +80,6 @@ function! s:answers() abort
   runtime! plugin/lsp.vim
   call lsp#enable()
   execute 'edit! ' . fnameescape($SEEDS . '/hex/src/all.rt')
-  doautocmd User lsp_setup
   call s:wait({-> lsp#get_server_status('rtly') ==# 'running'})
   call s:check('vim-lsp runs rtly', lsp#get_server_status('rtly'), 'running')
   if lsp#get_server_status('rtly') !=# 'running'
