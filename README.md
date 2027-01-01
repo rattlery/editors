@@ -9,7 +9,8 @@
   <a href="https://github.com/rattlery/editors/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/rattlery/editors/ci.yml?branch=main&style=flat&label=CI"></a>
   <a href="https://github.com/rattlery/editors/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/rattlery/editors/codeql.yml?branch=main&style=flat&label=CodeQL"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/rattlery/editors"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/rattlery/editors?style=flat&label=OpenSSF%20Scorecard"></a>
-  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/rattlery/editors?style=flat&logo=go&logoColor=white"></a>
+  <a href="https://github.com/rattlery/editors/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/rattlery/editors?style=flat&label=release"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=rattlery.rattlery"><img alt="VS Marketplace" src="https://vsmarketplacebadges.dev/version-short/rattlery.rattlery.svg"></a>
   <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-Apache--2.0-blue?style=flat"></a>
 </p>
 
@@ -17,17 +18,14 @@ Rattle editor support built on `rtly lsp`: contracts and proof state of your dep
 proofs as tasks. The server holds the knowledge, so every editor says the same. Unofficial: not made by Anthropic or
 the Rattle Foundation.
 
-Not in the stores yet. Build and install the VS Code extension from a clone, with Node.js 26:
+VS Code: get it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=rattlery.rattlery),
+[install with one click](https://vscode.dev/redirect?url=vscode:extension/rattlery.rattlery) (`vscode:extension/rattlery.rattlery`), or run this in Quick Open (Ctrl+P):
 
-```sh
-cd vscode
-npm ci
-npx vsce package
-code --install-extension rattlery-0.1.0.vsix
+```text
+ext install rattlery.rattlery
 ```
 
-A build from a clone carries no `rtly`: put [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH. The
-Zed extension in [`zed/`](zed/README.md) needs the same.
+The [Zed extension](zed/README.md) needs [rtly](https://github.com/rattlery/rtly) 0.23.0 or newer on your PATH.
 
 From a clone, Neovim 0.11.2 or newer takes [`nvim/`](nvim/doc/rattlery.txt) on its `runtimepath`, and
 `:Rattlery grammar` builds the colours. Vim takes [`vim/`](vim/doc/rattlery.txt), whose help file has the settings for

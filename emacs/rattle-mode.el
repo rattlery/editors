@@ -1,7 +1,7 @@
 ;;; rattle-mode.el --- Rattle and AnTT with rtly through Eglot -*- lexical-binding: t; -*-
 
 ;; Author: Rattlery <info@rattlery.dev>
-;; Version: 0.1.0
+;; Version: 0.1.1
 ;; Package-Requires: ((emacs "31.1"))
 ;; Keywords: languages
 ;; URL: https://github.com/rattlery/editors
