@@ -1,0 +1,74 @@
+name: nvim
+
+on:
+  push:
+    branches: [main, feat/nvim]
+    paths: &paths
+      - nvim/**
+      - vim/**
+      - queries/**
+      - tests/**
+      - zed/extension.toml
+      - rtly.version
+      - .github/workflows/nvim.yml
+  pull_request:
+    paths: *paths
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  neovim:
+    name: Neovim ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: v0.11.2
+            sha256: a9b24157672eb218ff3e33ef3f8c08db26f8931c5c04bdb0e471371dd1dfe63e
+          - version: v0.13.0
+            sha256: c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rattlery/seeds
+          ref: f1888b22d69e3ee6422087bc377ffdbe6832afd1
+          path: .seeds
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Get Neovim
+        env:
+          VERSION: ${{ matrix.version }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/nvim.tar.gz" \
+            "https://github.com/neovim/neovim/releases/download/$VERSION/nvim-linux-x86_64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/nvim.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/nvim"
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP/nvim" --strip-components=1
+      - name: Get rtly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/rtly"
+          gh release download "$(cat rtly.version)" --repo rattlery/rtly \
+            --pattern rtly_linux_amd64.tar.gz --dir "$RUNNER_TEMP/rtly"
+          gh attestation verify "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" --repo rattlery/rtly
+          tar -xzf "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" -C "$RUNNER_TEMP/rtly" rtly
+      - name: Test
+        run: |
+          NVIM="$RUNNER_TEMP/nvim/bin/nvim" RTLY="$RUNNER_TEMP/rtly/rtly" SEEDS="$GITHUB_WORKSPACE/.seeds" \
+            bash nvim/test/all.sh
