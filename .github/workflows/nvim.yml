@@ -1,0 +1,199 @@
+name: nvim
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - nvim/**
+      - vim/**
+      - queries/**
+      - tests/**
+      - zed/extension.toml
+      - rtly.version
+      - .github/workflows/nvim.yml
+  pull_request:
+    paths:
+      - nvim/**
+      - vim/**
+      - queries/**
+      - tests/**
+      - zed/extension.toml
+      - rtly.version
+      - .github/workflows/nvim.yml
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  neovim:
+    name: Neovim ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RTLY_NO_STATS: "1"
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: v0.11.2
+            sha256: a9b24157672eb218ff3e33ef3f8c08db26f8931c5c04bdb0e471371dd1dfe63e
+          - version: v0.13.0
+            sha256: c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rattlery/seeds
+          ref: f1888b22d69e3ee6422087bc377ffdbe6832afd1
+          path: .seeds
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Get Neovim
+        env:
+          VERSION: ${{ matrix.version }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/nvim.tar.gz" \
+            "https://github.com/neovim/neovim/releases/download/$VERSION/nvim-linux-x86_64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/nvim.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/nvim"
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP/nvim" --strip-components=1
+      - name: Get rtly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/rtly"
+          gh release download "$(cat rtly.version)" --repo rattlery/rtly \
+            --pattern rtly_linux_amd64.tar.gz --dir "$RUNNER_TEMP/rtly"
+          gh attestation verify "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" --repo rattlery/rtly
+          tar -xzf "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" -C "$RUNNER_TEMP/rtly" rtly
+      - name: Test
+        run: |
+          NVIM="$RUNNER_TEMP/nvim/bin/nvim" RTLY="$RUNNER_TEMP/rtly/rtly" SEEDS="$GITHUB_WORKSPACE/.seeds" \
+            bash nvim/test/all.sh
+
+  vim:
+    name: Vim
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rattlery/seeds
+          ref: f1888b22d69e3ee6422087bc377ffdbe6832afd1
+          path: .seeds
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: prabirshrestha/vim-lsp
+          ref: faded7c4f3715556864db4d52c95696eaa88d07f
+          path: .vim-lsp
+          persist-credentials: false
+      - name: Get rtly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/rtly"
+          gh release download "$(cat rtly.version)" --repo rattlery/rtly \
+            --pattern rtly_linux_amd64.tar.gz --dir "$RUNNER_TEMP/rtly"
+          gh attestation verify "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" --repo rattlery/rtly
+          tar -xzf "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" -C "$RUNNER_TEMP/rtly" rtly
+      - name: Test
+        run: |
+          command -v vim >/dev/null || { sudo apt-get update && sudo apt-get install -y vim; }
+          PATH="$RUNNER_TEMP/rtly:$PATH" REPO="$GITHUB_WORKSPACE" SEEDS="$GITHUB_WORKSPACE/.seeds" \
+            VIMLSP="$GITHUB_WORKSPACE/.vim-lsp" timeout 300 vim -Nu NONE -i NONE -es -S vim/test/run.vim
+
+  coc:
+    name: Vim with coc.nvim
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RTLY_NO_STATS: "1"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rattlery/seeds
+          ref: f1888b22d69e3ee6422087bc377ffdbe6832afd1
+          path: .seeds
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: neoclide/coc.nvim
+          ref: 78fef91b7efd4f721330a5249f9334b388d3705e
+          path: .coc
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Get rtly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/rtly"
+          gh release download "$(cat rtly.version)" --repo rattlery/rtly \
+            --pattern rtly_linux_amd64.tar.gz --dir "$RUNNER_TEMP/rtly"
+          gh attestation verify "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" --repo rattlery/rtly
+          tar -xzf "$RUNNER_TEMP/rtly/rtly_linux_amd64.tar.gz" -C "$RUNNER_TEMP/rtly" rtly
+      - name: Test
+        run: |
+          command -v vim >/dev/null || { sudo apt-get update && sudo apt-get install -y vim; }
+          out="$RUNNER_TEMP/coc.log"
+          code=0
+          PATH="$RUNNER_TEMP/rtly:$PATH" REPO="$GITHUB_WORKSPACE" SEEDS="$GITHUB_WORKSPACE/.seeds" \
+            COC="$GITHUB_WORKSPACE/.coc" OUT="$out" TERM=xterm \
+            timeout 300 script -qefc "vim -u vim/test/coc.vim -i NONE" /dev/null >/dev/null || code=$?
+          cat "$out"
+          exit "$code"
+
+  lint:
+    name: Lua lint and format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get StyLua and selene
+        env:
+          STYLUA: v2.7.0/stylua-linux-x86_64.zip
+          STYLUA_SHA256: 0614b17b21f02f8ac6f39723c5a2f1920c3421ecefa4e5a79e0e7a871d821849
+          SELENE: 0.33.0/selene-0.33.0-linux.zip
+          SELENE_SHA256: 713a9c35758e51ca008a00f6fdc2bdfe36504a04212f06e63013fa5a6fe41168
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/stylua.zip" "https://github.com/JohnnyMorganz/StyLua/releases/download/$STYLUA"
+          curl -fsSL -o "$RUNNER_TEMP/selene.zip" "https://github.com/Kampfkarren/selene/releases/download/$SELENE"
+          printf '%s  %s\n' "$STYLUA_SHA256" "$RUNNER_TEMP/stylua.zip" "$SELENE_SHA256" "$RUNNER_TEMP/selene.zip" |
+            sha256sum --check
+          mkdir "$RUNNER_TEMP/lint"
+          unzip -q "$RUNNER_TEMP/stylua.zip" -d "$RUNNER_TEMP/lint"
+          unzip -q "$RUNNER_TEMP/selene.zip" -d "$RUNNER_TEMP/lint"
+          chmod +x "$RUNNER_TEMP/lint/stylua" "$RUNNER_TEMP/lint/selene"
+      - name: Check
+        working-directory: nvim
+        run: |
+          "$RUNNER_TEMP/lint/stylua" --check .
+          "$RUNNER_TEMP/lint/selene" .

@@ -7,6 +7,8 @@ Editor packages for `rtly lsp`.
 | Path | What |
 | --- | --- |
 | vscode/ | The VS Code extension, one source for both stores. TypeScript, esbuild. |
+| nvim/ | The Neovim plugin, Lua: filetypes, `rtly lsp`, views, runs and tests. Copies queries/ at build. |
+| vim/ | The Vim package: colours, indent, compiler file, and vim-lsp and coc.nvim settings in its help. |
 | zed/ | The Zed extension, Rust built to wasm: Rattle and AnTT languages, tasks, `rtly lsp` and `rtly mcp`. |
 | queries/ | Tree-sitter highlights and injections that editors share. zed/languages/ keeps equal copies. |
 | grammar/ | Rattle and AnTT grammars, copied. NOTICE names the source commit. Never edit them here. |
