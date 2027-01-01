@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { type Act, type Location, type Node, type Page, type ViewAsk, methods } from '../contract';
+import { plain } from '../plain';
 import type { Session } from '../session';
 import { plant } from './plant';
 
@@ -64,7 +65,7 @@ interface Choice {
 
 const choicesFor = (session: Session, { open, acts = [] }: Node): Choice[] => [
   ...acts.map((act) => ({
-    label: act.title,
+    label: plain(act.title),
     run: async (): Promise<void> => runAct(session, act),
   })),
   ...(open === undefined
@@ -76,7 +77,9 @@ export const clickNode = async (session: Session, node: Node): Promise<void> => 
   const choices = choicesFor(session, node);
   const [first, ...rest] = choices;
   const picked =
-    rest.length === 0 ? first : await vscode.window.showQuickPick(choices, { title: node.label });
+    rest.length === 0
+      ? first
+      : await vscode.window.showQuickPick(choices, { title: plain(node.label) });
   await picked?.run();
 };
 

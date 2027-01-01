@@ -6,6 +6,7 @@ import type { ExtensionContext } from 'vscode';
 import { activate, deactivate } from '../src/extension';
 import { Uri, commands, fake, workspace } from './fake/vscode';
 import { bundle, seen, temp } from './helpers';
+import { links } from './links';
 
 const extensionDir = temp();
 const project = temp();
@@ -132,6 +133,19 @@ test('a refused value shows the sentence of the server and keeps what was typed'
   const again = boxes(from).at(-1);
   assert.deepEqual([again?.prompt, again?.value], ['nothing was run: refused x: u64', 'refused']);
   assert.match(page(), /For 7 and None/u);
+});
+
+test('a parameter named as a command link asks in plain text', async () => {
+  const name = '[click](command:workbench.action.terminal.new)';
+  answers('contractGaps', { title: 'up', params: [{ name, type: 'Vec<(u8, [u8; 4])>' }] });
+  await click();
+  const from = fake.asked.length;
+  fake.answers = [undefined];
+  await tryInputs();
+  const { prompt = '' } = boxes(from)[0] ?? {};
+  assert.deepEqual([links(prompt), prompt.includes('Vec<(u8, [u8; 4])>')], [[], true]);
+  answers('contractGaps', { title: 'up', markdown: 'first', params });
+  await click();
 });
 
 test('a closed box asks the server nothing', async () => {

@@ -7,6 +7,7 @@ import {
   contractGapsCommand,
   tryContractCommand,
 } from '../contract';
+import { plain } from '../plain';
 import type { Session } from '../session';
 import { pageHtml } from './page';
 import { said } from './tree';
@@ -51,7 +52,7 @@ const askInputs = async (
   }
   const value = await vscode.window.showInputBox({
     title: 'Try inputs',
-    prompt: [sentence, `${first.name}: ${first.type}`].filter(Boolean).join(' '),
+    prompt: plain([sentence, `${first.name}: ${first.type}`].filter(Boolean).join(' ')),
     value: typed[0] ?? '',
     ignoreFocusOut: true,
   });

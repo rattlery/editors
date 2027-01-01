@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { type CommandArgs, type Reply, serverCommands } from './contract';
+import { plain } from './plain';
 
 export type CommandName = keyof typeof serverCommands;
 
@@ -81,7 +82,7 @@ export const sayDone = async (
   const more = command === 'add' ? ['', ...(reply.warnings ?? [])].join(' ') : counted;
   const show = 'Show output';
   const picked = await vscode.window.showInformationMessage(
-    `${sentences[command](reply, args)}${more}`,
+    plain(`${sentences[command](reply, args)}${more}`),
     show,
   );
   if (picked === show) {

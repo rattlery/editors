@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { Position } from './contract';
+import { plain } from './plain';
 import type { Session } from './session';
 
 const messageTime = 5000;
@@ -47,7 +48,9 @@ const ask = async <T>(
   try {
     return await client.sendRequest<T>(method, { uri: uri.toString() });
   } catch (error) {
-    await vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
+    await vscode.window.showErrorMessage(
+      plain(error instanceof Error ? error.message : String(error)),
+    );
     return undefined;
   }
 };
@@ -87,7 +90,11 @@ const jump = async (session: Session, way: Way): Promise<void> => {
 
 const pickSymbol = async (symbols: readonly Named[]): Promise<string | undefined> => {
   const picked = await vscode.window.showQuickPick(
-    symbols.map(({ symbol, name, input }) => ({ label: symbol, description: name, detail: input })),
+    symbols.map(({ symbol, name, input }) => ({
+      label: symbol,
+      description: plain(name),
+      detail: plain(input),
+    })),
     { title: 'Pick a symbol', matchOnDescription: true, matchOnDetail: true },
   );
   return picked?.label;

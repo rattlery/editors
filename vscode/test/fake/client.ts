@@ -10,6 +10,7 @@ import { commands } from './vscode';
 
 interface Options {
   initializationOptions: unknown;
+  connectionOptions?: object;
   documentSelector: unknown[];
   middleware: {
     executeCommand: (
@@ -51,6 +52,8 @@ export class LanguageClient {
     this.connection = createMessageConnection(
       new StreamMessageReader(child.stdout),
       new StreamMessageWriter(child.stdin),
+      undefined,
+      this.clientOptions.connectionOptions,
     );
     this.connection.listen();
     this.initializeResult = await this.connection.sendRequest('initialize', {

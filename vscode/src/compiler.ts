@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { plain } from './plain';
 import { canProve } from './proofs';
 
 const button = 'Install compiler';
@@ -12,7 +13,7 @@ export const sayError = async (message: string): Promise<void> => {
     needsCompiler(message) &&
     canProve(process.platform, process.arch) &&
     vscode.workspace.isTrusted;
-  const picked = await vscode.window.showErrorMessage(message, ...(offered ? [button] : []));
+  const picked = await vscode.window.showErrorMessage(plain(message), ...(offered ? [button] : []));
   if (picked === button) {
     await vscode.commands.executeCommand('rattlery.installToolchain', true);
   }

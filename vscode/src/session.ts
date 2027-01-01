@@ -11,6 +11,7 @@ import {
 } from './contract';
 import { type Rtly, findRtly } from './find';
 import { missingLine } from './missing';
+import { guard, plain } from './plain';
 import { relay } from './relay';
 
 export interface Settings extends ServerSettings {
@@ -85,6 +86,7 @@ const languageClient = ({ rtly, output, others, version }: Served): LanguageClie
         others,
         ...own(version),
       },
+      connectionOptions: { messageStrategy: guard },
       diagnosticCollectionName: 'rtly',
       outputChannel: output,
       middleware: {
@@ -185,7 +187,7 @@ export class Session {
 
   private async next(step: () => Promise<void>): Promise<void> {
     this.queue = this.queue.then(step).catch((error: unknown) => {
-      this.notice = `rtly did not start: ${String(error)}`;
+      this.notice = plain(`rtly did not start: ${String(error)}`);
       this.output.appendLine(this.notice);
     });
     return this.queue;
@@ -244,7 +246,7 @@ export class Session {
   }
 
   private say(line: string): void {
-    this.notice = line;
+    this.notice = plain(line);
     this.output.appendLine(line);
   }
 
