@@ -158,14 +158,43 @@ const readHover = async (page: Page, tries = 10): Promise<void> => {
   }
 };
 
+// The goals of a check live in the window, so a picture that shows them runs its own.
+const checked = async (page: Page): Promise<void> => {
+  await source(page);
+  await views(page, ['goals']);
+  // Typed on a focused view header, a space folds it.
+  await source(page);
+  // The first check warms the caches, so the time shown is the usual one.
+  await checkedOnSave(page);
+  await checkedOnSave(page);
+};
+
+// A hover stops at 250 pixels, so the whole of it has to fit in them.
+const wholeHover = async (page: Page): Promise<void> => {
+  const hidden = await page
+    .locator('.monaco-resizable-hover')
+    .first()
+    .evaluate(
+      (node) =>
+        (node.querySelector('.monaco-hover-content')?.scrollHeight ?? 0) - node.clientHeight,
+    );
+  if (hidden > 0) {
+    throw new Error(`the hover hides ${String(hidden)} pixels`);
+  }
+};
+
 export const real = (at: string): Window => ({
   ...store,
   folder: 'colours',
   at,
   shots: {
     realHover: async (page: Page): Promise<void> => {
+      await page.setViewportSize({ width: 1500, height: 1100 });
+      await checked(page);
+      await press(page, 'Control+b');
       await source(page, '29:8');
       await readHover(page);
+      await wholeHover(page);
     },
     realGoals: async (page: Page): Promise<void> => {
       await source(page);
@@ -173,9 +202,13 @@ export const real = (at: string): Window => ({
       await widen(page, 480);
       // Typed on a focused view header, a space folds it.
       await source(page);
+      // The first check warms the caches, so the time shown is the usual one.
+      await checkedOnSave(page);
       await checkedOnSave(page);
     },
     realPackage: async (page: Page): Promise<void> => {
+      await page.setViewportSize({ width: 1900, height: 900 });
+      await checked(page);
       await source(page, '29:8');
       await packagePage(page);
       // The page waits for the hub.

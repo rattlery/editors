@@ -13,6 +13,10 @@ env:
   BUNDLE_URL: https://github.com/apenugon/maraca/releases/download/v0.1.0/rattle-0.1.0-x86_64-linux.tar.zst
   BUNDLE_SHA256: 3a69602cbbcfee15125c1b9cb9fac5641c5845fc4d87d48b7c32155366984bc9
   RTLY_NO_STATS: "1"
+  # cargo rattle and a built formatter come from this release of the Rattle Foundation.
+  FOUNDATION_URL: >-
+    https://github.com/rattle-foundation/rattle/releases/download/v0.1.0-preview.4/rattle-x86_64-linux.tar.xz
+  FOUNDATION_SHA256: 28c8ecdd1abdf68c17d87b962b176458b3c00cf6e19b6eb7bab692b1baa77ef8
 jobs:
   real:
     name: tests and pictures against the real server
@@ -39,7 +43,8 @@ jobs:
           repository: anthropics/rattle
           ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
           path: rattle-src/upstream
-          sparse-checkout: x86-model
+          sparse-checkout: |
+            x86-model
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -79,16 +84,45 @@ jobs:
           "$RUNNER_TEMP/bin/rtly" add github.com/rattlery/hex@0.3.4
           "$RUNNER_TEMP/bin/rtly" check || true
           git -C "$GITHUB_WORKSPACE/rtly-src" log -1 --oneline
+      - name: Take the formatter and cargo rattle from the release
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/foundation"
+          mkdir -p "$d/bin"
+          curl -fsSL --retry 3 -o "$d/rattle.tar.xz" "$FOUNDATION_URL"
+          echo "$FOUNDATION_SHA256  $d/rattle.tar.xz" | sha256sum -c -
+          tar -xJf "$d/rattle.tar.xz" -C "$d"
+          cp "$d/rattle-x86_64-linux/rattle_format" "$HOME/.rattle/bin/rattle_format"
       - name: Test the extension against it
         run: |
           RATTLERY_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_PROJECT="$HOME/code/colours" \
+          RATTLERY_FORMATS="$GITHUB_WORKSPACE/rtly-src/internal/lsp/testdata/format" \
             xvfb-run -a npm run e2e
         working-directory: vscode
+      - name: Test two cargo rattle projects
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/foundation"
+          export RATTLE_COMPILER="$d/rattle-x86_64-linux"
+          ln -s "$RATTLE_COMPILER/cargo-rattle" "$d/bin/cargo-rattle"
+          export PATH="$d/bin:$PATH"
+          for name in proved refused; do
+            cargo rattle new --lib --no-agents "$HOME/cargo/$name"
+          done
+          # Without its requires, x + x can overflow.
+          sed -i '/requires {/d' "$HOME/cargo/refused/src/lib.rt"
+          for name in proved refused; do
+            (cd "$HOME/cargo/$name" && cargo rattle prove --message-format json) || true
+          done
+          cd "$GITHUB_WORKSPACE/vscode"
+          RATTLERY_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_CARGO="$HOME/cargo" xvfb-run -a npm run e2e
       - name: Picture it
         if: ${{ !cancelled() }}
         run: |
           RATTLERY_RTLY="$RUNNER_TEMP/bin/rtly" RATTLERY_PROJECT="$HOME/code/colours" \
-            xvfb-run -a -s "-screen 0 1600x1000x24" npm run shots
+            xvfb-run -a -s "-screen 0 2000x1200x24" npm run shots
         working-directory: vscode
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

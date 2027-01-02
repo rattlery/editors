@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import * as vscode from 'vscode';
+import { need, patience, passes } from './attempt';
+import { formatting } from './format';
 import { open, serving, until } from './wait';
-
-// A real check builds the proofs, which takes minutes.
-const patience = 6000;
 
 const lensesOf = async (uri: vscode.Uri): Promise<readonly vscode.Command[]> => {
   const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>(
@@ -35,16 +34,6 @@ const lens = async (
 
 const lineOf = (document: vscode.TextDocument, text: string): number =>
   document.positionAt(document.getText().indexOf(text)).line;
-
-// A server without the command fails at once, without the wait for its answers.
-const need = async (...names: readonly string[]): Promise<void> => {
-  const commands = await vscode.commands.getCommands(true);
-  assert.deepEqual(
-    names.filter((name) => !commands.includes(`rattlery.server.${name}`)),
-    [],
-    'commands the server does not offer',
-  );
-};
 
 const oneFunction = async (document: vscode.TextDocument): Promise<void> => {
   await need('checkFunction');
@@ -103,27 +92,12 @@ const typing = async (document: vscode.TextDocument): Promise<void> => {
   }
 };
 
-const passes = async (
-  name: string,
-  attempt: (document: vscode.TextDocument) => Promise<void>,
-  document: vscode.TextDocument,
-): Promise<boolean> => {
-  try {
-    await attempt(document);
-    process.stdout.write(`real ${name}: passed\n`);
-    return true;
-  } catch (error) {
-    process.stdout.write(`real ${name}: ${String(error)}\n`);
-    return false;
-  }
-};
-
 // Every feature is tried, so that one run names all that fail.
 export const real = async (folder: vscode.WorkspaceFolder): Promise<void> => {
   const document = await open(folder, 'src/lib.rt');
   await serving();
   const failed: string[] = [];
-  const attempts = { oneFunction, contracts, typing };
+  const attempts = { oneFunction, contracts, typing, formatting };
   for (const [name, attempt] of Object.entries(attempts)) {
     if (!(await passes(name, attempt, document))) {
       failed.push(name);

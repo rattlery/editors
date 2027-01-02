@@ -30,7 +30,7 @@ const launches: readonly Launch[] = [
 ];
 
 // Set to test a real rtly in a real project in place of the stand-in.
-const { RATTLERY_RTLY: rtly, RATTLERY_PROJECT: ready = '' } = process.env;
+const { RATTLERY_RTLY: rtly, RATTLERY_PROJECT: ready = '', RATTLERY_CARGO: cargo } = process.env;
 
 const withReal = (binary: string): string => {
   const dir = unbundled();
@@ -38,13 +38,13 @@ const withReal = (binary: string): string => {
   return dir;
 };
 
-const against = async (binary: string): Promise<void> => {
+const against = async (binary: string, scenario: string, folder: string): Promise<void> => {
   await runTests({
     extensionDevelopmentPath: withReal(binary),
     extensionTestsPath: path.join(__dirname, 'suite.js'),
-    extensionTestsEnv: { E2E_SCENARIO: 'real' },
+    extensionTestsEnv: { E2E_SCENARIO: scenario },
     launchArgs: [
-      ready,
+      folder,
       '--disable-extensions',
       '--disable-workspace-trust',
       '--user-data-dir',
@@ -81,7 +81,7 @@ const main = async (): Promise<void> => {
   const packaged = process.env['EXTENSION_DIR'] !== undefined;
   build(packaged);
   if (rtly !== undefined) {
-    await against(rtly);
+    await (cargo === undefined ? against(rtly, 'real', ready) : against(rtly, 'cargo', cargo));
     return;
   }
   for (const one of packaged ? [{ scenario: 'packaged', folder: 'hex' }] : launches) {

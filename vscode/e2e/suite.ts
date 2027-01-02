@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
 import * as vscode from 'vscode';
 import { commands } from './commands';
+import { cargo } from './cargo';
 import { goals } from './goals';
 import { language } from './language';
 import { real } from './real';
@@ -20,6 +21,7 @@ const scenarios: Readonly<Record<string, (folder: vscode.WorkspaceFolder) => Pro
     await commands(folder);
   },
   real,
+  cargo,
   packaged: async (folder) => {
     await open(folder, 'src/lib.rt');
     await serving();
