@@ -1,0 +1,23 @@
+{
+  "$schema": "sublime://packagecontrol.io/schemas/repository",
+  "schema_version": "4.0.0",
+  "packages": [
+    {
+      "name": "Rattlery",
+      "details": "https://github.com/rattlery/editors",
+      "description": "Rattle and AnTT: colours, rtly lsp through LSP, goals, packages, check, build and test",
+      "author": "rattlery",
+      "readme": "https://raw.githubusercontent.com/rattlery/editors/main/sublime/README.md",
+      "releases": [
+        {
+          "sublime_text": ">=4000",
+          "python_versions": [
+            "3.8"
+          ],
+          "asset": "Rattlery.sublime-package",
+          "tags": "v"
+        }
+      ]
+    }
+  ]
+}

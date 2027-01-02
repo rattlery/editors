@@ -37,6 +37,13 @@ jobs:
         run: go run ./scripts/pack vsix
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pack the Sublime Text package
+        run: |
+          go run ./sublime/build -out "$RUNNER_TEMP/sublime"
+          cp LICENSE "$RUNNER_TEMP/sublime"
+          mkdir -p dist
+          cd "$RUNNER_TEMP/sublime"
+          zip -rqX "$GITHUB_WORKSPACE/dist/Rattlery.sublime-package" .
       - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           syft-version: v1.58.0
@@ -122,6 +129,7 @@ jobs:
         with:
           subject-path: |
             dist/*.vsix
+            dist/*.sublime-package
             dist/*.spdx.json
             dist/checksums.txt
       # It stays a draft until the operator signs checksums.txt, which publishes it.

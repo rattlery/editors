@@ -49,7 +49,10 @@ const (
 	firstWindowsARM = "v0.24.0"
 )
 
-const SPDXName = "editors.spdx.json"
+const (
+	SPDXName    = "editors.spdx.json"
+	SublimeName = "Rattlery.sublime-package"
+)
 
 // VSIXName is the file of the package for a target, or of the plain package when target is empty.
 func VSIXName(version, target string) string {

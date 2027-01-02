@@ -263,7 +263,7 @@ func packsEveryTarget(t *testing.T, pinned string, extra []string) {
 		t.Fatalf("notices in %d packages", len(env.notices))
 	}
 
-	sumsEveryFile(t, job, append(want, release.SPDXName))
+	sumsEveryFile(t, job, append(want, release.SublimeName, release.SPDXName))
 }
 
 func sumsEveryFile(t *testing.T, job packer, names []string) {
