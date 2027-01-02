@@ -285,7 +285,7 @@ func (p packer) sums() error {
 
 	var lines strings.Builder
 
-	for _, name := range append(release.Packages(version, tag), release.SPDXName) {
+	for _, name := range append(release.Packages(version, tag), release.SublimeName, release.SPDXName) {
 		data, readErr := release.Read(dist, name)
 		if readErr != nil {
 			return fmt.Errorf("sums: %w", readErr)

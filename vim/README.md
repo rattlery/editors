@@ -8,28 +8,25 @@ jumps, completion and warnings, add vim-lsp or coc.nvim with the settings in the
 You need Vim with `filetype plugin indent on` and `syntax on`. The tests run it with Vim 9.1 on Linux. Colours and
 indenting work on their own. `:make` and the answers also need [rtly](https://github.com/rattlery/rtly) in your PATH.
 
-On Linux or macOS, copy this folder into a package folder:
+The package lives in the `vim` branch of this repository. Every release writes that branch. Clone it into a package
+folder, on Linux or macOS:
 
 ```sh
-git clone https://github.com/rattlery/editors ~/src/rattlery-editors
-mkdir -p ~/.vim/pack/rattlery/start
-cp -r ~/src/rattlery-editors/vim ~/.vim/pack/rattlery/start/rattlery
+git clone -b vim https://github.com/rattlery/editors ~/.vim/pack/rattlery/start/rattlery
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-git clone https://github.com/rattlery/editors "$HOME\src\rattlery-editors"
-New-Item -ItemType Directory -Force "$HOME\vimfiles\pack\rattlery\start"
-Copy-Item -Recurse "$HOME\src\rattlery-editors\vim" "$HOME\vimfiles\pack\rattlery\start\rattlery"
+git clone -b vim https://github.com/rattlery/editors "$HOME\vimfiles\pack\rattlery\start\rattlery"
 ```
 
-To update, run `git pull` in the clone, delete the `start/rattlery` folder and copy again.
+To update, run `git pull` in that folder.
 
 Or with vim-plug, add this line and run `:PlugInstall`:
 
 ```vim
-Plug 'rattlery/editors', { 'rtp': 'vim' }
+Plug 'rattlery/editors', { 'branch': 'vim' }
 ```
 
 ## First start

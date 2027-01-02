@@ -1,0 +1,56 @@
+name: Install branches
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # builds the branches again from a published release
+    inputs:
+      tag:
+        description: the release, such as v0.2.0
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: branches
+  cancel-in-progress: false
+jobs:
+  branches:
+    name: branches
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # move the branches nvim and vim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      # GitHub signs a commit that its API makes for a workflow, and every branch here takes only signed commits.
+      - name: Put each plugin folder at the top of its own branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          for name in nvim vim; do
+            tree=$(git rev-parse "HEAD:$name")
+            if [ "$name" = nvim ]; then
+              tree=$(git ls-tree -r HEAD queries | jq -Rn --arg base "$tree" '{base_tree: $base, tree: [
+                inputs | split("\t") as [$about, $path] | ($about / " ") as [$mode, $type, $sha] |
+                {$path, $mode, $type, $sha}]}' |
+                gh api "repos/$REPO/git/trees" --input - --jq .sha)
+            fi
+            parent=$(gh api "repos/$REPO/git/matching-refs/heads/$name" \
+              --jq ".[] | select(.ref == \"refs/heads/$name\") | .object.sha")
+            if [ -n "$parent" ] && [ "$(gh api "repos/$REPO/git/commits/$parent" --jq .tree.sha)" = "$tree" ]; then
+              continue
+            fi
+            commit=$(jq -n --arg message "$name/ of $TAG" --arg tree "$tree" --arg parent "$parent" \
+              '{message: $message, tree: $tree, parents: [$parent | select(. != "")]}' |
+              gh api "repos/$REPO/git/commits" --input - --jq .sha)
+            if [ -n "$parent" ]; then
+              gh api "repos/$REPO/git/refs/heads/$name" -X PATCH -f sha="$commit" --silent
+            else
+              gh api "repos/$REPO/git/refs" -f ref="refs/heads/$name" -f sha="$commit" --silent
+            fi
+          done

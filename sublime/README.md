@@ -5,8 +5,18 @@ packages in a sheet, and check, build and test with errors that you can click.
 
 ## Set up
 
-You need Sublime Text 4, the LSP package, Go and [rtly](https://github.com/rattlery/rtly) in your PATH. In a copy of this
-repository, write the package into your Packages folder (Preferences, Browse Packages), under the name `Rattlery`:
+You need Sublime Text 4, the LSP package and [rtly](https://github.com/rattlery/rtly) in your PATH. In the command
+palette, run "Package Control: Add Repository" and paste this address:
+
+```text
+https://raw.githubusercontent.com/rattlery/editors/main/sublime/repository.json
+```
+
+Then run "Package Control: Install Package" and pick Rattlery. Package Control takes the package from the newest release
+and keeps it up to date.
+
+To build it from a copy of this repository instead, you need Go. Write it into your Packages folder (Preferences, Browse
+Packages), under the name `Rattlery`:
 
 ```sh
 go run ./sublime/build -out "<Packages folder>/Rattlery"

@@ -2,9 +2,9 @@
 
 1. Install                                              *rattlery-vim-install*
 
-Put this folder on 'runtimepath', or copy it into a package folder such as
-~/.vim/pack/rattlery/start/rattlery. It gives the filetypes, colours,
-indenting and |:compiler| rtly. Get rtly from https://rattlery.dev.
+Clone the vim branch of https://github.com/rattlery/editors into a package
+folder such as ~/.vim/pack/rattlery/start/rattlery. It gives the filetypes,
+colours, indenting and |:compiler| rtly. Get rtly from https://rattlery.dev.
 
 2. Check                                                    *rattlery-compiler*
 

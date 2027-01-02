@@ -9,33 +9,55 @@ a split. Check, build and test fill the quickfix list.
 You need Neovim 0.11.2 or later and [rtly](https://github.com/rattlery/rtly) in your PATH, and git and a C compiler to
 build the colours. The tests run on Linux with rtly 0.24.0.
 
-The plugin also reads `queries/` beside this folder, so keep it inside a clone of the whole repository. With Neovim
-alone, clone it:
+The plugin lives in the `nvim` branch of this repository. Every release writes that branch. Use the one line for your
+plugin manager.
 
-```sh
-git clone https://github.com/rattlery/editors ~/src/rattlery-editors
-```
-
-and add this to your `init.lua`:
+With lazy.nvim, as a spec:
 
 ```lua
-vim.opt.runtimepath:prepend(vim.fn.expand("~/src/rattlery-editors/nvim"))
+{ "rattlery/editors", branch = "nvim" }
 ```
 
-With lazy.nvim, clone it the same way and use this spec:
+With `vim.pack`, from Neovim 0.12:
 
 ```lua
-{ dir = "~/src/rattlery-editors/nvim" }
+vim.pack.add({ { src = "https://github.com/rattlery/editors", version = "nvim" } })
 ```
 
-With vim-plug, which clones it for you, add this line and run `:PlugInstall`:
+With mini.deps:
+
+```lua
+MiniDeps.add({ source = "rattlery/editors", checkout = "nvim", monitor = "nvim" })
+```
+
+With packer.nvim, followed by `:PackerSync`:
+
+```lua
+use({ "rattlery/editors", branch = "nvim" })
+```
+
+With vim-plug, followed by `:PlugInstall`:
 
 ```vim
-Plug 'rattlery/editors', { 'rtp': 'nvim' }
+Plug 'rattlery/editors', { 'branch': 'nvim' }
 ```
 
-Then start Neovim and run `:Rattlery grammar` once, and again after an update. If you ran `rtly editor setup nvim`
-before, delete the `plugin/rattlery.lua` it wrote into your Neovim config.
+With no plugin manager, clone it into a package folder. On Linux or macOS:
+
+```sh
+git clone -b nvim https://github.com/rattlery/editors ~/.local/share/nvim/site/pack/rattlery/start/rattlery
+```
+
+On Windows, in PowerShell:
+
+```powershell
+git clone -b nvim https://github.com/rattlery/editors "$env:LOCALAPPDATA\nvim-data\site\pack\rattlery\start\rattlery"
+```
+
+Then start Neovim and run `:Rattlery grammar` once, and again after an update. lazy.nvim builds the grammars itself.
+If you ran `rtly editor setup nvim` before, delete the `plugin/rattlery.lua` it wrote into your Neovim config.
+
+The plugin builds its own two parsers, so you don't need nvim-treesitter for them.
 
 ## First start
 
@@ -61,7 +83,7 @@ nothing here.
 ## Help
 
 Commands, keys and settings are in [doc/rattlery.txt](doc/rattlery.txt). In Neovim it is `:help rattlery`. If you
-added the folder in `init.lua`, run `:helptags ~/src/rattlery-editors/nvim/doc` once.
+cloned it yourself, run `:helptags ALL` once.
 
 ## Licence
 
