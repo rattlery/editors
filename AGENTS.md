@@ -29,9 +29,9 @@ Editor packages for `rtly lsp`.
 
 ## Release
 
-1. Set the version in `vscode/package.json` and its lock file on main, then push the tag `vX.Y.Z`.
-2. `release.yml` packs, tests and leaves a draft release.
-3. Put the release notes on the draft. Then, in an rtly checkout on main, run `go run ./cmd/rootsign release -product editors vX.Y.Z`. It signs and publishes.
+1. Set the version in `vscode/package.json` and its lock file on main, and add its `## X.Y.Z` section to `vscode/CHANGELOG.md`, then push the tag `vX.Y.Z`.
+2. `release.yml` packs, tests and leaves a draft release with that section as its notes.
+3. In an rtly checkout on main, run `go run ./cmd/rootsign release -product editors vX.Y.Z`. It signs and publishes.
 4. `publish.yml` sends the files to both stores with OIDC. The Visual Studio Marketplace created the extension on the first such upload.
 5. `branches.yml` writes the branches `nvim` and `vim`, which hold only those folders for plugin managers. Never push to them by hand. The Sublime Text package is a file of the release.
 6. Open VSX cannot create an extension that way, so its step fails until a first version is there. Upload it once with an access token, register the trusted publisher and run the job again.
