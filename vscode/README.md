@@ -69,7 +69,7 @@ VS Code can offer your agent the rtly MCP server. The agent can then find packag
 
 ## Good to know
 
-[rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64, arm64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, such as on an Intel Mac, install rtly 0.24.0 or newer.
+[rtly](https://github.com/rattlery/rtly), the package manager for the [Rattlery](https://rattlery.dev) registry, is included for Windows (x64, arm64), macOS (Apple silicon) and Linux (x64, arm64). Elsewhere, such as on an Intel Mac, install rtly 0.25.0 or newer.
 
 ## Your data
 
