@@ -2,7 +2,7 @@
   "name": "rattlery",
   "displayName": "Rattle Language Support",
   "publisher": "rattlery",
-  "description": "Rattle highlighting, completion, hover, lint, rename, goals, proof state, tests, builds and packages. See what each call promises and whether it is proved.",
+  "description": "See what each Rattle call promises and whether it is proved, and add packages from the Rattlery registry. Highlighting, completion, hover, lint, formatting, refactoring, goals, tests and builds.",
   "version": "0.2.0",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
@@ -19,7 +19,10 @@
   },
   "categories": [
     "Programming Languages",
-    "Linters"
+    "Linters",
+    "Formatters",
+    "Snippets",
+    "Testing"
   ],
   "keywords": [
     "rattle",
@@ -35,7 +38,10 @@
     "package manager",
     "rtly",
     "rattlery",
-    "mcp"
+    "mcp",
+    "formatter",
+    "rename",
+    "snippets"
   ],
   "galleryBanner": {
     "color": "#15231d",
